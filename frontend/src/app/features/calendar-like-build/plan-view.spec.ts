@@ -17,7 +17,7 @@ describe('weekRows (019)', () => {
 
   it('R9 - marina has no pinned workouts', () => {
     const [row] = weekRows([withoutSplit], [], 'marina');
-    expect(row.days[0].session).toBe('LT 13-14 km');
+    expect(row.days[0].sessionParts).toEqual([['LT 13-14 km']]);
     expect(row.days[0].isKeyWorkout).toBe(false);
   });
 
@@ -26,7 +26,7 @@ describe('weekRows (019)', () => {
       days: [planDay({ date: '2026-11-19', session: "5x20' subT", totalMinutes: 50 })],
     });
     const [row] = weekRows([week]);
-    expect(row.days[0].session).toBe("5x20' subT");
+    expect(row.days[0].sessionParts).toEqual([["5x20' subT"]]);
     expect(row.days[0].isKeyWorkout).toBe(true);
     expect(row.days[0].minutesText).toBe('50 min');
     expect(row.splitText).toContain('% easy');
@@ -40,6 +40,25 @@ describe('weekRows (019)', () => {
       ],
     });
     expect(weekRows([week])[0].days.map((day) => day.isBrick)).toEqual([true, false]);
+  });
+
+  it('splits two-a-days into AM and PM, the word bike out of the text, and shortens easy', () => {
+    const week = planWeek(1, {
+      days: [
+        planDay({ date: '2027-01-06', session: "AM 8k easy | PM bike 60' with 3x12'" }),
+        planDay({ date: '2027-01-07', session: 'AM 6k easy' }),
+        planDay({ date: '2027-01-08', session: 'Bike 2h easy' }),
+        planDay({ date: '2027-01-09', session: "90' easy" }),
+        planDay({ date: '2027-01-10', session: '' }),
+      ],
+    });
+    expect(weekRows([week])[0].days.map((day) => day.sessionParts)).toEqual([
+      [['8k E'], ['', 'bike', " 60' with 3x12'"]],
+      [['6k E'], ['']],
+      [['', 'Bike', ' 2h E']],
+      [["90' E"]],
+      [],
+    ]);
   });
 });
 

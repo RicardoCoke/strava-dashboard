@@ -142,10 +142,23 @@ function weatherCell(day: RunWeatherDay | undefined): WeatherCell | null {
   };
 }
 
+/** A two-a-day ("AM 8k easy | PM gym") as [AM, PM] without the labels; otherwise the session alone. */
+function sessionSlots(session: string): string[] {
+  const twoADay = /^AM\s+(.*?)\s*(?:\|\s*PM\s+(.*))?$/.exec(session);
+  if (twoADay) {
+    return [twoADay[1], twoADay[2] ?? ''];
+  }
+  return session ? [session] : [];
+}
+
 export interface DayCell {
   date: string;
   dateText: string;
-  session: string;
+  /**
+   * The session as one part, or [AM, PM] for a two-a-day, with "easy" shortened to "E". Each part
+   * is split around the word "bike" (odd items), which the calendar draws as an icon.
+   */
+  sessionParts: string[][];
   note: string | null;
   /** Null for a plan without minutes (feature 019). */
   minutesText: string | null;
@@ -188,22 +201,27 @@ export function weekRows(
         ? `${formatTwoDecimals(week.easyPercent)}% easy · ${formatTwoDecimals(week.subtPercent)}% subT`
         : null,
       isCurrentWeek: week.isCurrentWeek,
-      days: week.days.map((day) => ({
-        date: day.date,
-        dateText: formatWeekdayDayMonth(day.date, day.dayOfWeek),
-        session: keyWorkouts.get(day.date)?.session ?? day.session,
-        note: day.note,
-        minutesText: hasSplit ? `${day.totalMinutes} min` : null,
-        kmText: `${formatTwoDecimals(day.distanceKm)} km`,
-        isKeyWorkout: keyWorkouts.has(day.date),
-        isBrick: /\bbrick\b/i.test(day.session),
-        weather: weatherCell(weatherByDate.get(day.date)),
-        isRest: day.isRest,
-        raceLabel: day.race?.label ?? null,
-        isMarathon: day.race?.isMarathon ?? false,
-        isToday: day.isToday,
-        isPast: day.isPast,
-      })),
+      days: week.days.map((day) => {
+        const session = keyWorkouts.get(day.date)?.session ?? day.session;
+        return {
+          date: day.date,
+          dateText: formatWeekdayDayMonth(day.date, day.dayOfWeek),
+          sessionParts: sessionSlots(session).map((slot) =>
+            slot.replace(/\beasy\b/gi, 'E').split(/\b(bike)\b/i),
+          ),
+          note: day.note,
+          minutesText: hasSplit ? `${day.totalMinutes} min` : null,
+          kmText: `${formatTwoDecimals(day.distanceKm)} km`,
+          isKeyWorkout: keyWorkouts.has(day.date),
+          isBrick: /\bbrick\b/i.test(day.session),
+          weather: weatherCell(weatherByDate.get(day.date)),
+          isRest: day.isRest,
+          raceLabel: day.race?.label ?? null,
+          isMarathon: day.race?.isMarathon ?? false,
+          isToday: day.isToday,
+          isPast: day.isPast,
+        };
+      }),
     };
   });
 }

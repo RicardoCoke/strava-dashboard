@@ -85,6 +85,39 @@
   overflow-wrap: anywhere;
 }
 
+.sessions {
+  display: flex;
+  flex-direction: column;
+  align-items: inherit;
+  gap: 0.15rem;
+}
+
+// Two-a-days: AM above PM, split by a thin line, so the tile needs no AM/PM labels.
+.halves {
+  align-self: stretch;
+  align-items: stretch;
+
+  .session + .session {
+    padding-top: 0.15rem;
+    border-top: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  }
+}
+
+.bike {
+  width: 1.3em;
+  height: 1.3em;
+  vertical-align: -0.3em;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .day-note,
 .numbers {
   font-size: 0.75rem;
@@ -265,5 +298,20 @@
 
   .weather {
     margin-top: auto;
+  }
+
+  // The halves share the tile's free height equally; the line runs from edge to edge.
+  .halves {
+    flex: 1;
+    gap: 0.3rem;
+
+    .session {
+      flex: 1 1 0;
+    }
+
+    .session + .session {
+      margin-inline: -0.6rem;
+      padding: 0.3rem 0.6rem 0;
+    }
   }
 }

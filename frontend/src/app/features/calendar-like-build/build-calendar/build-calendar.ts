@@ -61,9 +61,38 @@ import { scrollTargetWeekIndex, weekRows } from '../plan-view';
                 @if (day.isRest) {
                   <span class="session">Rest</span>
                 } @else {
-                  @if (day.session) {
-                    <span class="session">{{ day.session }}</span>
-                  }
+                  <div class="sessions" [class.halves]="day.sessionParts.length === 2">
+                    @for (part of day.sessionParts; track $index) {
+                      <span class="session">
+                        @if (day.sessionParts.length === 2) {
+                          <span class="visually-hidden">{{ $first ? 'AM ' : 'PM ' }}</span>
+                        }
+                        @for (piece of part; track $index) {
+                          @if ($odd) {
+                            <svg
+                              class="bike"
+                              viewBox="0 0 24 24"
+                              role="img"
+                              aria-label="Bike"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="1.75"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                            >
+                              <circle cx="5.5" cy="17" r="3.5" />
+                              <circle cx="18.5" cy="17" r="3.5" />
+                              <path
+                                d="M5.5 17H11L9 10M5.5 17 9 10H16L18.5 17M11 17 16 10 15 7H17.5M7 8H10M9 10 8.5 8"
+                              />
+                            </svg>
+                          } @else {
+                            <span>{{ piece }}</span>
+                          }
+                        }
+                      </span>
+                    }
+                  </div>
                   @if (day.note) {
                     <span class="day-note">{{ day.note }}</span>
                   }
