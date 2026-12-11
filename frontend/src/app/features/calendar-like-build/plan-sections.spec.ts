@@ -126,12 +126,12 @@ describe('BuildCalendar', () => {
     const thursday = element.querySelectorAll('.week')[13].querySelectorAll('.day')[3];
     expect(squash(thursday.querySelector('.date'))).toBe('Thu 19 Nov');
     expect(thursday.classList).toContain('key-workout');
-    expect(squash(thursday.querySelector('.session'))).toBe("50' easy");
+    expect(squash(thursday.querySelector('.session'))).toBe("50' E");
 
     const tuesday = element.querySelectorAll('.week')[14].querySelectorAll('.day')[1];
     expect(squash(tuesday.querySelector('.date'))).toBe('Tue 24 Nov');
     expect(tuesday.classList).toContain('key-workout');
-    expect(squash(tuesday.querySelector('.session'))).toBe("50' easy");
+    expect(squash(tuesday.querySelector('.session'))).toBe("50' E");
   });
 
   describe('018 weather', () => {
@@ -299,6 +299,25 @@ describe('BuildCalendar', () => {
     expect(monday?.querySelector('b')).toBeNull();
     expect(monday?.querySelector('.session')?.textContent).toBe('<b>x</b>');
     expect(monday?.querySelector('.day-note')?.textContent).toBe('<i>y</i>');
+  });
+
+  it('shows a two-a-day as AM and PM halves with a bike icon', () => {
+    const weeks = plan.weeks.map((week, i) =>
+      i === 0
+        ? {
+            ...week,
+            days: [{ ...week.days[0], session: "AM 8k easy | PM bike 60'" }, ...week.days.slice(1)],
+          }
+        : week,
+    );
+    const monday = calendar(weeks).querySelector('.day');
+    const halves = Array.from(monday?.querySelectorAll('.halves .session') ?? []);
+    expect(halves.map((half) => squash(half))).toEqual(['AM 8k E', "PM 60'"]);
+    expect(halves.map((half) => squash(half.querySelector('.visually-hidden')))).toEqual([
+      'AM',
+      'PM',
+    ]);
+    expect(halves[1].querySelector('svg.bike')?.getAttribute('aria-label')).toBe('Bike');
   });
 
   it('004 R17 - past days marked and today is not past', () => {
