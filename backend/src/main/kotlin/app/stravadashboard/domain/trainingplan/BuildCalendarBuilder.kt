@@ -15,12 +15,13 @@ object BuildCalendarBuilder {
     ): BuildCalendar {
         val weekCount = plan.weeks.size
         val endDate = startDate.plusDays(DAYS_PER_WEEK.toLong() * weekCount - 1)
-        val lastDay =
+        val raceIndex =
             plan.weeks
                 .lastOrNull()
                 ?.days
-                ?.last()
-        val progress = progress(startDate, endDate, weekCount, today, lastDay)
+                ?.indexOfLast { it.race != null } ?: -1
+        val raceDay = if (raceIndex < 0) null else endDate.minusDays(DAYS_PER_WEEK - 1L - raceIndex)
+        val progress = progress(startDate, endDate, weekCount, today, raceDay)
         val weeks =
             plan.weeks.mapIndexed { i, week ->
                 val weekStart = startDate.plusWeeks(i.toLong())
@@ -37,7 +38,7 @@ object BuildCalendarBuilder {
                         },
                 )
             }
-        return BuildCalendar(startDate, endDate, progress, plan.paces, weeks)
+        return BuildCalendar(startDate, endDate, raceDay ?: endDate, progress, plan.paces, weeks)
     }
 
     private fun progress(
@@ -45,7 +46,7 @@ object BuildCalendarBuilder {
         endDate: LocalDate,
         weekCount: Int,
         today: LocalDate,
-        lastDay: PlanDay?,
+        raceDay: LocalDate?,
     ): BuildProgress {
         val totalDays = DAYS_PER_WEEK * weekCount
         val sinceStart = ChronoUnit.DAYS.between(startDate, today).toInt()
@@ -65,16 +66,17 @@ object BuildCalendarBuilder {
             today.isAfter(endDate) -> base.copy(phase = BuildPhase.FINISHED, label = "$percent% · build complete")
             else -> {
                 val week = sinceStart / DAYS_PER_WEEK + 1
-                val toGo = ChronoUnit.DAYS.between(today, endDate).toInt()
+                // Counts down to the race, so a Saturday race reads as race day; the day after it is the last day.
+                val toGo = ChronoUnit.DAYS.between(today, raceDay ?: endDate).toInt()
                 val ending =
                     when {
                         toGo > 0 -> "${days(toGo)} to go"
-                        lastDay?.race?.isMarathon == true -> "race day"
+                        today == raceDay -> "race day"
                         else -> "last day"
                     }
                 base.copy(
                     currentWeekIndex = week,
-                    daysToGo = toGo,
+                    daysToGo = toGo.coerceAtLeast(0),
                     label = "$percent% · week $week of $weekCount · $ending",
                 )
             }

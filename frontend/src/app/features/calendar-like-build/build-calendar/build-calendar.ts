@@ -39,6 +39,7 @@ import { scrollTargetWeekIndex, weekRows } from '../plan-view';
             <div
               class="day"
               [class.key-workout]="day.isKeyWorkout"
+              [class.brick]="day.isBrick"
               [class.rest]="day.isRest"
               [class.race]="day.raceLabel !== null"
               [class.marathon]="day.isMarathon"
@@ -53,6 +54,9 @@ import { scrollTargetWeekIndex, weekRows } from '../plan-view';
                 }
                 @if (day.raceLabel) {
                   <span class="badge race-badge">{{ day.raceLabel }}</span>
+                }
+                @if (day.isBrick) {
+                  <span class="badge brick-badge">Brick</span>
                 }
                 @if (day.isRest) {
                   <span class="session">Rest</span>

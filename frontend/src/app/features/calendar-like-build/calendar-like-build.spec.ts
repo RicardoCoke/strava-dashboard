@@ -27,7 +27,7 @@ describe('CalendarLikeBuild', () => {
   }
 
   it('004 R13 - loading', () => {
-    expect(element().querySelector('h2')?.textContent).toBe('Marathon build');
+    expect(element().querySelector('h2')?.textContent).toBe('Progress');
     expect(element().querySelector('[role="status"]')?.textContent).toContain('Loading your plan…');
     expect(element().querySelector('[role="progressbar"]')).toBeNull();
     expect(element().querySelector('app-build-calendar')).toBeNull();

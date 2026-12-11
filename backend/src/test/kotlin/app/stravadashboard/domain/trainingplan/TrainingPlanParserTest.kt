@@ -148,6 +148,7 @@ class TrainingPlanParserTest {
         assertEquals("20' WU/CD + 5K RACE", sunday.session)
         assertEquals(PlanRace(10.0, false, "10K race"), PlanDayParser.detectRace("10K RACE"))
         assertEquals(PlanRace(21.1, false, "21.1K race"), PlanDayParser.detectRace("RACE 21,1K"))
+        assertEquals(PlanRace(226.0, false, "226K race"), PlanDayParser.detectRace("IRONMAN RACE 226K"))
         assertNull(day(1, DayOfWeek.MONDAY).race)
     }
 

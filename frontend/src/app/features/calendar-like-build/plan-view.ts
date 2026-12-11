@@ -151,6 +151,8 @@ export interface DayCell {
   minutesText: string | null;
   kmText: string;
   isKeyWorkout: boolean;
+  /** The plan's session text mentions a brick run (a run straight off the bike). */
+  isBrick: boolean;
   weather: WeatherCell | null;
   isRest: boolean;
   raceLabel: string | null;
@@ -194,6 +196,7 @@ export function weekRows(
         minutesText: hasSplit ? `${day.totalMinutes} min` : null,
         kmText: `${formatTwoDecimals(day.distanceKm)} km`,
         isKeyWorkout: keyWorkouts.has(day.date),
+        isBrick: /\bbrick\b/i.test(day.session),
         weather: weatherCell(weatherByDate.get(day.date)),
         isRest: day.isRest,
         raceLabel: day.race?.label ?? null,

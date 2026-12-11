@@ -47,9 +47,8 @@ describe('RunningDashboardPage with the VO2max card', () => {
   const tags = () => Array.from(element().children).map((child) => child.tagName.toLowerCase());
 
   it('008 R10 / 011 R12 / 015 R9 - race-day form, then resting HR & HRV, then vo2max', () => {
-    const start = tags().indexOf('app-calendar-like-build');
-    expect(tags().slice(start, start + 5)).toEqual([
-      'app-calendar-like-build',
+    const start = tags().indexOf('app-training-load-section');
+    expect(tags().slice(start, start + 4)).toEqual([
       'app-training-load-section',
       'app-race-day-form-section',
       'app-wellness-section',

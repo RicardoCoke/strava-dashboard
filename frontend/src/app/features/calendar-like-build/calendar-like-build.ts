@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/cor
 import { BuildProgressBar } from './build-progress/build-progress-bar';
 import { TrainingPlanStore } from './training-plan.store';
 
-/** The "Marathon build" card at the top of the dashboard: progress bar, and the plan's loading and error states. */
+/** The "Progress" card right above the build calendar: progress bar, and the plan's loading and error states. */
 @Component({
   selector: 'app-calendar-like-build',
   imports: [BuildProgressBar],

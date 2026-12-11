@@ -147,6 +147,16 @@
   }
 }
 
+// Brick runs: blue border and badge, so they stand out in the last weeks of the block.
+.day.brick {
+  border-color: var(--color-strain);
+  box-shadow: inset 0 0 0 1px var(--color-strain);
+
+  .brick-badge {
+    color: var(--color-strain);
+  }
+}
+
 // Past days: dimmed with opaque muted colours (no transparency) and a thin diagonal cross behind the text.
 .day.past {
   border-color: var(--color-border);

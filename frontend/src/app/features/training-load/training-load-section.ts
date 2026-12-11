@@ -21,7 +21,7 @@ import {
   loadStateFromError,
 } from './training-load.view';
 
-/** The "Training load" card under "Marathon build": its own request, states and chart. */
+/** The "Training load" card under the dashboard charts: its own request, states and chart. */
 @Component({
   selector: 'app-training-load-section',
   imports: [RampWarning, TrainingLoadChart],
