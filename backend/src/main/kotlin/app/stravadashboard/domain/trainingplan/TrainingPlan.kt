@@ -97,6 +97,8 @@ data class DatedWeek(
 data class BuildCalendar(
     val startDate: LocalDate,
     val endDate: LocalDate,
+    /** The last race of the final week, else [endDate]: a Saturday race still ends on a Sunday-ending week. */
+    val raceDate: LocalDate,
     val progress: BuildProgress,
     val paces: List<TargetPace>,
     val weeks: List<DatedWeek>,

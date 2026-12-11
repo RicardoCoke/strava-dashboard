@@ -9,7 +9,7 @@ import app.stravadashboard.domain.trainingplan.BuildCalendar
 import java.time.LocalDate
 
 /**
- * Fitness, fatigue and form from 6 weeks ago to race day (the plan's end date): actual 005 load up to the last
+ * Fitness, fatigue and form from 6 weeks ago to race day (the plan's race date): actual 005 load up to the last
  * actual day, planned load after it, with the same rolling averages over both.
  */
 object RaceDayFormProjector {
@@ -21,7 +21,7 @@ object RaceDayFormProjector {
         calendar: BuildCalendar,
         today: LocalDate,
     ): RaceDayForm {
-        val raceDate = calendar.endDate
+        val raceDate = calendar.raceDate
         val actualLoads = TrainingLoadCalculator.dailyLoads(runs, zones, today)
         val rates = (LoadRateEstimator.estimate(runs, zones, today) as? RatesResult.Learned)?.rates
         // Without rates, or once the race is over, nothing is projected and today is as it stands (AC1.2, AC7.1).
@@ -67,7 +67,7 @@ object RaceDayFormProjector {
         val planDays = calendar.weeks.flatMap { it.days }.associate { it.date to it.day }
         val easyPace = PlannedLoad.easyPace(calendar.paces, rates)
         return lastActual.plusDays(1).datesUntil(chartEnd.plusDays(1)).toList().associateWith { date ->
-            if (date == calendar.endDate) 0.0 else PlannedLoad.of(planDays[date], rates, easyPace)
+            if (date == calendar.raceDate) 0.0 else PlannedLoad.of(planDays[date], rates, easyPace)
         }
     }
 

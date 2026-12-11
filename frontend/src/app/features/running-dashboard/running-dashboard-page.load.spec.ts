@@ -46,15 +46,14 @@ describe('RunningDashboardPage with the training load card', () => {
   const text = () => element().textContent?.replace(/\s+/g, ' ') ?? '';
   const tags = () => Array.from(element().children).map((child) => child.tagName.toLowerCase());
 
-  it('005 R10 - training load card directly after marathon build', () => {
+  it('005 R10 - training load card first after the dashboard cards; progress right above the calendar', () => {
     http.expectOne('/api/dashboard/running').flush(dashboard());
     http.expectOne('/api/training-plan').flush(trainingPlan());
     http.expectOne('/api/training-load').flush(trainingLoad());
     fixture.detectChanges();
     const order = tags();
-    expect(order.indexOf('app-training-load-section')).toBe(
-      order.indexOf('app-calendar-like-build') + 1,
-    );
+    expect(order.indexOf('app-training-load-section')).toBe(order.indexOf('div') + 1);
+    expect(order.slice(-2)).toEqual(['app-calendar-like-build', 'app-build-calendar-section']);
   });
 
   it('005 R10 - one training load request', () => {

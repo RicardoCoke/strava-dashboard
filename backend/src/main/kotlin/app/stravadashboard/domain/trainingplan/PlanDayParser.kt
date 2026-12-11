@@ -17,6 +17,9 @@ internal data class WeekRows(
 /** One day of a week block: session text, note, minutes, km, rest and race (004 R4, R5). */
 internal object PlanDayParser {
     const val MARATHON_MIN_KM = 42.0
+
+    // Above this a race isn't a marathon, e.g. an Ironman written as "RACE 226K".
+    private const val MARATHON_MAX_KM = 43.0
     private const val PRIMARY_COL_OFFSET = 2
     private const val COLS_PER_DAY = 2
     private const val RACE = "RACE"
@@ -95,7 +98,7 @@ internal object PlanDayParser {
                 ?.replace(',', '.')
                 ?.toDouble()
         return distanceKm?.let {
-            val isMarathon = it >= MARATHON_MIN_KM
+            val isMarathon = it in MARATHON_MIN_KM..MARATHON_MAX_KM
             val label = if (isMarathon) "Marathon · ${formatPlainNumber(it)} km" else "${formatPlainNumber(it)}K race"
             PlanRace(it, isMarathon, label)
         }

@@ -31,6 +31,16 @@ describe('weekRows (019)', () => {
     expect(row.days[0].minutesText).toBe('50 min');
     expect(row.splitText).toContain('% easy');
   });
+
+  it('marks a session that mentions a brick run', () => {
+    const week = planWeek(1, {
+      days: [
+        planDay({ date: '2027-02-08', session: "Bike 3h + Brick 15' (10' HM pace, then easy)" }),
+        planDay({ date: '2027-02-09', session: "Bike 3h with 2x40' @ 180-190W" }),
+      ],
+    });
+    expect(weekRows([week])[0].days.map((day) => day.isBrick)).toEqual([true, false]);
+  });
 });
 
 describe('isTrainingPlanResponse', () => {

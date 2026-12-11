@@ -4,8 +4,8 @@ import { TrainingPlanService } from '../../core/api/training-plan.service';
 import { PlanState, isTrainingPlanResponse, planErrorState, planErrorText } from './plan-view';
 
 /**
- * The training plan for one dashboard page: one request shared by the "Marathon build" card at the top
- * and the "Build calendar" card at the bottom. Provided by the page, so each visit loads it again.
+ * The training plan for one dashboard page: one request shared by the "Progress" card and the
+ * "Build calendar" card under it at the bottom. Provided by the page, so each visit loads it again.
  */
 @Injectable()
 export class TrainingPlanStore {

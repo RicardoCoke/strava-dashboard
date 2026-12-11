@@ -92,6 +92,21 @@ class BuildCalendarBuilderTest {
     }
 
     @Test
+    fun `a Saturday race in the last week is race day`() {
+        val plan =
+            parsePlan(
+                samplePlanText().replace("WU/CD [MIN];EASY [min];RACE 42,2K;", "RACE 226K;EASY [min];WU/CD [MIN];"),
+            )
+        val saturday = PLAN_START.plusDays(19)
+        val label = { today: LocalDate -> BuildCalendarBuilder.build(plan, PLAN_START, today).progress.label }
+
+        assertEquals(saturday, BuildCalendarBuilder.build(plan, PLAN_START, PLAN_START).raceDate)
+        assertEquals("85% · week 3 of 3 · 1 day to go", label(saturday.minusDays(1)))
+        assertEquals("90% · week 3 of 3 · race day", label(saturday))
+        assertEquals("95% · week 3 of 3 · last day", label(saturday.plusDays(1)))
+    }
+
+    @Test
     fun `004 R7 - before start`() {
         val calendar = build("2026-05-01")
         val progress = calendar.progress
