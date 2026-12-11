@@ -38,6 +38,7 @@ object DatabaseFactory {
                 WellnessDaysTable,
                 WellnessStateTable,
                 RingDaysTable,
+                SickDaysTable,
             )
             addColumnIfMissing(SyncStateTable.tableName, SyncStateTable.historyStart.name, "INTEGER")
             addColumnIfMissing(SyncStateTable.tableName, SyncStateTable.lastAttemptAt.name, "INTEGER")

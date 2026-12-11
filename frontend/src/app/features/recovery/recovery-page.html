@@ -31,6 +31,43 @@
     </div>
   }
   @case ('loaded') {
+    @if (prompt(); as prompt) {
+      <section class="notice sick-prompt" aria-labelledby="sick-question">
+        <p id="sick-question" class="sick-question">Are you sick?</p>
+        <p class="sick-detail">{{ prompt.label }}: low recovery, resting HR up, HRV down.</p>
+        <div class="sick-actions">
+          <button
+            type="button"
+            class="retry"
+            [disabled]="saving()"
+            (click)="answer(prompt.date, 'yes')"
+          >
+            Yes
+          </button>
+          <button
+            type="button"
+            class="retry"
+            [disabled]="saving()"
+            (click)="answer(prompt.date, 'no')"
+          >
+            No
+          </button>
+        </div>
+        <!-- After the question in reading order; the CSS puts it top-right. -->
+        <button
+          type="button"
+          class="sick-dismiss"
+          aria-label="Dismiss without answering"
+          [disabled]="saving()"
+          (click)="answer(prompt.date, 'dismissed')"
+        >
+          ×
+        </button>
+        @if (answerFailed()) {
+          <p class="sick-error" role="alert">Couldn't save your answer.</p>
+        }
+      </section>
+    }
     <div class="cards">
       @for (chart of charts(); track chart.metric) {
         <section class="card" [attr.data-metric]="chart.metric">

@@ -15,6 +15,7 @@ import app.stravadashboard.persistence.DatabaseFactory
 import app.stravadashboard.persistence.ExposedRingDayRepository
 import app.stravadashboard.persistence.ExposedRunRepository
 import app.stravadashboard.persistence.ExposedSyncStateRepository
+import app.stravadashboard.persistence.ExposedWellnessRepository
 import app.stravadashboard.testsupport.GARMIN_TOKEN_PATH
 import app.stravadashboard.testsupport.NOW
 import app.stravadashboard.testsupport.TEST_ZONE
@@ -24,6 +25,7 @@ import app.stravadashboard.testsupport.summary
 import app.stravadashboard.testsupport.syncAndWait
 import app.stravadashboard.testsupport.tempDbPath
 import app.stravadashboard.testsupport.testConfig
+import app.stravadashboard.testsupport.wellnessDay
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -32,6 +34,7 @@ import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
+import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
@@ -499,6 +502,39 @@ class PersonIsolationTest {
             val marinaBody = browser.getAs("marina", "/api/rings/history?days=7").bodyAsText()
             assertTrue("\"strain\":11.1" in ricardo && "\"strain\":7.7" !in ricardo, ricardo)
             assertTrue("\"strain\":7.7" in marinaBody && "\"strain\":11.1" !in marinaBody, marinaBody)
+        }
+    }
+
+    @Test
+    fun `026 R8 - sick answers follow X-Person`() {
+        val today = LocalDate.ofInstant(NOW, TEST_ZONE)
+        // Only Marina's data looks sick today.
+        val days = (1L..3L).map { wellnessDay(today.minusDays(it), 50, 60.0) } + wellnessDay(today, 55, 51.0)
+        runBlocking { ExposedWellnessRepository(marinaDb).replaceRange(today.minusDays(3), today, days, NOW) }
+        app {
+            val browser = browser()
+            val answer = """{"date":"$today","answer":"yes"}"""
+            assertEquals(HttpStatusCode.Conflict, browser.answerSickAs("ricardo", answer).status)
+            assertEquals(HttpStatusCode.NoContent, browser.answerSickAs("marina", answer).status)
+            assertTrue("\"confirmed\"" in browser.getAs("marina", "/api/rings/history?days=7").bodyAsText())
+            assertFalse("\"confirmed\"" in browser.getAs("ricardo", "/api/rings/history?days=7").bodyAsText())
+        }
+        app(config.copy(marina = null)) {
+            val response = browser().answerSickAs("marina", """{"date":"$today","answer":"yes"}""")
+            assertEquals(HttpStatusCode.NotFound, response.status)
+        }
+    }
+
+    private suspend fun HttpClient.answerSickAs(
+        person: String,
+        body: String,
+    ): HttpResponse {
+        getAs(person, "/api/sync")
+        val token = cookies("http://localhost/").first { it.name == XSRF_COOKIE }.value
+        return post("/api/rings/sick-days") {
+            header(XSRF_HEADER, token)
+            header("X-Person", person)
+            setBody(body)
         }
     }
 }

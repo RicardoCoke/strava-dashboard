@@ -46,6 +46,7 @@ import app.stravadashboard.garmin.garminHttpClient
 import app.stravadashboard.persistence.DatabaseFactory
 import app.stravadashboard.persistence.ExposedRingDayRepository
 import app.stravadashboard.persistence.ExposedRunRepository
+import app.stravadashboard.persistence.ExposedSickDayRepository
 import app.stravadashboard.persistence.ExposedSyncStateRepository
 import app.stravadashboard.persistence.ExposedWellnessRepository
 import app.stravadashboard.weather.OpenMeteoClient
@@ -67,6 +68,7 @@ internal class PersonStores(
     val syncState = ExposedSyncStateRepository(database)
     val wellness = ExposedWellnessRepository(database)
     val ringDays = ExposedRingDayRepository(database)
+    val sickDays = ExposedSickDayRepository(database)
 }
 
 /** What both people share. */
@@ -128,7 +130,7 @@ internal fun Application.personStack(
         efficiencyFactorRoutes(EfficiencyFactorService(runs, clock, zone))
         marathonPaceRoutes(marathonPace)
         wellnessRoutes(WellnessService(garmin != null, stores.wellness, load, clock, zone))
-        ringsRoutes(RingsService(garmin != null, stores.wellness, stores.ringDays, clock, zone))
+        ringsRoutes(RingsService(garmin != null, stores.wellness, stores.ringDays, stores.sickDays, clock, zone))
         weeklySummaryRoutes(WeeklySummaryService(settings.lthr, runs, stores.wellness, clock, zone))
         runWeatherRoutes(RunWeatherService(deps.weatherHome, deps.weatherSource, plan, clock, zone))
         workoutCompareRoutes(compare)
@@ -149,7 +151,8 @@ private fun backgroundSync(
     val from = settings.garminActivitiesFrom
     val syncService = SyncService(activities, stores.runs, stores.syncState, clock, zone, from, budget)
     val source = GarminWellnessSource(garmin)
-    val rings = RingsSync(source, stores.ringDays, (settings.lthr as? LthrSetting.Valid)?.lthr, clock, zone)
+    val lthr = (settings.lthr as? LthrSetting.Valid)?.lthr
+    val rings = RingsSync(source, stores.ringDays, lthr, clock, zone, stores.sickDays)
     val wellness = WellnessSync(source, stores.wellness, clock, zone, rings)
     return BackgroundSync(syncService, stores.runs, stores.syncState, budget, clock, deps.scope, from, wellness)
 }

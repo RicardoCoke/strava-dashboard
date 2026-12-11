@@ -1,5 +1,5 @@
 import type { EChartsOption } from 'echarts';
-import { RecoveryZone, RingsHistoryDay } from '../../core/api/rings.models';
+import { RecoveryZone, RingsHistoryDay, SickMark } from '../../core/api/rings.models';
 import {
   baseChartStyle,
   categoryAxisStyle,
@@ -50,6 +50,28 @@ export function historyTooltipLine(metric: HistoryMetric, day: RingsHistoryDay):
   }
 }
 
+const SICK_TEXT: Record<SickMark, string> = { possible: 'Sick?', confirmed: 'Sick' };
+
+/** The date, the metric's line and, on a marked day, "Sick?" or "Sick" (026 R6). Fixed words only. */
+export function historyTooltip(metric: HistoryMetric, day: RingsHistoryDay): string {
+  const sick = day.sick === null ? '' : `<br/>${SICK_TEXT[day.sick]}`;
+  return `${formatShortDate(day.date)}<br/>${historyTooltipLine(metric, day)}${sick}`;
+}
+
+/** A soft red band behind each marked day, the whole plot height (026 R5). */
+function sickBands(days: RingsHistoryDay[]) {
+  return {
+    silent: true,
+    itemStyle: { color: palette.sickBand },
+    data: days
+      .filter((day) => day.sick !== null)
+      .map((day) => {
+        const x = formatDayMonth(day.date);
+        return [{ xAxis: x }, { xAxis: x }] as [{ xAxis: string }, { xAxis: string }];
+      }),
+  };
+}
+
 function frame(
   days: RingsHistoryDay[],
   metric: HistoryMetric,
@@ -63,12 +85,13 @@ function frame(
       trigger: 'axis',
       formatter: (params) => {
         const first = (Array.isArray(params) ? params[0] : params) as { dataIndex: number };
-        const day = days[first.dataIndex];
-        return `${formatShortDate(day.date)}<br/>${historyTooltipLine(metric, day)}`;
+        return historyTooltip(metric, days[first.dataIndex]);
       },
     },
     xAxis: {
       ...categoryAxisStyle(),
+      // A hidden tick on every day: a one-day sick band snaps to ticks, so at 90 days it'd span several days.
+      axisTick: { show: false, interval: 0 },
       type: 'category',
       data: days.map((day) => formatDayMonth(day.date)),
     },
@@ -89,6 +112,14 @@ function line(name: string, color: string, values: (number | null)[]) {
   };
 }
 
+/**
+ * On a line series ECharts draws a one-day markArea with no width; on a bar series it spans the day's column.
+ * So the line graphs get this empty bar series, which only carries the bands (026 R5).
+ */
+function sickBandSeries(days: RingsHistoryDay[]) {
+  return { type: 'bar' as const, silent: true, data: [], markArea: sickBands(days) };
+}
+
 export function buildSleepHistoryOptions(days: RingsHistoryDay[]): EChartsOption {
   const name = 'Sleep (%)';
   return {
@@ -99,6 +130,7 @@ export function buildSleepHistoryOptions(days: RingsHistoryDay[]): EChartsOption
         palette.sleep,
         days.map((day) => day.sleepPercent),
       ),
+      sickBandSeries(days),
     ],
   };
 }
@@ -117,6 +149,7 @@ export function buildRecoveryHistoryOptions(days: RingsHistoryDay[]): EChartsOpt
             ? null
             : { value: day.recoveryPercent, itemStyle: { color: ZONE_COLOURS[day.recoveryZone] } },
         ),
+        markArea: sickBands(days),
       },
     ],
   };
@@ -132,6 +165,7 @@ export function buildStrainHistoryOptions(days: RingsHistoryDay[]): EChartsOptio
         palette.strain,
         days.map((day) => day.strain),
       ),
+      sickBandSeries(days),
     ],
   };
 }

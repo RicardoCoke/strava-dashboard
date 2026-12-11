@@ -99,6 +99,13 @@ object RingDaysTable : Table("ring_days") {
     override val primaryKey = PrimaryKey(date)
 }
 
+/** One "Are you sick?" answer per local date (feature 026): YES, NO or DISMISSED. Only the date and the answer. */
+object SickDaysTable : Table("sick_days") {
+    val date = text("date")
+    val answer = text("answer")
+    override val primaryKey = PrimaryKey(date)
+}
+
 object WellnessStateTable : Table("wellness_state") {
     val id = integer("id")
     val lastSuccessAt = long("last_success_at").nullable()

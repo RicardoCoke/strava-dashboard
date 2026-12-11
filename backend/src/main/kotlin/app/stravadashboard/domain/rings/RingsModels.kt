@@ -46,6 +46,13 @@ data class RingsHistoryDay(
     val sleep: Double?,
     val recovery: Double?,
     val strain: Double?,
+    val sick: SickMark? = null,
+)
+
+/** The history days and the day the "Are you sick?" banner asks about, if any (feature 026). */
+data class RingsHistory(
+    val days: List<RingsHistoryDay>,
+    val sickPromptDate: LocalDate?,
 )
 
 data class RingsView(

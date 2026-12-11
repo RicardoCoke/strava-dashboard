@@ -35,4 +35,6 @@ export const palette = {
   recoveryRed: '#ff0026',
   // The window of the compare chart's 2x/4x scroll bar (feature 025): the accent at 12 %.
   zoomWindow: 'rgba(0, 241, 159, 0.12)',
+  // The sick-day band (feature 026): a muted dark red behind the day.
+  sickBand: 'rgba(140, 20, 35, 0.4)',
 } as const;

@@ -3,6 +3,7 @@ package app.stravadashboard.domain.rings
 import app.stravadashboard.domain.model.Bpm
 import app.stravadashboard.domain.ports.RingDayRepository
 import app.stravadashboard.domain.ports.RingDaySource
+import app.stravadashboard.domain.ports.SickDayRepository
 import app.stravadashboard.domain.wellness.WellnessFetchResult
 import org.slf4j.LoggerFactory
 import java.time.Clock
@@ -21,6 +22,8 @@ class RingsSync(
     private val lthr: Bpm?,
     private val clock: Clock,
     private val zone: ZoneId,
+    // Sick-day answers (026) are pruned with the ring days.
+    private val sickDays: SickDayRepository? = null,
 ) {
     /** Returns when to retry after a 429, otherwise null. */
     suspend fun refresh(today: LocalDate): Instant? {
@@ -47,7 +50,11 @@ class RingsSync(
                 }
             }
         }
-        if (stopped == null) repo.pruneBefore(today.minusDays(RingsPolicy.RETENTION_DAYS))
+        if (stopped == null) {
+            val cutoff = today.minusDays(RingsPolicy.RETENTION_DAYS)
+            repo.pruneBefore(cutoff)
+            sickDays?.pruneBefore(cutoff)
+        }
         // Counts and a status only: the values are health data.
         log.info("Rings refresh finished: days={}, stopped={}", fetched, statusOf(stopped))
         return (stopped as? WellnessFetchResult.RateLimited)?.until

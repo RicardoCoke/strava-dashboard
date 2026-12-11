@@ -1,6 +1,8 @@
+import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   inject,
@@ -8,10 +10,16 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Subject, catchError, map, of, skip, switchMap } from 'rxjs';
-import { HistoryRange, RingsHistoryDay, isRingsHistoryResponse } from '../../core/api/rings.models';
+import {
+  HistoryRange,
+  RingsHistoryDay,
+  SickAnswer,
+  isRingsHistoryResponse,
+} from '../../core/api/rings.models';
 import { RingsService } from '../../core/api/rings.service';
 import { SyncStore } from '../../core/sync/sync.store';
 import { ChartComponent } from '../../shared/chart/chart';
+import { formatShortDate } from '../../shared/format/dates';
 import { NavMenu } from '../../shared/nav-menu/nav-menu';
 import { PersonSwitch } from '../../shared/person-switch/person-switch';
 import { RingSpinner } from '../../shared/spinner/ring-spinner';
@@ -26,7 +34,9 @@ import {
 } from './recovery-history.options';
 
 type RecoveryState =
-  { kind: 'loading' } | { kind: 'error' } | { kind: 'loaded'; days: RingsHistoryDay[] };
+  | { kind: 'loading' }
+  | { kind: 'error' }
+  | { kind: 'loaded'; days: RingsHistoryDay[]; sickPromptDate: string | null };
 
 const BUILDERS = {
   sleep: buildSleepHistoryOptions,
@@ -57,6 +67,7 @@ const VALUES: Record<HistoryMetric, (day: RingsHistoryDay) => number | null> = {
 })
 export class RecoveryPage implements OnInit {
   private readonly service = inject(RingsService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly sync = inject(SyncStore);
   private readonly loads = new Subject<HistoryRange>();
 
@@ -77,6 +88,19 @@ export class RecoveryPage implements OnInit {
     }));
   });
 
+  // Feature 026: the "Are you sick?" banner. The answer itself lives on the server.
+  private readonly answered = signal<string | null>(null);
+  protected readonly saving = signal(false);
+  protected readonly answerFailed = signal(false);
+  protected readonly prompt = computed(() => {
+    const state = this.state();
+    if (state.kind !== 'loaded' || !state.sickPromptDate) {
+      return null;
+    }
+    const date = state.sickPromptDate;
+    return date === this.answered() ? null : { date, label: formatShortDate(date) };
+  });
+
   constructor() {
     // switchMap cancels the older request, so only the latest range's answer is shown.
     this.loads
@@ -91,7 +115,7 @@ export class RecoveryPage implements OnInit {
       )
       .subscribe((data) => {
         if (data) {
-          this.state.set({ kind: 'loaded', days: data.days });
+          this.state.set({ kind: 'loaded', days: data.days, sickPromptDate: data.sickPromptDate });
         } else if (this.state().kind !== 'loaded') {
           // A failed quiet reload keeps the graphs; one that replaced a visible load still ends the spinner.
           this.state.set({ kind: 'error' });
@@ -114,7 +138,33 @@ export class RecoveryPage implements OnInit {
   }
 
   protected load(): void {
+    this.answerFailed.set(false);
     this.state.set({ kind: 'loading' });
     this.loads.next(this.range());
+  }
+
+  /** A 409 means the day isn't asked about any more (answered elsewhere, or past midnight): hide it too. */
+  protected answer(date: string, value: SickAnswer): void {
+    this.saving.set(true);
+    this.answerFailed.set(false);
+    const done = () => {
+      this.saving.set(false);
+      this.answered.set(date);
+      this.loads.next(this.range());
+    };
+    this.service
+      .answerSick(date, value)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: done,
+        error: (error: unknown) => {
+          if (error instanceof HttpErrorResponse && error.status === HttpStatusCode.Conflict) {
+            done();
+          } else {
+            this.saving.set(false);
+            this.answerFailed.set(true);
+          }
+        },
+      });
   }
 }

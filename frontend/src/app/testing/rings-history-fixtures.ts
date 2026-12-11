@@ -8,6 +8,7 @@ export function historyDay(overrides: Partial<RingsHistoryDay> = {}): RingsHisto
     recoveryPercent: 75,
     recoveryZone: 'green',
     strain: 12.9,
+    sick: null,
     ...overrides,
   };
 }

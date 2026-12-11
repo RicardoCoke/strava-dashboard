@@ -17,6 +17,7 @@ data class RingsResponse(
 @Serializable
 data class RingsHistoryResponse(
     val days: List<RingsHistoryDayDto>,
+    val sickPromptDate: String?,
 )
 
 @Serializable
@@ -26,6 +27,14 @@ data class RingsHistoryDayDto(
     val recoveryPercent: Int?,
     val recoveryZone: String?,
     val strain: Double?,
+    val sick: String?,
+)
+
+// POST /api/rings/sick-days (docs/features/026-sick-day-prompt/specs.md).
+@Serializable
+data class SickDayAnswerRequest(
+    val date: String,
+    val answer: String,
 )
 
 @Serializable

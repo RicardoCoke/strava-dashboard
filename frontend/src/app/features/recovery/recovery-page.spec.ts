@@ -18,7 +18,9 @@ import { RecoveryShell } from './recovery-shell';
 class BellStub {}
 
 const HISTORY = '/api/rings/history';
-const body: RingsHistoryResponse = { days: HISTORY_DAYS };
+const body: RingsHistoryResponse = { days: HISTORY_DAYS, sickPromptDate: null };
+const asking: RingsHistoryResponse = { days: HISTORY_DAYS, sickPromptDate: '2026-12-10' };
+const SICK_DAYS = '/api/rings/sick-days';
 
 describe('RecoveryPage', () => {
   let http: HttpTestingController;
@@ -188,6 +190,102 @@ describe('RecoveryPage', () => {
       expect(el().querySelectorAll('.chart-stub').length).toBe(3);
       respond(30, {}, 500);
       expect(el().querySelectorAll('.chart-stub').length).toBe(3);
+    });
+
+    describe('026 sick prompt', () => {
+      const banner = () => el().querySelector<HTMLElement>('.sick-prompt');
+      const bannerButtons = () => Array.from(banner()?.querySelectorAll('button') ?? []);
+      const click = (label: string) => {
+        bannerButtons()
+          .find((b) => (b.getAttribute('aria-label') ?? b.textContent?.trim()) === label)
+          ?.click();
+        fixture.detectChanges();
+      };
+
+      it('R7 - shows sick prompt above the graphs', () => {
+        respond(30, asking);
+        const section = banner();
+        expect(section?.nextElementSibling?.classList).toContain('cards');
+        expect(section?.getAttribute('aria-labelledby')).toBe('sick-question');
+        expect(section?.querySelector('#sick-question')?.textContent).toBe('Are you sick?');
+        expect(section?.textContent).toContain(
+          'Thu 10 Dec: low recovery, resting HR up, HRV down.',
+        );
+        expect(
+          bannerButtons().map((b) => b.getAttribute('aria-label') ?? b.textContent?.trim()),
+        ).toEqual(['Yes', 'No', 'Dismiss without answering']);
+        expect(bannerButtons().every((b) => b.type === 'button')).toBe(true);
+      });
+
+      it('R7 - no prompt when sickPromptDate is null or not loaded', () => {
+        expect(banner()).toBeNull();
+        respond(30);
+        expect(banner()).toBeNull();
+      });
+
+      for (const [label, answer] of [
+        ['Yes', 'yes'],
+        ['No', 'no'],
+        ['Dismiss without answering', 'dismissed'],
+      ]) {
+        it(`R7 - ${answer} posts the answer and disables buttons`, () => {
+          respond(30, asking);
+          click(label);
+          const request = http.expectOne(SICK_DAYS);
+          expect(request.request.method).toBe('POST');
+          expect(request.request.body).toEqual({ date: '2026-12-10', answer });
+          expect(bannerButtons().every((b) => b.disabled)).toBe(true);
+          request.flush(null, { status: 204, statusText: 'x' });
+          fixture.detectChanges();
+          expect(banner()).toBeNull();
+          respond(30, body);
+        });
+      }
+
+      it('R7 - success or 409 hides the prompt and reloads quietly', () => {
+        respond(30, asking);
+        click('Yes');
+        http.expectOne(SICK_DAYS).flush({}, { status: 409, statusText: 'x' });
+        fixture.detectChanges();
+        expect(banner()).toBeNull();
+        // Quiet: the graphs stay while the reload runs.
+        expect(el().querySelectorAll('.chart-stub').length).toBe(3);
+        respond(30, asking);
+        expect(banner()).toBeNull();
+      });
+
+      it('R7 - failed save shows alert and keeps the prompt', () => {
+        respond(30, asking);
+        click('No');
+        http.expectOne(SICK_DAYS).flush({}, { status: 500, statusText: 'x' });
+        fixture.detectChanges();
+        expect(banner()?.querySelector('[role="alert"]')?.textContent).toBe(
+          "Couldn't save your answer.",
+        );
+        expect(bannerButtons().every((b) => !b.disabled)).toBe(true);
+        click('No');
+        http.expectOne(SICK_DAYS).flush(null, { status: 204, statusText: 'x' });
+        fixture.detectChanges();
+        respond(30, body);
+      });
+
+      it('R7 - range change hides and restores the prompt', () => {
+        respond(30, asking);
+        buttons()[0].click();
+        fixture.detectChanges();
+        expect(banner()).toBeNull();
+        respond(7, asking);
+        expect(banner()).not.toBeNull();
+      });
+
+      it('R7 - answers are not stored in the browser', () => {
+        respond(30, asking);
+        click('Yes');
+        http.expectOne(SICK_DAYS).flush(null, { status: 204, statusText: 'x' });
+        respond(30, body);
+        expect(localStorage.length).toBe(0);
+        expect(sessionStorage.length).toBe(0);
+      });
     });
   });
 
