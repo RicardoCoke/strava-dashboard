@@ -5,6 +5,7 @@ import {
   DataZoomSliderComponent,
   GridComponent,
   LegendComponent,
+  MarkAreaComponent,
   MarkLineComponent,
   TooltipComponent,
 } from 'echarts/components';
@@ -18,6 +19,8 @@ echarts.use([
   DataZoomSliderComponent,
   GridComponent,
   LegendComponent,
+  // The sick-day bands (026) and the long-run drift zones (013).
+  MarkAreaComponent,
   MarkLineComponent,
   TooltipComponent,
   CanvasRenderer,

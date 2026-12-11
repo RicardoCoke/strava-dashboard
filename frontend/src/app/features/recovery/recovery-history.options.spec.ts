@@ -4,6 +4,7 @@ import {
   buildSleepHistoryOptions,
   buildStrainHistoryOptions,
   historyChartLabel,
+  historyTooltip,
   historyTooltipLine,
 } from './recovery-history.options';
 
@@ -97,7 +98,78 @@ describe('recovery history options', () => {
     for (const build of builders) {
       const options = build(HISTORY_DAYS) as Record<string, unknown>;
       expect(options['legend']).toBeUndefined();
-      expect(series(options).length).toBe(1);
+      // One data series; the line graphs' second series is the empty sick-band carrier (026).
+      expect(series(options).filter((s) => s.data.length > 0).length).toBe(1);
     }
+  });
+
+  describe('026 sick days', () => {
+    const days = [
+      historyDay({ date: '2026-12-09', sick: 'confirmed' }),
+      historyDay({
+        date: '2026-12-10',
+        sick: 'possible',
+        recoveryPercent: 12,
+        recoveryZone: 'red',
+      }),
+      historyDay({ date: '2026-12-11' }),
+    ];
+    interface Band {
+      silent: boolean;
+      itemStyle: object;
+      data: unknown[];
+    }
+    const band = (options: object) =>
+      (series(options) as unknown as { markArea?: Band }[]).find((s) => s.markArea)?.markArea;
+
+    it('R5 - line graphs carry the band on an empty bar series, with a tick on every day', () => {
+      for (const build of [buildSleepHistoryOptions, buildStrainHistoryOptions]) {
+        const options = build(days);
+        const [, bandSeries] = series(options) as unknown as Record<string, unknown>[];
+        expect(bandSeries).toEqual(
+          expect.objectContaining({ type: 'bar', silent: true, data: [] }),
+        );
+        expect((axis(options, 'xAxis') as { axisTick?: object }).axisTick).toEqual({
+          show: false,
+          interval: 0,
+        });
+      }
+    });
+
+    it('R5 - marked days get a band in all three graphs', () => {
+      const builders = [
+        buildSleepHistoryOptions,
+        buildRecoveryHistoryOptions,
+        buildStrainHistoryOptions,
+      ];
+      for (const build of builders) {
+        expect(band(build(days))).toEqual({
+          silent: true,
+          itemStyle: { color: 'rgba(140, 20, 35, 0.4)' },
+          data: [
+            [{ xAxis: '9 Dec' }, { xAxis: '9 Dec' }],
+            [{ xAxis: '10 Dec' }, { xAxis: '10 Dec' }],
+          ],
+        });
+      }
+    });
+
+    it('R5 - no marked days gives empty band data', () => {
+      expect(band(buildSleepHistoryOptions(HISTORY_DAYS))?.data).toEqual([]);
+      expect(band(buildRecoveryHistoryOptions(HISTORY_DAYS))?.data).toEqual([]);
+    });
+
+    it('R6 - tooltip shows Sick? or Sick', () => {
+      expect(historyTooltip('recovery', days[1])).toBe(
+        'Thu 10 Dec<br/>Recovery 12% (red)<br/>Sick?',
+      );
+      expect(historyTooltip('sleep', days[0])).toBe('Wed 9 Dec<br/>Sleep 82%<br/>Sick');
+      expect(historyTooltip('sleep', days[2])).toBe('Fri 11 Dec<br/>Sleep 82%');
+    });
+
+    it('R6 - tooltip on a null value still shows Sick?', () => {
+      const day = historyDay({ date: '2026-12-10', strain: null, sick: 'possible' });
+      expect(historyTooltip('strain', day)).toBe('Thu 10 Dec<br/>Strain no data<br/>Sick?');
+    });
   });
 });

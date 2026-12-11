@@ -54,6 +54,55 @@
   text-align: center;
 }
 
+// The "Are you sick?" banner (feature 026).
+.sick-prompt {
+  position: relative;
+  padding-right: 3.25rem;
+}
+
+.sick-question {
+  margin: 0;
+  font-weight: 600;
+}
+
+.sick-detail {
+  margin: 0.25rem 0 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.sick-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.sick-actions .retry {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+
+.sick-dismiss {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.sick-prompt button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.sick-error {
+  margin: 0.75rem 0 0;
+  color: var(--color-worse);
+}
+
 .empty {
   margin: 0;
   color: var(--color-text-muted);

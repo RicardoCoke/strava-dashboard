@@ -30,4 +30,11 @@ object RingsPolicy {
     const val GREEN_FROM = 67
     const val YELLOW_FROM = 34
     const val MAX_PERCENT = 100.0
+
+    // Feature 026: the sick-day rule, the days it asks about, and how far back one Yes reaches (the 90-day graph).
+    const val SICK_RECOVERY_BELOW = 40
+    const val SICK_RHR_RISE_BPM = 5.0
+    const val SICK_HRV_DROP_FRACTION = 0.15
+    const val SICK_ASK_DAYS = 3L
+    const val SICK_RUN_DAYS = 90L
 }

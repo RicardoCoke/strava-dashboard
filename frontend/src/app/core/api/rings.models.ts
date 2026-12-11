@@ -59,10 +59,17 @@ export interface RingsHistoryDay {
   recoveryPercent: number | null;
   recoveryZone: RecoveryZone | null;
   strain: number | null;
+  sick: SickMark | null;
 }
+
+// Feature 026: "possible" is a band with "Sick?", "confirmed" a band with "Sick".
+export type SickMark = 'possible' | 'confirmed';
+export type SickAnswer = 'yes' | 'no' | 'dismissed';
 
 export interface RingsHistoryResponse {
   days: RingsHistoryDay[];
+  /** The day the "Are you sick?" banner asks about, or null. */
+  sickPromptDate: string | null;
 }
 
 /** A light shape check, so an unexpected 200 body shows the error state instead of broken graphs. */

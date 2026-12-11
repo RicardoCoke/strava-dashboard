@@ -4,6 +4,9 @@ import app.stravadashboard.domain.model.Bpm
 import app.stravadashboard.domain.ports.RingDayRepository
 import app.stravadashboard.domain.ports.RingDaySource
 import app.stravadashboard.domain.wellness.WellnessFetchResult
+import app.stravadashboard.persistence.DatabaseFactory
+import app.stravadashboard.persistence.ExposedSickDayRepository
+import app.stravadashboard.testsupport.tempDbPath
 import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
@@ -139,6 +142,20 @@ class RingsSyncTest {
             assertEquals(3, source.calls.size)
             assertEquals(2, repo.rows.size)
             assertNull(repo.prunedBefore)
+        }
+
+    @Test
+    fun `026 R2 - sick answers pruned with ring days and not after a failed refresh`() =
+        runBlocking {
+            val sick = ExposedSickDayRepository(DatabaseFactory.connect(tempDbPath()))
+            sick.insertIfAbsent(today.minusDays(93), SickAnswer.YES)
+            sick.insertIfAbsent(today.minusDays(92), SickAnswer.YES)
+            val failing = FakeRingDaySource(mapOf(today.minusDays(90) to WellnessFetchResult.Unavailable))
+            RingsSync(failing, FakeRepo(), Bpm(170), clock, ZoneOffset.UTC, sick).refresh(today)
+            assertEquals(2, sick.findBetween(today.minusDays(99), today).size)
+
+            RingsSync(FakeRingDaySource(), FakeRepo(), Bpm(170), clock, ZoneOffset.UTC, sick).refresh(today)
+            assertEquals(setOf(today.minusDays(92)), sick.findBetween(today.minusDays(99), today).keys)
         }
 
     @Test

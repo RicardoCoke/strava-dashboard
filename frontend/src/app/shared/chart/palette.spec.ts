@@ -40,6 +40,7 @@ describe('dark theme palette', () => {
       recoveryYellow: '#ffde00',
       recoveryRed: '#ff0026',
       zoomWindow: 'rgba(0, 241, 159, 0.12)',
+      sickBand: 'rgba(140, 20, 35, 0.4)',
     });
   });
 

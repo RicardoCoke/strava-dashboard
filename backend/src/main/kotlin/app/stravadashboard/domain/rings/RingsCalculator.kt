@@ -68,6 +68,21 @@ class RingsCalculator(
         return components.sumOf { (w, c) -> w * c } / components.sumOf { it.first }
     }
 
+    /** Shown Recovery, resting HR and HRV against their 30-day baselines (026 R1); false when any is missing. */
+    fun looksSick(day: LocalDate): Boolean {
+        val recovery = recovery(day)?.let(::roundHalfUpToInt)
+        val rhr = byDate[day]?.restingHr?.value?.toDouble()
+        val rhrBase = baseline(day) { byDate[it]?.restingHr?.value?.toDouble() }
+        val hrv = byDate[day]?.hrv?.value
+        val hrvBase = baseline(day) { byDate[it]?.hrv?.value }
+        return recovery != null &&
+            rhr != null &&
+            rhrBase != null &&
+            hrv != null &&
+            hrvBase != null &&
+            SickDays.matches(recovery, rhr, rhrBase, hrv, hrvBase)
+    }
+
     private fun ring(
         today: LocalDate,
         valueOf: (LocalDate) -> Double?,
