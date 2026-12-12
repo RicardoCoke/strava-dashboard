@@ -40,7 +40,7 @@
             <p class="latest-caption">{{ latest.caption }}</p>
           }
           <app-ramp-warning [ramp]="data.ramp" />
-          <app-training-load-chart [load]="data" />
+          <app-training-load-chart [load]="data" [span]="span()" />
           <div class="footnote">
             @for (line of footnote(); track line) {
               <p>{{ line }}</p>

@@ -42,7 +42,7 @@
               prediction.
             </p>
           }
-          <app-normalized-vo2max-chart [weeks]="data.weeks" />
+          <app-normalized-vo2max-chart [weeks]="data.weeks" [span]="span()" />
           <div class="footnote">
             @for (line of footnote(); track line) {
               <p>{{ line }}</p>

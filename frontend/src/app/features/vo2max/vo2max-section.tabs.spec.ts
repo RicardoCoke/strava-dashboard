@@ -280,4 +280,23 @@ describe('Vo2maxSection tabs', () => {
     expect(panel()?.querySelector('app-vo2max-chart')).not.toBeNull();
     expect(element().querySelector('[role="alert"]')).toBeNull();
   });
+
+  it('028 R3 / R6 - both tabs take the range and keep their summaries', () => {
+    const before = panelText();
+    fixture.componentRef.setInput('range', 30);
+    fixture.detectChanges();
+    expect(panelText()).toBe(before);
+    expect(panel()?.querySelector('.chart-stub')?.getAttribute('aria-label')).toBe(
+      'VO2max per week, last 30 days',
+    );
+    fixture.componentRef.setInput('range', 'default');
+    openNormalized(normalizedVo2max());
+    const normalizedBefore = panelText();
+    fixture.componentRef.setInput('range', 30);
+    fixture.detectChanges();
+    expect(panelText()).toBe(normalizedBefore);
+    expect(panel()?.querySelector('.chart-stub')?.getAttribute('aria-label')).toBe(
+      'Normalized VO2max per week, last 30 days',
+    );
+  });
 });

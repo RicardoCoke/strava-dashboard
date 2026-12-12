@@ -26,7 +26,11 @@
                 <span [class]="'drift-stat zone-' + item.zone">{{ item.text }}</span>
               }
             </p>
-            <app-long-run-drift-chart [points]="data.points" [thresholds]="data.thresholds" />
+            <app-long-run-drift-chart
+              [points]="data.points"
+              [thresholds]="data.thresholds"
+              [span]="span()"
+            />
             <div class="footnote drift-legend">
               <p>{{ legend() }}</p>
               <p>Lower is better. Plain pace, not adjusted for hills or heat.</p>

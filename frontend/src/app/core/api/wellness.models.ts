@@ -55,7 +55,8 @@ export interface WellnessResponse {
   source: WellnessSource;
 }
 
-const WINDOW_DAYS = 84;
+/** The backend sends 90 days so the dashboard's 90-day graph range has data (028). */
+const HISTORY_DAYS = 90;
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -66,7 +67,7 @@ export function isWellnessResponse(value: unknown): value is WellnessResponse {
   return (
     isObject(value) &&
     Array.isArray(value['days']) &&
-    value['days'].length === WINDOW_DAYS &&
+    value['days'].length === HISTORY_DAYS &&
     isObject(value['latest']) &&
     isObject(value['readiness']) &&
     isObject(value['source']) &&

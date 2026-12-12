@@ -7,6 +7,17 @@
     <app-weekly-summary-bell />
   </div>
 </header>
+<div class="range" role="group" aria-label="Graph range">
+  @for (option of ranges; track option.range) {
+    <button
+      type="button"
+      [attr.aria-pressed]="range() === option.range"
+      (click)="range.set(option.range)"
+    >
+      {{ option.label }}
+    </button>
+  }
+</div>
 <app-rings-section />
 <app-sync-banner [state]="sync.bannerState()" />
 @if (sync.status()?.status === 'syncing') {
@@ -35,17 +46,23 @@
       } @else {
         <app-headline-tiles [dashboard]="data" />
         <div class="cards">
-          <app-weekly-distance-chart [weekly]="data.weeklyDistance" />
+          <app-weekly-distance-chart
+            [weekly]="data.weeklyDistance"
+            [today]="data.heartRateTrend.windowEnd"
+            [range]="range()"
+          />
           <app-heart-rate-trend-chart
             [trend]="data.heartRateTrend"
             [selectedTypeKey]="selectedHrTypeKey()"
+            [range]="range()"
             (typeSelected)="selectedHrTypeKey.set($event)"
           />
-          <app-long-run-drift-section />
-          <app-efficiency-factor-section />
+          <app-long-run-drift-section [range]="range()" />
+          <app-efficiency-factor-section [range]="range()" />
           <app-workout-pace-comparison-chart
             [comparison]="data.workoutPaceComparison"
             [selectedTypeKey]="selectedPaceTypeKey()"
+            [range]="range()"
             (typeSelected)="selectedPaceTypeKey.set($event)"
           />
         </div>
@@ -53,10 +70,10 @@
     }
   }
 }
-<app-training-load-section />
+<app-training-load-section [range]="range()" />
 <app-race-day-form-section />
-<app-wellness-section />
-<app-vo2max-section />
+<app-wellness-section [range]="range()" />
+<app-vo2max-section [range]="range()" />
 <app-marathon-pace-section />
 <app-calendar-like-build />
 <app-build-calendar-section />

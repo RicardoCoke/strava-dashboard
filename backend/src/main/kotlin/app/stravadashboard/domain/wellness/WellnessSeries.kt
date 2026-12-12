@@ -1,13 +1,14 @@
 package app.stravadashboard.domain.wellness
 
 import app.stravadashboard.domain.wellness.WellnessPolicy.BASELINE_DAYS
+import app.stravadashboard.domain.wellness.WellnessPolicy.HISTORY_DAYS
 import app.stravadashboard.domain.wellness.WellnessPolicy.HRV_FLAG_FRACTION
 import app.stravadashboard.domain.wellness.WellnessPolicy.MIN_BASELINE_VALUES
 import app.stravadashboard.domain.wellness.WellnessPolicy.RHR_FLAG_BPM
 import app.stravadashboard.domain.wellness.WellnessPolicy.WINDOW_DAYS
 import java.time.LocalDate
 
-/** Builds the 84-day chart series, 7-day baselines and latest flags from stored days (feature 015, R5 and R6). */
+/** Builds the 90-day chart series (028), 7-day baselines and 84-day latest flags from stored days (015, R5, R6). */
 object WellnessSeries {
     /** How one metric is read from a day, how its delta is measured, and when that delta is flagged. */
     private class Metric(
@@ -35,8 +36,9 @@ object WellnessSeries {
         today: LocalDate,
     ): WellnessView {
         val byDate = stored.associateBy { it.date }
-        val start = today.minusDays(WINDOW_DAYS - 1L)
-        val dates = (0 until WINDOW_DAYS).map { start.plusDays(it.toLong()) }
+        val start = today.minusDays(HISTORY_DAYS - 1L)
+        val dates = (0 until HISTORY_DAYS).map { start.plusDays(it.toLong()) }
+        val latestDates = dates.takeLast(WINDOW_DAYS)
         val points =
             dates.map { date ->
                 val day = byDate[date]
@@ -52,8 +54,8 @@ object WellnessSeries {
             windowStart = start,
             windowEnd = today,
             points = points,
-            restingHr = latest(byDate, dates, restingHrMetric),
-            hrv = latest(byDate, dates, hrvMetric),
+            restingHr = latest(byDate, latestDates, restingHrMetric),
+            hrv = latest(byDate, latestDates, hrvMetric),
         )
     }
 

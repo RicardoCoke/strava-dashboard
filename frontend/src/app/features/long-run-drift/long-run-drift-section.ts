@@ -3,12 +3,14 @@ import {
   Component,
   OnInit,
   computed,
+  input,
   inject,
   signal,
 } from '@angular/core';
 import { isLongRunDriftResponse } from '../../core/api/long-run-drift.models';
 import { LongRunDriftService } from '../../core/api/long-run-drift.service';
 import { sectionLoader } from '../../core/sync/section-loader';
+import { GraphRange, rangeSpan } from '../../shared/chart/graph-range';
 import { LongRunDriftChart } from './long-run-drift-chart/long-run-drift-chart';
 import {
   LongRunDriftState,
@@ -28,6 +30,7 @@ import {
   styleUrl: './long-run-drift-section.scss',
 })
 export class LongRunDriftSection implements OnInit {
+  readonly range = input<GraphRange>('default');
   private readonly service = inject(LongRunDriftService);
 
   protected readonly state = signal<LongRunDriftState>({ kind: 'loading' });
@@ -35,6 +38,8 @@ export class LongRunDriftSection implements OnInit {
     const state = this.state();
     return state.kind === 'loaded' ? state.data : null;
   });
+  /** The graph range (028) counted back from this response's today. */
+  protected readonly span = computed(() => rangeSpan(this.range(), this.data()?.windowEnd));
   protected readonly empty = computed(() => {
     const data = this.data();
     return data ? emptyKind(data) : null;

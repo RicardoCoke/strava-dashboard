@@ -17,7 +17,8 @@ data class WeekTotal(
 
 /** Running km per Monday-Sunday week, bucketed by the run's local start date. */
 object WeeklyDistance {
-    const val WEEK_COUNT = 9
+    /** Enough whole weeks to cover the 90-day graph range on any weekday (028); the chart shows 9 by default. */
+    const val WEEK_COUNT = 14
     private const val DAYS_PER_WEEK = 7L
 
     /** The Monday of the week [date] falls in; every weekly figure uses this rule. */

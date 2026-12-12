@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { LongRunDriftResponse } from '../../core/api/long-run-drift.models';
 import { SyncStore } from '../../core/sync/sync.store';
 import { stubCharts } from '../../testing/dashboard-fixtures';
-import { emptyLongRunDrift, longRunDrift } from '../../testing/long-run-drift-fixtures';
+import { driftPoint, emptyLongRunDrift, longRunDrift } from '../../testing/long-run-drift-fixtures';
 import { SyncStoreStub } from '../../testing/sync-store-stub';
 import { LongRunDriftSection } from './long-run-drift-section';
 
@@ -159,5 +159,40 @@ describe('LongRunDriftSection', () => {
     fixture.detectChanges();
     respond(longRunDrift({ latest: { date: '2026-10-31', driftPct: 2.1, zone: 'good' } }));
     expect(text()).toContain('Latest: +2.1% · 31 Oct');
+  });
+
+  it('028 R3 - a card that loads after the pick shows the picked range', () => {
+    fixture.componentRef.setInput('range', 30);
+    fixture.detectChanges();
+    respond(longRunDrift());
+    const chart = element().querySelector('.chart-stub');
+    expect(chart?.getAttribute('aria-label')).toBe('Heart-rate drift per long run, last 30 days');
+  });
+
+  it('028 R7 - card empty states win over the range', () => {
+    fixture.componentRef.setInput('range', 30);
+    respond(emptyLongRunDrift());
+    expect(text()).toContain('No long runs in the last 5 months');
+    expect(text()).not.toContain('No data in the last');
+  });
+
+  it('028 R8 - quiet reload after sync keeps the range', () => {
+    fixture.componentRef.setInput('range', 30);
+    respond(longRunDrift());
+    sync.finish();
+    fixture.detectChanges();
+    respond(longRunDrift({ points: [driftPoint({ date: '2026-06-07' })] }));
+    expect(text()).toContain('No data in the last 30 days');
+  });
+
+  it('028 R6 - summaries unchanged on a picked range', () => {
+    respond(longRunDrift());
+    const before = text();
+    fixture.componentRef.setInput('range', 30);
+    fixture.detectChanges();
+    expect(text()).toBe(before);
+    expect(element().querySelector('.chart-stub')?.getAttribute('aria-label')).toContain(
+      'last 30 days',
+    );
   });
 });

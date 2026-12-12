@@ -3,6 +3,7 @@ import {
   Component,
   OnInit,
   computed,
+  input,
   inject,
   signal,
 } from '@angular/core';
@@ -10,6 +11,7 @@ import { isNormalizedVo2maxResponse } from '../../core/api/normalized-vo2max.mod
 import { isVo2maxResponse } from '../../core/api/vo2max.models';
 import { Vo2maxService } from '../../core/api/vo2max.service';
 import { sectionLoader } from '../../core/sync/section-loader';
+import { GraphRange, rangeSpan } from '../../shared/chart/graph-range';
 import { formatOneDecimal } from '../../shared/format/numbers';
 import { NormalizedVo2maxPanel } from './normalized-vo2max-panel/normalized-vo2max-panel';
 import { RacePredictionTiles } from './race-prediction-tiles/race-prediction-tiles';
@@ -49,6 +51,7 @@ const TAB_KEYS: Record<string, ((tab: Vo2maxTab) => Vo2maxTab) | undefined> = {
   styleUrl: './vo2max.scss',
 })
 export class Vo2maxSection implements OnInit {
+  readonly range = input<GraphRange>('default');
   private readonly service = inject(Vo2maxService);
 
   protected readonly activeTab = signal<Vo2maxTab>('vo2');
@@ -58,6 +61,8 @@ export class Vo2maxSection implements OnInit {
     const state = this.state();
     return state.kind === 'loaded' ? state.data : null;
   });
+  /** The graph range (028) counted back from this response's today. */
+  protected readonly span = computed(() => rangeSpan(this.range(), this.data()?.windowEnd));
   protected readonly empty = computed(() => {
     const data = this.data();
     return data ? emptyKind(data) : null;

@@ -27,11 +27,11 @@ class WellnessSeriesTest {
     }
 
     @Test
-    fun `R5 - 84 ascending days with nulls for missing`() {
+    fun `028 R5 - ninety ascending days with nulls for missing`() {
         val view = WellnessSeries.build(listOf(wellnessDay(today.minusDays(3), restingHr = 50)), today)
 
-        assertEquals(84, view.points.size)
-        assertEquals(today.minusDays(83), view.windowStart)
+        assertEquals(90, view.points.size)
+        assertEquals(today.minusDays(89), view.windowStart)
         assertEquals(today, view.windowEnd)
         assertEquals(view.points.map { it.date }, view.points.map { it.date }.sorted())
         view.points.zipWithNext().forEach { (a, b) -> assertEquals(a.date.plusDays(1), b.date) }
@@ -67,10 +67,22 @@ class WellnessSeriesTest {
 
     @Test
     fun `R5 - first window day uses pre-window days for baseline`() {
-        val first = today.minusDays(83)
+        val first = today.minusDays(89)
         val view = WellnessSeries.build(daysBefore(first, restingHr = listOf(46, 47, 48)), today)
         assertEquals(first, view.points.first().date)
         assertEquals(47.0, view.points.first().restingHrBaseline)
+        assertEquals(0, view.daysWithData)
+    }
+
+    @Test
+    fun `028 R5 - latest and days with data use the last 84 days`() {
+        val old = today.minusDays(86)
+        val view = WellnessSeries.build(listOf(wellnessDay(old, restingHr = 50, hrv = 60.0)), today)
+
+        val oldPoint = view.points.single { it.date == old }
+        assertEquals(50, oldPoint.restingHr?.value)
+        assertNull(view.restingHr)
+        assertNull(view.hrv)
         assertEquals(0, view.daysWithData)
     }
 

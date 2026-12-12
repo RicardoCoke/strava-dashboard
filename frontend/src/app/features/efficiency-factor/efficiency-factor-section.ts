@@ -3,12 +3,14 @@ import {
   Component,
   OnInit,
   computed,
+  input,
   inject,
   signal,
 } from '@angular/core';
 import { isEfficiencyFactorResponse } from '../../core/api/efficiency-factor.models';
 import { EfficiencyFactorService } from '../../core/api/efficiency-factor.service';
 import { sectionLoader } from '../../core/sync/section-loader';
+import { GraphRange, rangeSpan } from '../../shared/chart/graph-range';
 import { formatTwoDecimals } from '../../shared/format/numbers';
 import { RingSpinner } from '../../shared/spinner/ring-spinner';
 import { EfficiencyFactorChart } from './efficiency-factor-chart/efficiency-factor-chart';
@@ -32,6 +34,7 @@ import {
   styleUrl: './efficiency-factor-section.scss',
 })
 export class EfficiencyFactorSection implements OnInit {
+  readonly range = input<GraphRange>('default');
   private readonly service = inject(EfficiencyFactorService);
 
   protected readonly noCurrentNote = NO_CURRENT_NOTE;
@@ -41,6 +44,8 @@ export class EfficiencyFactorSection implements OnInit {
     const state = this.state();
     return state.kind === 'loaded' ? state.data : null;
   });
+  /** The graph range (028) counted back from this response's today. */
+  protected readonly span = computed(() => rangeSpan(this.range(), this.data()?.windowEnd));
   protected readonly empty = computed(() => {
     const data = this.data();
     return data ? emptyText(data) : null;

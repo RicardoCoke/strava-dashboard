@@ -27,6 +27,8 @@ describe('WellnessService', () => {
     expect(isWellnessResponse(wellness())).toBe(true);
     expect(isWellnessResponse(emptyWellness())).toBe(true);
     expect(isWellnessResponse(wellness({ days: [] }))).toBe(false);
+    // 028 R5: the backend sends 90 days; the old 84-day body no longer fits.
+    expect(isWellnessResponse(wellness({ days: wellness().days.slice(-84) }))).toBe(false);
     expect(isWellnessResponse({ days: 'x' })).toBe(false);
     expect(isWellnessResponse(null)).toBe(false);
   });

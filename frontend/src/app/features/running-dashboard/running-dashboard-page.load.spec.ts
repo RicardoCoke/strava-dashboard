@@ -52,7 +52,8 @@ describe('RunningDashboardPage with the training load card', () => {
     http.expectOne('/api/training-load').flush(trainingLoad());
     fixture.detectChanges();
     const order = tags();
-    expect(order.indexOf('app-training-load-section')).toBe(order.indexOf('div') + 1);
+    // The cards are the last div; the first is the graph range toggle (028).
+    expect(order.indexOf('app-training-load-section')).toBe(order.lastIndexOf('div') + 1);
     expect(order.slice(-2)).toEqual(['app-calendar-like-build', 'app-build-calendar-section']);
   });
 

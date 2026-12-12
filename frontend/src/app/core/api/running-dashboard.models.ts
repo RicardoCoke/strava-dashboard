@@ -14,6 +14,7 @@ export interface WeekTotal {
 }
 
 export interface WeeklyDistance {
+  /** 14 Monday-Sunday weeks, oldest first, the current week last; the chart shows the last 9 by default (028). */
   weeks: WeekTotal[];
 }
 
