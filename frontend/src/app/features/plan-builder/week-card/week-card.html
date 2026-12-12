@@ -1,0 +1,49 @@
+<section class="card week">
+  <div class="week-header">
+    <h2>{{ heading() }}</h2>
+    @if (totals(); as totals) {
+      <p class="week-totals">{{ totals }}</p>
+    }
+    @if (index() > 0) {
+      <button
+        type="button"
+        class="retry copy"
+        [attr.aria-label]="copyLabel()"
+        (click)="copyPrevious.emit()"
+      >
+        Copy previous week
+      </button>
+    }
+  </div>
+  @for (row of days(); track row.short; let i = $index) {
+    <div class="day-row">
+      <span class="day-name">{{ row.short }}</span>
+      <span class="day-km">{{ row.km }}</span>
+      <input
+        class="day-note"
+        type="text"
+        maxlength="60"
+        placeholder="Note"
+        [value]="row.day.note"
+        [attr.aria-label]="row.name + ' note'"
+        (input)="setNote(i, $event)"
+      />
+      <app-session-slot
+        class="am"
+        [session]="row.day.am"
+        [km]="row.am.km"
+        [issues]="row.am.issues"
+        [name]="row.am.name"
+        (sessionChange)="setSlot(i, 'am', $event)"
+      />
+      <app-session-slot
+        class="pm"
+        [session]="row.day.pm"
+        [km]="row.pm.km"
+        [issues]="row.pm.issues"
+        [name]="row.pm.name"
+        (sessionChange)="setSlot(i, 'pm', $event)"
+      />
+    </div>
+  }
+</section>

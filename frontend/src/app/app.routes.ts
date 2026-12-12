@@ -16,5 +16,10 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/workout-compare/workout-compare-shell').then((m) => m.WorkoutCompareShell),
   },
+  {
+    path: 'plan-builder',
+    loadComponent: () =>
+      import('./features/plan-builder/plan-builder-shell').then((m) => m.PlanBuilderShell),
+  },
   { path: '**', redirectTo: '' },
 ];
