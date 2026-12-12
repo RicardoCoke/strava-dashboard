@@ -17,6 +17,7 @@ describe('NavMenu', () => {
           { path: '', pathMatch: 'full', component: Page },
           { path: 'recovery', component: Page },
           { path: 'compare', component: Page },
+          { path: 'plan-builder', component: Page },
         ]),
       ],
     });
@@ -34,7 +35,7 @@ describe('NavMenu', () => {
     await harness.fixture.whenStable();
   }
 
-  it('R1 - menu lists Performance, Recovery and Compare', async () => {
+  it('027 R1 - menu lists Plan builder after Compare', async () => {
     expect(button().getAttribute('aria-label')).toBe('Open menu');
     expect(button().getAttribute('aria-controls')).toBe('nav-menu-panel');
     await openMenu();
@@ -42,6 +43,7 @@ describe('NavMenu', () => {
       ['Performance', '/'],
       ['Recovery', '/recovery'],
       ['Compare', '/compare'],
+      ['Plan builder', '/plan-builder'],
     ]);
   });
 
@@ -54,16 +56,21 @@ describe('NavMenu', () => {
   });
 
   it('R1 - current page link is marked active', async () => {
+    const current = () => links().map((link) => link.getAttribute('aria-current'));
     await openMenu();
-    expect(links().map((link) => link.getAttribute('aria-current'))).toEqual(['page', null, null]);
+    expect(current()).toEqual(['page', null, null, null]);
     await harness.navigateByUrl('/recovery');
     await openMenu();
-    expect(links().map((link) => link.getAttribute('aria-current'))).toEqual([null, 'page', null]);
+    expect(current()).toEqual([null, 'page', null, null]);
     expect(links()[1].classList).toContain('active');
     await harness.navigateByUrl('/compare');
     await openMenu();
-    expect(links().map((link) => link.getAttribute('aria-current'))).toEqual([null, null, 'page']);
+    expect(current()).toEqual([null, null, 'page', null]);
     expect(links()[2].classList).toContain('active');
+    await harness.navigateByUrl('/plan-builder');
+    await openMenu();
+    expect(current()).toEqual([null, null, null, 'page']);
+    expect(links()[3].classList).toContain('active');
   });
 
   it('R2 - picking an entry navigates and closes the panel', async () => {
@@ -91,11 +98,11 @@ describe('NavMenu', () => {
       panel()?.dispatchEvent(
         new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true }),
       );
-    links()[2].focus();
+    links()[3].focus();
     tab(false);
     expect(document.activeElement).toBe(close);
     tab(true);
-    expect(document.activeElement).toBe(links()[2]);
+    expect(document.activeElement).toBe(links()[3]);
   });
 
   it('R2 - escape, backdrop and close button close and refocus', async () => {

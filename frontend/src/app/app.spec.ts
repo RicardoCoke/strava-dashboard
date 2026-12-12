@@ -44,6 +44,15 @@ describe('App', () => {
     TestBed.inject(HttpTestingController).match(() => true);
   });
 
+  it('027 R1 - /plan-builder shows the Plan builder page', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/plan-builder');
+    expect((harness.routeNativeElement as HTMLElement).querySelector('h1')?.textContent).toBe(
+      'Plan builder',
+    );
+    TestBed.inject(HttpTestingController).match(() => true);
+  });
+
   it('R1 - unknown route redirects to dashboard', async () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/foo');

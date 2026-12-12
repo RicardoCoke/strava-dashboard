@@ -52,11 +52,13 @@ a {
 }
 
 button,
-select {
+select,
+input {
   font: inherit;
 }
 
-select {
+select,
+input:not([type='checkbox']) {
   padding: 0.35rem 0.6rem;
   border: 1px solid var(--color-border);
   border-radius: 8px;
@@ -66,7 +68,8 @@ select {
 
 a:focus-visible,
 button:focus-visible,
-select:focus-visible {
+select:focus-visible,
+input:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }

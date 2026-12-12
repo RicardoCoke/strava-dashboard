@@ -60,6 +60,19 @@ describe('weekRows (019)', () => {
       [],
     ]);
   });
+
+  it('027 R10 - builder two-a-day texts split into halves', () => {
+    const week = planWeek(1, {
+      days: [
+        planDay({ date: '2027-04-09', session: "AM 50' easy | PM Gym 40'" }),
+        planDay({ date: '2027-04-10', session: "AM | PM Bike 60'" }),
+      ],
+    });
+    expect(weekRows([week])[0].days.map((day) => day.sessionParts)).toEqual([
+      [["50' E"], ["Gym 40'"]],
+      [[''], ['', 'Bike', " 60'"]],
+    ]);
+  });
 });
 
 describe('isTrainingPlanResponse', () => {

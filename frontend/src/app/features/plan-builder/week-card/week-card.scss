@@ -1,0 +1,82 @@
+:host {
+  display: block;
+}
+
+.week-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.week-header h2 {
+  margin: 0;
+}
+
+.week-totals {
+  margin: 0;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.copy {
+  min-height: 2.75rem;
+  margin-left: auto;
+}
+
+// 375 px: day and km, then the note, AM and PM, each full width (AC14.6).
+.day-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    'name km'
+    'note note'
+    'am am'
+    'pm pm';
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.day-name {
+  grid-area: name;
+  font-weight: 600;
+}
+
+.day-km {
+  grid-area: km;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.day-note {
+  grid-area: note;
+  min-height: 2.75rem;
+}
+
+.am {
+  grid-area: am;
+}
+
+.pm {
+  grid-area: pm;
+}
+
+// Desktop: day · note · AM · PM · km on one line.
+@media (min-width: 720px) {
+  .day-row {
+    grid-template-columns: 3rem minmax(6rem, 1fr) minmax(0, 2fr) minmax(0, 2fr) 5.5rem;
+    grid-template-areas: 'name note am pm km';
+    align-items: start;
+  }
+
+  .day-name,
+  .day-km {
+    line-height: 2.75rem;
+  }
+
+  .day-km {
+    text-align: right;
+  }
+}

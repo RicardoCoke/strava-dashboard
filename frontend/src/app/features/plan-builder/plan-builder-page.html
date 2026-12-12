@@ -1,0 +1,100 @@
+<header class="page-header">
+  <div class="header-start">
+    <app-nav-menu />
+    <h1>Plan builder</h1>
+  </div>
+  <div class="header-actions">
+    <app-person-switch />
+    <app-weekly-summary-bell />
+  </div>
+</header>
+
+@if (!pacesReady()) {
+  <div class="loading" role="status" aria-live="polite">
+    <app-ring-spinner />
+    <p class="loading-text">Loading your current paces…</p>
+  </div>
+} @else {
+  <div class="cards">
+    <section class="card race">
+      <h2>Race</h2>
+      <div class="race-fields">
+        <label>
+          Race date
+          <input type="date" [value]="raceDate()" (input)="setRaceDate($event)" />
+        </label>
+        <label>
+          Weeks
+          <input
+            type="number"
+            min="1"
+            [max]="maxWeeks"
+            step="1"
+            [value]="weeks().length"
+            (change)="setWeekCount($event)"
+          />
+        </label>
+      </div>
+      @if (weeksError()) {
+        <p class="field-issue">Enter 1 to 30 weeks.</p>
+      }
+      @if (startDate(); as start) {
+        <p class="start">Week 1 starts {{ start.label }}.</p>
+        <p class="env-line">
+          Set <code>{{ variable }}={{ start.iso }}</code> in .env.
+        </p>
+      } @else if (raceDate() === '') {
+        <p class="empty">Enter the race date to see the start date.</p>
+      }
+    </section>
+
+    <section class="card">
+      <h2>Paces</h2>
+      @if (pacesUnavailable()) {
+        <p class="notice">Your current plan's paces aren't available, so the table starts empty.</p>
+      }
+      <app-pace-table [paces]="paces()" [issues]="paceIssues()" (pacesChange)="paces.set($event)" />
+    </section>
+
+    @for (view of weekViews(); track $index) {
+      <app-week-card
+        [week]="view.week"
+        [index]="$index"
+        [count]="weekViews().length"
+        [preview]="view.preview"
+        [issues]="view.issues"
+        (weekChange)="setWeek($index, $event)"
+        (copyPrevious)="copyPrevious($index)"
+      />
+    }
+
+    <section class="card download">
+      <h2>Download</h2>
+      @switch (status()) {
+        @case ('updating') {
+          <p role="status">Updating…</p>
+        }
+        @case ('error') {
+          <p role="alert">Couldn't work out the plan.</p>
+          <button type="button" class="retry" (click)="retry()">Retry</button>
+        }
+        @case ('issues') {
+          <p>Fix these before downloading:</p>
+          <ul class="issues">
+            @for (item of issueItems(); track $index) {
+              <li>{{ item }}</li>
+            }
+          </ul>
+        }
+      }
+      <button
+        type="button"
+        class="retry download-button"
+        [disabled]="status() !== 'ready'"
+        (click)="download()"
+      >
+        Download plan CSV
+      </button>
+    </section>
+  </div>
+}
