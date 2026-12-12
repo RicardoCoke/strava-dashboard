@@ -7,6 +7,11 @@
   gap: 1rem;
 }
 
+.cards,
+.status-card {
+  margin-bottom: 1rem;
+}
+
 .loading {
   display: flex;
   flex-direction: column;
