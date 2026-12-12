@@ -3,7 +3,8 @@ import { WellnessDay, WellnessResponse } from '../core/api/wellness.models';
 // All data here is invented.
 
 const WINDOW_END = '2026-10-31';
-const WINDOW_DAYS = 84;
+const HISTORY_DAYS = 90;
+const EMPTY_DAYS = 10;
 
 function isoDaysBefore(end: string, days: number): string {
   const date = new Date(`${end}T00:00:00Z`);
@@ -22,11 +23,11 @@ export function wellnessDay(overrides: Partial<WellnessDay> = {}): WellnessDay {
   };
 }
 
-/** 84 days ending Sat 31 Oct; the first 4 days have no data. */
+/** 90 days ending Sat 31 Oct; the first 10 have no data, so 80 of the last 84 do. */
 export function wellnessDays(): WellnessDay[] {
-  return Array.from({ length: WINDOW_DAYS }, (_, index) => {
-    const date = isoDaysBefore(WINDOW_END, WINDOW_DAYS - 1 - index);
-    return index < 4
+  return Array.from({ length: HISTORY_DAYS }, (_, index) => {
+    const date = isoDaysBefore(WINDOW_END, HISTORY_DAYS - 1 - index);
+    return index < EMPTY_DAYS
       ? wellnessDay({
           date,
           restingHrBpm: null,
@@ -40,7 +41,7 @@ export function wellnessDays(): WellnessDay[] {
 
 export function wellness(overrides: Partial<WellnessResponse> = {}): WellnessResponse {
   return {
-    windowStart: '2026-08-09',
+    windowStart: '2026-08-03',
     windowEnd: WINDOW_END,
     baselineDays: 7,
     daysWithData: 80,

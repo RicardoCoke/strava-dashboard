@@ -13,6 +13,7 @@ describe('dashboard cards', () => {
   it('R8 - weekly card shows empty state when no runs', () => {
     const fixture = TestBed.createComponent(WeeklyDistanceChart);
     fixture.componentRef.setInput('weekly', { weeks: [week({ runCount: 0, distanceKm: 0 })] });
+    fixture.componentRef.setInput('today', '2026-10-29');
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     expect(element.textContent).toContain('No runs in the last 9 weeks');

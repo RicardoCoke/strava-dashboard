@@ -3,12 +3,14 @@ import {
   Component,
   OnInit,
   computed,
+  input,
   inject,
   signal,
 } from '@angular/core';
 import { isTrainingLoadResponse } from '../../core/api/training-load.models';
 import { TrainingLoadService } from '../../core/api/training-load.service';
 import { sectionLoader } from '../../core/sync/section-loader';
+import { GraphRange, rangeSpan } from '../../shared/chart/graph-range';
 import { formatShortDate } from '../../shared/format/dates';
 import { formatOneDecimal, formatSignedOneDecimal } from '../../shared/format/numbers';
 import { RampWarning } from './ramp-warning/ramp-warning';
@@ -30,6 +32,7 @@ import {
   styleUrl: './training-load.scss',
 })
 export class TrainingLoadSection implements OnInit {
+  readonly range = input<GraphRange>('default');
   private readonly service = inject(TrainingLoadService);
 
   protected readonly state = signal<LoadState>({ kind: 'loading' });
@@ -37,6 +40,8 @@ export class TrainingLoadSection implements OnInit {
     const state = this.state();
     return state.kind === 'loaded' ? state.data : null;
   });
+  /** The graph range (028) counted back from this response's today. */
+  protected readonly span = computed(() => rangeSpan(this.range(), this.data()?.windowEnd));
   protected readonly empty = computed(() => {
     const data = this.data();
     return data !== null && isEmpty(data);

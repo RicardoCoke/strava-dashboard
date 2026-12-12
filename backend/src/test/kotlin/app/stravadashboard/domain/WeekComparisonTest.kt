@@ -55,6 +55,16 @@ class WeekComparisonTest {
     }
 
     @Test
+    fun `028 R4 - week comparison unchanged with fourteen weeks`() {
+        val runs = listOf(easy("2026-10-20", 140.0, 29_000.0), easy("2026-10-27", 140.0, 32_400.0))
+        val weeks = WeeklyDistance.compute(runs, today)
+        assertEquals(
+            WeekComparison.compute(runs, weeks.takeLast(9), today),
+            WeekComparison.compute(runs, weeks, today),
+        )
+    }
+
+    @Test
     fun `R2 - this and last week are Monday to Sunday around today`() {
         val result = compute(emptyList())
         assertEquals(DateWindow(date("2026-10-26"), date("2026-11-01")), result.thisWeek)

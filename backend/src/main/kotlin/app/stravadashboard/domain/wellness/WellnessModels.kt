@@ -69,5 +69,6 @@ data class WellnessView(
     val restingHr: LatestReading?,
     val hrv: LatestReading?,
 ) {
-    val daysWithData: Int get() = points.count { it.restingHr != null || it.hrv != null }
+    val daysWithData: Int
+        get() = points.takeLast(WellnessPolicy.WINDOW_DAYS).count { it.restingHr != null || it.hrv != null }
 }

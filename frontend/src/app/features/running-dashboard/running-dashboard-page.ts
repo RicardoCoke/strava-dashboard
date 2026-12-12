@@ -12,6 +12,7 @@ import { skip } from 'rxjs';
 import { RunningDashboardResponse } from '../../core/api/running-dashboard.models';
 import { RunningDashboardService } from '../../core/api/running-dashboard.service';
 import { SyncStore } from '../../core/sync/sync.store';
+import { GRAPH_RANGES, GraphRange } from '../../shared/chart/graph-range';
 import { NavMenu } from '../../shared/nav-menu/nav-menu';
 import { PersonSwitch } from '../../shared/person-switch/person-switch';
 import { RingSpinner } from '../../shared/spinner/ring-spinner';
@@ -78,6 +79,9 @@ export class RunningDashboardPage implements OnInit {
   protected readonly sync = inject(SyncStore);
 
   protected readonly state = signal<DashboardState>({ kind: 'loading' });
+  protected readonly ranges = GRAPH_RANGES;
+  /** Not stored: every new page starts on Default (028). */
+  protected readonly range = signal<GraphRange>('default');
   protected readonly selectedHrTypeKey = signal<string | null>(null);
   protected readonly selectedPaceTypeKey = signal<string | null>(null);
   protected readonly data = computed(() => {

@@ -164,4 +164,22 @@ describe('WellnessSection', () => {
       expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
     });
   });
+
+  it('028 R6 - summaries unchanged on a picked range', () => {
+    respond(wellness());
+    const before = text();
+    fixture.componentRef.setInput('range', 90);
+    fixture.detectChanges();
+    expect(text()).toBe(before);
+    expect(element().querySelector('.chart-stub')?.getAttribute('aria-label')).toContain(
+      'last 90 days',
+    );
+  });
+
+  it('028 R7 - card empty state wins over the range', () => {
+    fixture.componentRef.setInput('range', 30);
+    respond(emptyWellness());
+    expect(text()).toContain('Waiting for the first sync');
+    expect(text()).not.toContain('No data in the last');
+  });
 });

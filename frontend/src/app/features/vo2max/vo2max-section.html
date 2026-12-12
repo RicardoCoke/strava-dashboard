@@ -82,7 +82,7 @@
                     prediction.
                   </p>
                 }
-                <app-vo2max-chart [weeks]="data.weeks" />
+                <app-vo2max-chart [weeks]="data.weeks" [span]="span()" />
                 <div class="footnote">
                   @for (line of footnote(); track line) {
                     <p>{{ line }}</p>
@@ -102,7 +102,11 @@
       aria-labelledby="vo2max-tab-normalized"
       data-panel="normalized"
     >
-      <app-normalized-vo2max-panel [state]="normalizedState()" (retry)="retryNormalized()" />
+      <app-normalized-vo2max-panel
+        [state]="normalizedState()"
+        [range]="range()"
+        (retry)="retryNormalized()"
+      />
     </div>
   }
 </section>

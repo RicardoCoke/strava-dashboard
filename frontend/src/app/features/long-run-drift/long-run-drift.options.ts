@@ -1,6 +1,7 @@
 import type { EChartsOption } from 'echarts';
 import { DriftPoint, DriftThresholds, DriftZone } from '../../core/api/long-run-drift.models';
 import { baseChartStyle, tooltipStyle, valueAxisStyle } from '../../shared/chart/chart-theme';
+import { DateSpan, timeAxisSpan } from '../../shared/chart/graph-range';
 import { palette } from '../../shared/chart/palette';
 import { formatDayMonthYear } from '../../shared/format/dates';
 import { formatOneDecimal } from '../../shared/format/numbers';
@@ -47,6 +48,7 @@ function band(from: number, to: number, color: string) {
 export function buildLongRunDriftOptions(
   points: DriftPoint[],
   thresholds: DriftThresholds,
+  span: DateSpan | null = null,
 ): EChartsOption {
   const { min, max } = driftAxisBounds(points);
   return {
@@ -63,6 +65,7 @@ export function buildLongRunDriftOptions(
     xAxis: {
       ...valueAxisStyle(),
       type: 'time',
+      ...timeAxisSpan(span),
       splitLine: { show: false },
     },
     yAxis: { ...valueAxisStyle(), type: 'value', name: 'Drift (%)', min, max },

@@ -128,7 +128,7 @@ class WellnessRoutesTest {
             val body = connectedBrowser().get("/api/wellness").json()
 
             val days = body.getValue("days").jsonArray
-            assertEquals(84, days.size)
+            assertEquals(90, days.size)
             assertTrue(
                 days.all { day ->
                     day.jsonObject
@@ -156,7 +156,7 @@ class WellnessRoutesTest {
                 keys("windowStart windowEnd baselineDays daysWithData days latest readiness source"),
                 body.keys,
             )
-            assertEquals("2026-08-09", body.text("windowStart"))
+            assertEquals("2026-08-03", body.text("windowStart"))
             assertEquals("2026-10-31", body.text("windowEnd"))
             assertEquals("7", body.text("baselineDays"))
             assertEquals("80", body.text("daysWithData"))

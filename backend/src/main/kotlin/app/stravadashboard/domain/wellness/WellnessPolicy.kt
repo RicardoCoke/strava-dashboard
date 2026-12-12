@@ -8,6 +8,10 @@ import java.time.ZoneId
 
 /** The fixed numbers and pure scheduling rules of the wellness card (feature 015). */
 object WellnessPolicy {
+    /** Days in the chart series, so the dashboard's 90-day graph range has data (028). */
+    const val HISTORY_DAYS = 90
+
+    /** The days `latest`, its flags and `daysWithData` look at; the chart shows these by default. */
     const val WINDOW_DAYS = 84
     const val BASELINE_DAYS = 7
     const val MIN_BASELINE_VALUES = 3

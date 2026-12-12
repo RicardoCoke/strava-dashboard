@@ -70,7 +70,7 @@ class RoutesTest {
             val response = client.get("/api/dashboard/running")
             assertEquals(HttpStatusCode.OK, response.status)
             assertEquals(
-                9,
+                14,
                 Json
                     .parseToJsonElement(response.bodyAsText())
                     .jsonObject
@@ -128,7 +128,7 @@ class RoutesTest {
                 setOf("weeklyDistance", "heartRateTrend", "workoutPaceComparison", "weekComparison"),
                 root.keys,
             )
-            assertEquals(9, root.obj("weeklyDistance").arr("weeks").size)
+            assertEquals(14, root.obj("weeklyDistance").arr("weeks").size)
             assertEquals(
                 setOf("weekStart", "weekEnd", "label", "distanceKm", "runCount", "isCurrentWeek"),
                 root.firstOf("weeklyDistance", "weeks").keys,

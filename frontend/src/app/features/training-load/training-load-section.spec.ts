@@ -225,4 +225,15 @@ describe('TrainingLoadSection', () => {
       expect(ADVICE_WORDS.test(text()), `state ${index}: ${text()}`).toBe(false);
     });
   });
+
+  it('028 R6 - summaries unchanged on a picked range', () => {
+    respond(trainingLoad());
+    const before = text();
+    fixture.componentRef.setInput('range', 60);
+    fixture.detectChanges();
+    expect(text()).toBe(before);
+    expect(element().querySelector('.chart-stub')?.getAttribute('aria-label')).toContain(
+      'last 60 days',
+    );
+  });
 });

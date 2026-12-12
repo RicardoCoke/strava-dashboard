@@ -55,9 +55,11 @@ describe('RunningDashboardPage with the marathon build section', () => {
     planRequest.flush(trainingPlan());
     fixture.detectChanges();
     const order = Array.from(element().children).map((child) => child.tagName.toLowerCase());
-    // 020 AC8.1: the rings sit first under the header; headline tiles and weekly distance follow.
-    expect(order.slice(0, 5)).toEqual([
+    // 028 AC1.1: the graph range toggle sits right under the header.
+    // 020 AC8.1: then the rings; headline tiles and weekly distance follow.
+    expect(order.slice(0, 6)).toEqual([
       'header',
+      'div',
       'app-rings-section',
       'app-sync-banner',
       'app-headline-tiles',

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { GraphRange, rangeSpan } from '../../../shared/chart/graph-range';
 import { formatOneDecimal } from '../../../shared/format/numbers';
 import { NormalizedVo2maxChart } from '../normalized-vo2max-chart/normalized-vo2max-chart';
 import { RacePredictionTiles } from '../race-prediction-tiles/race-prediction-tiles';
@@ -21,6 +22,7 @@ import {
 })
 export class NormalizedVo2maxPanel {
   readonly state = input.required<NormalizedVo2maxState>();
+  readonly range = input<GraphRange>('default');
   readonly retry = output<void>();
 
   protected readonly note = NORMALIZED_NOTE;
@@ -28,6 +30,8 @@ export class NormalizedVo2maxPanel {
     const state = this.state();
     return state.kind === 'loaded' ? state.data : null;
   });
+  /** The graph range (028) counted back from this response's today. */
+  protected readonly span = computed(() => rangeSpan(this.range(), this.data()?.windowEnd));
   protected readonly empty = computed(() => {
     const data = this.data();
     return data ? emptyKind(data) : null;

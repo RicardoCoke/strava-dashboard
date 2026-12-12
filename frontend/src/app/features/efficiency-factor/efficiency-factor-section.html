@@ -35,7 +35,7 @@
               <p class="ef-note">{{ noCurrentNote }}</p>
             }
           </div>
-          <app-efficiency-factor-chart [points]="data.points" />
+          <app-efficiency-factor-chart [points]="data.points" [span]="span()" />
           <div class="footnote">
             @for (line of footnote(); track line) {
               <p>{{ line }}</p>

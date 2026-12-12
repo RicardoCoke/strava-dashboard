@@ -6,6 +6,7 @@ import {
   tooltipStyle,
   valueAxisStyle,
 } from '../../../shared/chart/chart-theme';
+import { DateSpan, timeAxisSpan } from '../../../shared/chart/graph-range';
 import { palette } from '../../../shared/chart/palette';
 import { formatDayMonthYear } from '../../../shared/format/dates';
 import { formatPace, formatPaceChange } from '../../../shared/format/pace';
@@ -97,7 +98,10 @@ function scatterGroup(
 }
 
 /** One point per run over time, treadmill runs as triangles, joined by a thin line in date order. */
-export function buildWorkoutPaceTrendOptions(type: PaceTypeComparison): EChartsOption {
+export function buildWorkoutPaceTrendOptions(
+  type: PaceTypeComparison,
+  span: DateSpan | null = null,
+): EChartsOption {
   const groups = [
     ...scatterGroup(
       OUTDOOR_SERIES,
@@ -133,7 +137,7 @@ export function buildWorkoutPaceTrendOptions(type: PaceTypeComparison): EChartsO
         return point ? pacePointTooltip(point) : '';
       },
     },
-    xAxis: { ...categoryAxisStyle(), type: 'time' },
+    xAxis: { ...categoryAxisStyle(), type: 'time', ...timeAxisSpan(span) },
     yAxis: {
       ...valueAxis,
       type: 'value',

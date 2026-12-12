@@ -6,6 +6,7 @@ import {
   tooltipStyle,
   valueAxisStyle,
 } from '../../shared/chart/chart-theme';
+import { DateSpan, timeAxisSpan } from '../../shared/chart/graph-range';
 import { palette } from '../../shared/chart/palette';
 import { formatDayMonthYear } from '../../shared/format/dates';
 import { formatTwoDecimals } from '../../shared/format/numbers';
@@ -66,7 +67,10 @@ function scatterGroup(
 }
 
 /** One point per run over time, easy and long runs in their own colours, with a 4-week rolling line. */
-export function buildEfficiencyFactorOptions(points: EfPoint[]): EChartsOption {
+export function buildEfficiencyFactorOptions(
+  points: EfPoint[],
+  span: DateSpan | null = null,
+): EChartsOption {
   const groups = [
     ...scatterGroup(points, 'easy', palette.accent, EASY_SYMBOL_SIZE),
     ...scatterGroup(points, 'long', palette.longRun, LONG_SYMBOL_SIZE),
@@ -94,7 +98,7 @@ export function buildEfficiencyFactorOptions(points: EfPoint[]): EChartsOption {
         return point ? efPointTooltip(point) : '';
       },
     },
-    xAxis: { ...categoryAxisStyle(), type: 'time' },
+    xAxis: { ...categoryAxisStyle(), type: 'time', ...timeAxisSpan(span) },
     yAxis: {
       ...valueAxis,
       type: 'value',

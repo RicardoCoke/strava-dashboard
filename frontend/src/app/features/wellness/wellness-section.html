@@ -28,7 +28,7 @@
             @if (data.readiness.note; as note) {
               <p class="wellness-note">{{ note }}</p>
             }
-            <app-wellness-chart [wellness]="data" />
+            <app-wellness-chart [wellness]="data" [span]="span()" />
             <p class="footnote">
               From Garmin Connect · dashed line = average of the previous 7 days
             </p>

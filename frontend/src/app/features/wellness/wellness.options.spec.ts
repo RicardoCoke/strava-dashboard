@@ -29,16 +29,16 @@ describe('buildWellnessOptions', () => {
     expect(series.map((s) => s.lineStyle.type)).toEqual(['solid', 'dashed', 'solid', 'dashed']);
     series.forEach((s) => {
       expect(s.connectNulls).toBe(false);
-      expect(s.data.length).toBe(84);
+      expect(s.data.length).toBe(90);
       expect(s.data.slice(0, 4)).toEqual([null, null, null, null]);
     });
     const yAxis = options.yAxis as { name: string; scale: boolean }[];
     expect(yAxis.map((axis) => axis.name)).toEqual(['Resting HR (bpm)', 'HRV (ms)']);
     expect(yAxis.every((axis) => axis.scale)).toBe(true);
     const xAxis = options.xAxis as { data: string[] };
-    expect(xAxis.data.length).toBe(84);
-    expect(xAxis.data[0]).toBe('9 Aug');
-    expect(xAxis.data[83]).toBe('31 Oct');
+    expect(xAxis.data.length).toBe(90);
+    expect(xAxis.data[0]).toBe('3 Aug');
+    expect(xAxis.data[89]).toBe('31 Oct');
   });
 
   it('R9 - chart label', () => {

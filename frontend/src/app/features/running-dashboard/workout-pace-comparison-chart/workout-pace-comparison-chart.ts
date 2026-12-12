@@ -4,6 +4,7 @@ import {
   WorkoutPaceComparison,
 } from '../../../core/api/running-dashboard.models';
 import { ChartComponent } from '../../../shared/chart/chart';
+import { GraphRange, inSpan, noDataText, rangeSpan } from '../../../shared/chart/graph-range';
 import { Tone } from '../../../shared/format/tone';
 import {
   buildWorkoutPaceTrendOptions,
@@ -37,10 +38,12 @@ import {
           </select>
         </label>
         @if (selected(); as type) {
-          @if (type.points.length > 0) {
-            <app-chart [options]="options()" [label]="chartLabel()" />
-          } @else {
+          @if (type.points.length === 0) {
             <p class="empty">No runs with a rep pace for this workout type yet</p>
+          } @else if (rangeEmpty(); as text) {
+            <p class="empty">{{ text }}</p>
+          } @else {
+            <app-chart [options]="options()" [label]="chartLabel()" />
           }
           @if (summaryPrefix(); as prefix) {
             <p class="summary">
@@ -61,7 +64,10 @@ import {
 export class WorkoutPaceComparisonChart {
   readonly comparison = input.required<WorkoutPaceComparison>();
   readonly selectedTypeKey = input<string | null>(null);
+  readonly range = input<GraphRange>('default');
   readonly typeSelected = output<string>();
+
+  private readonly span = computed(() => rangeSpan(this.range(), this.comparison().windowEnd));
 
   /** The picked type, or the first one (most recent run) by default; null only when there are no types. */
   protected readonly selected = computed<PaceTypeComparison | null>(() => {
@@ -72,9 +78,20 @@ export class WorkoutPaceComparisonChart {
     );
   });
 
-  protected readonly options = computed(() => {
+  /** The picked type with only its points in the graph range (028); counts and summary stay as sent. */
+  private readonly shown = computed<PaceTypeComparison | null>(() => {
     const type = this.selected();
-    return type ? buildWorkoutPaceTrendOptions(type) : {};
+    return type && { ...type, points: inSpan(type.points, this.span(), (point) => point.date) };
+  });
+
+  protected readonly rangeEmpty = computed(() => {
+    const span = this.span();
+    return span && this.shown()?.points.length === 0 ? noDataText(span) : null;
+  });
+
+  protected readonly options = computed(() => {
+    const type = this.shown();
+    return type ? buildWorkoutPaceTrendOptions(type, this.span()) : {};
   });
   protected readonly chartLabel = computed(() => {
     const type = this.selected();

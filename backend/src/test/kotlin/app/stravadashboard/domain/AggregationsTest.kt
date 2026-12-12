@@ -64,14 +64,14 @@ class AggregationsTest {
     }
 
     @Test
-    fun `R8 - nine Monday to Sunday weeks ending in current week`() {
+    fun `028 R4 - fourteen Monday to Sunday weeks ending in current week`() {
         val weeks = WeeklyDistance.compute(emptyList(), TODAY)
-        assertEquals(9, weeks.size)
-        assertEquals(date("2026-08-31"), weeks.first().weekStart)
+        assertEquals(14, weeks.size)
+        assertEquals(date("2026-07-27"), weeks.first().weekStart)
         assertEquals(date("2026-10-26"), weeks.last().weekStart)
         weeks.forEach { assertEquals(it.weekStart.plusDays(6), it.weekEnd) }
         assertEquals(
-            listOf(false, false, false, false, false, false, false, false, true),
+            List(13) { false } + true,
             weeks.map { it.isCurrentWeek },
         )
     }

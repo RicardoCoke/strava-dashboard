@@ -3,6 +3,7 @@ import {
   Component,
   OnInit,
   computed,
+  input,
   inject,
   signal,
 } from '@angular/core';
@@ -10,6 +11,7 @@ import { isWellnessResponse } from '../../core/api/wellness.models';
 import { WellnessService } from '../../core/api/wellness.service';
 import { PersonStore } from '../../core/person/person.store';
 import { sectionLoader } from '../../core/sync/section-loader';
+import { GraphRange, rangeSpan } from '../../shared/chart/graph-range';
 import { WellnessChart } from './wellness-chart/wellness-chart';
 import { WellnessLatest } from './wellness-latest/wellness-latest';
 import {
@@ -29,6 +31,7 @@ import {
   styleUrl: './wellness-section.scss',
 })
 export class WellnessSection implements OnInit {
+  readonly range = input<GraphRange>('default');
   private readonly service = inject(WellnessService);
 
   private readonly person = inject(PersonStore).person;
@@ -42,6 +45,8 @@ export class WellnessSection implements OnInit {
     const state = this.state();
     return state.kind === 'loaded' ? state.data : null;
   });
+  /** The graph range (028) counted back from this response's today. */
+  protected readonly span = computed(() => rangeSpan(this.range(), this.data()?.windowEnd));
   protected readonly empty = computed(() => this.data()?.daysWithData === 0);
   protected readonly emptyLine = computed(() => {
     const data = this.data();

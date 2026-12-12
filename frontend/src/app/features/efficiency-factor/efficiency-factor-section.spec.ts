@@ -141,4 +141,13 @@ describe('EfficiencyFactorSection', () => {
     respond(efficiencyFactor({ current: { efficiency: 1.7, date: '2026-10-31', runCount: 7 } }));
     expect(element().querySelector('.ef-value')?.textContent).toBe('1.70');
   });
+
+  it('028 R6 - summaries unchanged on a picked range', () => {
+    respond(efficiencyFactor());
+    const before = text();
+    fixture.componentRef.setInput('range', 30);
+    fixture.detectChanges();
+    expect(text()).toBe(before);
+    expect(element().querySelector('.chart-stub')).not.toBeNull();
+  });
 });

@@ -6,6 +6,7 @@ import {
   tooltipStyle,
   valueAxisStyle,
 } from '../../../shared/chart/chart-theme';
+import { DateSpan, timeAxisSpan } from '../../../shared/chart/graph-range';
 import { palette } from '../../../shared/chart/palette';
 import { formatDayMonthYear } from '../../../shared/format/dates';
 import { formatBpmChange } from '../../../shared/format/heart-rate';
@@ -68,7 +69,11 @@ function stretchSeries(stretch: HrLineStretch): LineSeriesOption {
   };
 }
 
-export function buildHeartRateTrendOptions(type: HrRunType): EChartsOption {
+/** With a span (028) the time axis runs exactly over it; give only the points inside it. */
+export function buildHeartRateTrendOptions(
+  type: HrRunType,
+  span: DateSpan | null = null,
+): EChartsOption {
   const trend = type.trend;
   return {
     ...baseChartStyle(),
@@ -81,7 +86,7 @@ export function buildHeartRateTrendOptions(type: HrRunType): EChartsOption {
         return seriesIndex === 0 ? hrPointTooltip(type.points[dataIndex]) : 'Trend';
       },
     },
-    xAxis: { ...categoryAxisStyle(), type: 'time' },
+    xAxis: { ...categoryAxisStyle(), type: 'time', ...timeAxisSpan(span) },
     yAxis: { ...valueAxisStyle(), type: 'value', name: 'Avg HR (bpm)', scale: true },
     series: [
       {
