@@ -1,6 +1,7 @@
 package app.stravadashboard.domain.trainingload
 
 import app.stravadashboard.domain.SyncPolicy
+import app.stravadashboard.domain.model.HrHistogram
 import app.stravadashboard.domain.model.HrHistogramStatus
 import app.stravadashboard.domain.model.RunActivity
 import java.time.LocalDate
@@ -50,7 +51,8 @@ object TrainingLoadCalculator {
             .groupBy({ it.first }, { it.second })
             .mapValues { (_, loads) -> loads.sum() }
 
-    private fun countedHistogram(run: RunActivity) =
+    /** The histogram of a run that counts (average HR and a computed histogram); also used by 030's zone split. */
+    fun countedHistogram(run: RunActivity): HrHistogram? =
         run.hrHistogram
             ?.takeIf { run.averageHeartRateBpm != null && it.status == HrHistogramStatus.COMPUTED }
             ?.histogram

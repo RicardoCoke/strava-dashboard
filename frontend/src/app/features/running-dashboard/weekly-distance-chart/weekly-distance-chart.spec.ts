@@ -1,9 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { WeekTotal } from '../../../core/api/running-dashboard.models';
+import { WeekTotal, WeeklyDistance } from '../../../core/api/running-dashboard.models';
+import { LoadZones } from '../../../core/api/training-load.models';
 import { ChartComponent } from '../../../shared/chart/chart';
 import { GraphRange } from '../../../shared/chart/graph-range';
-import { stubCharts, week } from '../../../testing/dashboard-fixtures';
+import { LTHR_175_ZONES, stubCharts, week } from '../../../testing/dashboard-fixtures';
 import { WeeklyDistanceChart } from './weekly-distance-chart';
 
 function addDays(iso: string, days: number): string {
@@ -28,16 +29,24 @@ function fourteenWeeks(runCount = 3): WeekTotal[] {
 describe('WeeklyDistanceChart graph range (028)', () => {
   beforeEach(() => stubCharts());
 
-  function render(range: GraphRange, today = '2026-12-09', weeks = fourteenWeeks()) {
+  function render(
+    range: GraphRange,
+    today = '2026-12-09',
+    weeks = fourteenWeeks(),
+    zones: LoadZones | null = LTHR_175_ZONES,
+  ) {
     const fixture = TestBed.createComponent(WeeklyDistanceChart);
-    fixture.componentRef.setInput('weekly', { weeks });
+    fixture.componentRef.setInput('weekly', { weeks, zones } satisfies WeeklyDistance);
     fixture.componentRef.setInput('today', today);
     fixture.componentRef.setInput('range', range);
     fixture.detectChanges();
     const chart = fixture.debugElement.query(By.directive(ChartComponent));
     const instance = chart?.componentInstance as ChartComponent | undefined;
-    const labels = (instance?.options()['xAxis'] as { data: string[] } | undefined)?.data ?? [];
-    return { element: fixture.nativeElement as HTMLElement, labels, label: instance?.label() };
+    const options = instance?.options();
+    const labels = (options?.['xAxis'] as { data: string[] } | undefined)?.data ?? [];
+    const element = fixture.nativeElement as HTMLElement;
+    const note = element.querySelector('.note')?.textContent?.trim();
+    return { element, labels, label: instance?.label(), options, note };
   }
 
   it('R2 - default shows the last 9 of 14 weeks', () => {
@@ -77,5 +86,36 @@ describe('WeeklyDistanceChart graph range (028)', () => {
     expect(render('default', '2026-12-09', fourteenWeeks(0)).element.textContent).toContain(
       'No runs in the last 9 weeks',
     );
+  });
+
+  // Feature 030: zone bars.
+  it('R10 - shows the training load zones label under the chart', () => {
+    const { element } = render('default');
+    const note = element.querySelector('app-chart + p.note');
+    expect(note?.textContent?.trim()).toBe(
+      'Zones from LTHR 175 bpm: easy < 153 · subT 153–175 · hard > 175',
+    );
+  });
+
+  it('R6 - shows the LTHR hint under the chart', () => {
+    const plain = fourteenWeeks().map((item) => ({ ...item, zoneSplit: null }));
+    expect(render('default', '2026-12-09', plain, null).note).toBe(
+      'Set LTHR_BPM in .env to colour the bars by heart-rate zone.',
+    );
+  });
+
+  it('R10 - no note or legend with an empty text', () => {
+    const { element, options } = render('default', '2026-12-09', fourteenWeeks(0));
+    expect(element.querySelector('.note')).toBeNull();
+    expect(options).toBeUndefined();
+  });
+
+  it('R11 - 30d shows five zoned weeks with the outline last', () => {
+    const { options, note } = render(30);
+    const series = options?.['series'] as { name: string; data: unknown[] }[];
+    expect(series.map((s) => s.data.length)).toEqual([5, 5, 5, 5, 5]);
+    expect(series[4].data).toEqual([null, null, null, null, 32.4]);
+    expect(options?.['legend']).toBeDefined();
+    expect(note).toContain('Zones from LTHR 175 bpm');
   });
 });

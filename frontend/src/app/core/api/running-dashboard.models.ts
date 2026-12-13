@@ -1,6 +1,8 @@
 // Mirrors the JSON of GET /api/dashboard/running
 // (backend api/RunningDashboardDtos.kt, docs/features/001-running-dashboard/specs.md).
 
+import { LoadZones } from './training-load.models';
+
 export interface WeekTotal {
   /** ISO local date (Monday). */
   weekStart: string;
@@ -11,11 +13,27 @@ export interface WeekTotal {
   distanceKm: number;
   runCount: number;
   isCurrentWeek: boolean;
+  /** Null when the person's LTHR isn't set or is invalid (030). */
+  zoneSplit: WeekZoneSplit | null;
+}
+
+/** Km and share of the week's km per heart-rate zone (030); km add up to distanceKm, percents to 100 (all 0 for 0 km). */
+export interface WeekZoneSplit {
+  easyKm: number;
+  subtKm: number;
+  hardKm: number;
+  noHrKm: number;
+  easyPercent: number;
+  subtPercent: number;
+  hardPercent: number;
+  noHrPercent: number;
 }
 
 export interface WeeklyDistance {
   /** 14 Monday-Sunday weeks, oldest first, the current week last; the chart shows the last 9 by default (028). */
   weeks: WeekTotal[];
+  /** The Training load card's zones, same label (030); null when the LTHR isn't set or is invalid. */
+  zones: LoadZones | null;
 }
 
 export interface HrPoint {

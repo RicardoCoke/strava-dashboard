@@ -36,16 +36,10 @@ describe('dark chart styling', () => {
     expectDarkStyle(buildWorkoutPaceTrendOptions(paceType()));
   });
 
-  it('002 R9 - weekly bars secondary with accent current week', () => {
-    const series = (buildWeeklyDistanceOptions(weeks).series as BarSeriesOption[])[0];
-    expect(series.barMaxWidth).toBe(28);
-    const styles = (series.data as { itemStyle: { color: string; borderRadius: number[] } }[]).map(
-      (d) => d.itemStyle,
-    );
-    expect(styles).toEqual([
-      { color: palette.secondary, borderRadius: [4, 4, 0, 0] },
-      { color: palette.accent, borderRadius: [4, 4, 0, 0] },
-    ]);
+  // 030 replaced the accent current week with zone colours and an outline (weekly-distance.options.spec.ts).
+  it('002 R9 - weekly bars keep their width', () => {
+    const series = buildWeeklyDistanceOptions(weeks).series as BarSeriesOption[];
+    expect(series.map((s) => s.barMaxWidth)).toEqual([28, 28, 28, 28, 28]);
   });
 
   it('002 R9 - hr points are thin glowing line with treadmill in purple', () => {

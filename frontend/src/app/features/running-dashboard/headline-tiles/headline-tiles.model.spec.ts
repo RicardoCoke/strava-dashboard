@@ -25,7 +25,7 @@ const currentWeek = (overrides = {}) =>
   });
 
 function withWeeks(weeks: ReturnType<typeof week>[]): RunningDashboardResponse {
-  return dashboard({ weeklyDistance: { weeks } });
+  return dashboard({ weeklyDistance: { weeks, zones: null } });
 }
 
 function withKmDifference(differenceKm: number): RunningDashboardResponse {

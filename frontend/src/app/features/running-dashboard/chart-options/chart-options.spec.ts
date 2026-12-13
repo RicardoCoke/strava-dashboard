@@ -1,40 +1,19 @@
-import type { BarSeriesOption, LineSeriesOption } from 'echarts';
+import type { LineSeriesOption } from 'echarts';
 import { hrType, week } from '../../../testing/dashboard-fixtures';
-import { palette } from '../../../shared/chart/palette';
 import {
   buildHeartRateTrendOptions,
   hrPointTooltip,
   hrTrendText,
 } from './heart-rate-trend.options';
-import { buildWeeklyDistanceOptions, weekTooltip } from './weekly-distance.options';
-
-type Formatter = (params: unknown) => string;
+import { buildWeeklyDistanceOptions } from './weekly-distance.options';
 
 describe('chart option builders', () => {
-  it('R8 - weekly options have km axis, labels, tooltip and current week colour', () => {
-    const weeks = [
-      week(),
-      week({
-        weekStart: '2026-10-26',
-        weekEnd: '2026-11-01',
-        label: '26 Oct',
-        isCurrentWeek: true,
-      }),
-    ];
-    const options = buildWeeklyDistanceOptions(weeks);
+  // Colours, tooltip and current week moved to weekly-distance.options.spec.ts (030).
+  it('R8 - weekly options have km axis and labels', () => {
+    const options = buildWeeklyDistanceOptions([week(), week({ label: '26 Oct' })]);
 
     expect(options.xAxis).toMatchObject({ type: 'category', data: ['31 Aug', '26 Oct'] });
     expect(options.yAxis).toMatchObject({ name: 'km' });
-    const series = (options.series as BarSeriesOption[])[0];
-    const colors = (series.data as { itemStyle: { color: string } }[]).map(
-      (d) => d.itemStyle.color,
-    );
-    expect(colors).toEqual([palette.secondary, palette.accent]);
-
-    expect(weekTooltip(weeks[0])).toBe('31 Aug – 6 Sep: 32.4 km · 4 runs');
-    expect(weekTooltip(weeks[1])).toBe('26 Oct – 1 Nov: 32.4 km · 4 runs (this week)');
-    const formatter = (options.tooltip as { formatter: Formatter }).formatter;
-    expect(formatter({ dataIndex: 0 })).toBe('31 Aug – 6 Sep: 32.4 km · 4 runs');
   });
 
   it('R9 - selecting a type shows its points and trend', () => {

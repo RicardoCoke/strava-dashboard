@@ -119,7 +119,7 @@ internal fun Application.personStack(
             zone,
         )
     return PersonStack(OtherPersonSync(sync)) { other ->
-        runningDashboardRoutes(RunningDashboardService(runs, clock, zone))
+        runningDashboardRoutes(RunningDashboardService(runs, settings.lthr, clock, zone))
         syncRoutes(sync, other)
         trainingPlanRoutes(plan)
         trainingLoadRoutes(load)

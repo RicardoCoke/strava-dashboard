@@ -16,7 +16,7 @@ private val WEEK_LABEL: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM",
 
 fun RunningDashboard.toDto(): RunningDashboardResponse =
     RunningDashboardResponse(
-        weeklyDistance = WeeklyDistanceDto(weeks.map { it.toDto() }),
+        weeklyDistance = WeeklyDistanceDto(weeks.map { it.toDto() }, zones?.toDto()),
         heartRateTrend = heartRate.toDto(),
         workoutPaceComparison = pace.toDto(),
         weekComparison = weekComparison.toDto(),
@@ -30,6 +30,10 @@ private fun WeekTotal.toDto(): WeekTotalDto =
         distanceKm = distanceKm,
         runCount = runCount,
         isCurrentWeek = isCurrentWeek,
+        zoneSplit =
+            zoneSplit?.run {
+                WeekZoneSplitDto(easyKm, subtKm, hardKm, noHrKm, easyPercent, subtPercent, hardPercent, noHrPercent)
+            },
     )
 
 private fun HrTrendResult.toDto(): HeartRateTrendDto =

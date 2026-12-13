@@ -17,9 +17,12 @@ import app.stravadashboard.domain.WeekComparisonResult
 import app.stravadashboard.domain.WeekHrStat
 import app.stravadashboard.domain.WeekPaceStat
 import app.stravadashboard.domain.WeekTotal
+import app.stravadashboard.domain.WeekZoneSplit
 import app.stravadashboard.domain.WorkoutPaceWeekComparison
+import app.stravadashboard.domain.model.Bpm
 import app.stravadashboard.domain.model.RunType
 import app.stravadashboard.domain.model.SecondsPerKm
+import app.stravadashboard.domain.trainingload.HrZones
 import kotlinx.serialization.json.Json
 import java.time.LocalDate
 import kotlin.test.Test
@@ -31,7 +34,19 @@ class RunningDashboardContractTest {
 
     private val ready =
         RunningDashboard(
-            weeks = listOf(WeekTotal(date("2026-08-31"), date("2026-09-06"), 32.4, 4, false)),
+            weeks =
+                listOf(
+                    WeekTotal(
+                        date("2026-08-31"),
+                        date("2026-09-06"),
+                        32.4,
+                        4,
+                        false,
+                        WeekZoneSplit(25.9, 4.9, 1.6, 0.0, 80, 15, 5, 0),
+                    ),
+                    WeekTotal(date("2026-09-07"), date("2026-09-13"), 0.0, 0, true),
+                ),
+            zones = HrZones.of(Bpm(175)),
             heartRate =
                 HrTrendResult(
                     windowStart = date("2026-05-29"),
@@ -109,8 +124,14 @@ class RunningDashboardContractTest {
           "weeklyDistance": {
             "weeks": [
               { "weekStart": "2026-08-31", "weekEnd": "2026-09-06", "label": "31 Aug", "distanceKm": 32.4,
-                "runCount": 4, "isCurrentWeek": false }
-            ]
+                "runCount": 4, "isCurrentWeek": false,
+                "zoneSplit": { "easyKm": 25.9, "subtKm": 4.9, "hardKm": 1.6, "noHrKm": 0.0,
+                               "easyPercent": 80, "subtPercent": 15, "hardPercent": 5, "noHrPercent": 0 } },
+              { "weekStart": "2026-09-07", "weekEnd": "2026-09-13", "label": "7 Sep", "distanceKm": 0.0,
+                "runCount": 0, "isCurrentWeek": true, "zoneSplit": null }
+            ],
+            "zones": { "lthrBpm": 175, "easyBelowBpm": 153, "hardAboveBpm": 175,
+                       "label": "Zones from LTHR 175 bpm: easy < 153 · subT 153–175 · hard > 175" }
           },
           "heartRateTrend": {
             "windowStart": "2026-05-29", "windowEnd": "2026-10-29", "minRunsForComparison": 3,

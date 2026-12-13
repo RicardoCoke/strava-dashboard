@@ -130,7 +130,7 @@ class RoutesTest {
             )
             assertEquals(14, root.obj("weeklyDistance").arr("weeks").size)
             assertEquals(
-                setOf("weekStart", "weekEnd", "label", "distanceKm", "runCount", "isCurrentWeek"),
+                setOf("weekStart", "weekEnd", "label", "distanceKm", "runCount", "isCurrentWeek", "zoneSplit"),
                 root.firstOf("weeklyDistance", "weeks").keys,
             )
             assertEquals(

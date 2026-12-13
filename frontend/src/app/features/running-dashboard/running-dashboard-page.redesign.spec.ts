@@ -157,6 +157,7 @@ describe('RunningDashboardPage redesign', () => {
     respond({
       ...base,
       weeklyDistance: {
+        ...base.weeklyDistance,
         weeks: base.weeklyDistance.weeks.map((w) => ({ ...w, isCurrentWeek: false })),
       },
     });
