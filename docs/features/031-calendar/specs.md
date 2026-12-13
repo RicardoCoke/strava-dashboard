@@ -22,6 +22,7 @@ A new "Calendar" page (`/calendar`, a fifth entry in the side menu) shows one ro
 | R12 | Below 720 px the days stack one per row under the week summary. From 720 px a week is a summary column plus 7 day columns | Must |
 | R13 | The Ricardo / Marina switch reloads the calendar for that person and never shows the previous person's runs | Must |
 | R14 | The page has loading, error, empty and normal states, a load-more failure state, and a quiet reload after a background sync | Must |
+| R15 | Each week can be collapsed to its summary line and expanded again (added after release, 2026-12-13) | Must |
 
 ## Acceptance criteria
 
@@ -46,7 +47,7 @@ A new "Calendar" page (`/calendar`, a fifth entry in the side menu) shows one ro
 
 ### R3 — Weeks shown and "Load older weeks"
 - **AC3.1** Given the page opens, then it sends `GET /api/calendar?weeks=12` and renders one `.week` per response week, in response order (next week at the top).
-- **AC3.2** Given `hasOlder: true`, then a `<button type="button" class="load-older">Load older weeks</button>` follows the last week. Given `false`, there's no such button.
+- **AC3.2** Given `hasOlder: true`, then a `<button type="button" class="retry load-older">Load older weeks</button>` follows the last week, centred, in the app's shared accent-outline pill style (`.retry`). Given `false`, there's no such button.
 - **AC3.3** Given the button is clicked, then `GET /api/calendar?weeks=24` is sent. The current rows stay visible, and the button is disabled with the text "Loading…". On success the rows are replaced by the response (25 weeks). The next click sends `weeks=36`.
 - **AC3.4** Given a reload, then the page starts again at `weeks=12`. Nothing is written to `localStorage` or `sessionStorage`.
 
@@ -179,6 +180,11 @@ E, M and H are the week's easy, subT and hard seconds, and T = E + M + H. The ru
 - **AC14.4** Normal: the weeks render per R3–R12.
 - **AC14.5** Load-more failure: the current rows stay, "Couldn't load older weeks." shows next to the button (`role="alert"`), and the button is enabled again. Clicking it re-sends the same `weeks` value.
 - **AC14.6** The page provides `SyncStore` and calls `start()` on init (the Recovery and Compare pattern). When `dataVersion` goes up, it reloads quietly with the currently loaded week count, without a spinner. A failed quiet reload keeps the current rows. Weather isn't reloaded.
+
+### R15 — Collapse a week
+- **AC15.1** The `.week-label` sits in a `<button type="button" class="week-toggle">` with a chevron, at least 44 px tall, with `aria-expanded="true"` by default. Every week starts expanded.
+- **AC15.2** Given the toggle is clicked, then `aria-expanded` is `false`, the week's seven `.day` tiles are removed, the chevron points right, and the label, tag and totals (`<dl>`) stay, laid out on one line across the full width at every screen size (on a narrow screen it wraps, keeping each label with its value). Clicking again brings the days back. Other weeks don't change.
+- **AC15.3** A collapsed week stays collapsed through a quiet reload (AC14.6) and "Load older weeks". The state isn't stored: a page reload or a person switch shows every week expanded.
 
 ## Traceability
 | Success criterion (intent) | Covered by |
@@ -593,6 +599,7 @@ Errors are unchanged (404 `weather_not_configured`, 503 `weather_unavailable`).
 | AC14.4 | frontend component | `R14 - renders weeks` |
 | AC14.5 | frontend component | `R14 - load older failure keeps rows and offers retry` |
 | AC14.6 | frontend component | `R14 - reloads quietly with the loaded week count after a sync` |
+| AC15.1–AC15.3 | frontend component + manual | `R15 - a week collapses to its summary and expands again, also after a sync`; one-line layout checked by hand |
 | (service) | frontend service | `R2 - getCalendar calls GET /api/calendar with weeks` |
 
 ## Out of scope

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
 import { WeatherIcon } from '../../../shared/weather-icon/weather-icon';
 import { CalendarWeekRow } from '../calendar.view';
 
@@ -12,23 +12,43 @@ import { CalendarWeekRow } from '../calendar.view';
     <section
       class="week"
       [class.current-week]="week.kind === 'current'"
+      [class.collapsed]="collapsed()"
       [attr.aria-label]="'Week ' + week.label"
     >
       <div class="week-summary">
-        <span class="week-label">{{ week.label }}</span>
+        <button
+          type="button"
+          class="week-toggle"
+          [attr.aria-expanded]="!collapsed()"
+          (click)="collapsed.set(!collapsed())"
+        >
+          <svg class="chevron" aria-hidden="true" viewBox="0 0 24 24" width="12" height="12">
+            <path
+              d="M6 9l6 6 6-6"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          <span class="week-label">{{ week.label }}</span>
+        </button>
         @if (week.tag; as tag) {
           <span class="tag">{{ tag }}</span>
         }
         @if (week.summary; as summary) {
           <dl>
             @for (item of summary; track item.label) {
-              <dt>{{ item.label }}</dt>
-              <dd [class.warning]="item.warning">{{ item.value }}</dd>
+              <div>
+                <dt>{{ item.label }}</dt>
+                <dd [class.warning]="item.warning">{{ item.value }}</dd>
+              </div>
             }
           </dl>
         }
       </div>
-      @for (day of week.days; track day.date) {
+      @for (day of collapsed() ? [] : week.days; track day.date) {
         <div
           class="day"
           [class.today]="day.isToday"
@@ -108,4 +128,6 @@ import { CalendarWeekRow } from '../calendar.view';
 })
 export class CalendarWeek {
   readonly row = input.required<CalendarWeekRow>();
+  /** Kept across quiet reloads and "load older", since the page tracks rows by weekStart. */
+  protected readonly collapsed = signal(false);
 }
