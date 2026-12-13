@@ -316,6 +316,33 @@ describe('CalendarPage', () => {
       expect(text(children[7].querySelector('.day-date'))).toBe('Sun 13 Dec');
     });
 
+    it('R15 - a week collapses to its summary and expands again, also after a sync', () => {
+      weather();
+      respond();
+      const toggle = () => weeks()[1].querySelector<HTMLButtonElement>('.week-toggle');
+      const days = (index: number) => weeks()[index].querySelectorAll('.day').length;
+      expect(toggle()?.type).toBe('button');
+      expect(toggle()?.getAttribute('aria-expanded')).toBe('true');
+
+      toggle()?.click();
+      fixture.detectChanges();
+      expect(toggle()?.getAttribute('aria-expanded')).toBe('false');
+      expect(days(1)).toBe(0);
+      expect(weeks()[1].querySelector('.week-summary dl')).not.toBeNull();
+      expect(days(0)).toBe(7);
+
+      sync.finish();
+      fixture.detectChanges();
+      calendar(12).flush(calendarResponse(12));
+      fixture.detectChanges();
+      expect(days(1)).toBe(0);
+
+      toggle()?.click();
+      fixture.detectChanges();
+      expect(toggle()?.getAttribute('aria-expanded')).toBe('true');
+      expect(days(1)).toBe(7);
+    });
+
     it('R11 - every next-week day with a forecast shows weather, past days never', () => {
       // The forecast starts today, as Open-Meteo's does.
       weather(Array.from({ length: 16 }, (_, i) => weatherDay(addDays(TODAY, i))));

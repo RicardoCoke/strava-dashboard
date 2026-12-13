@@ -33,7 +33,12 @@
     </div>
     @if (data()?.hasOlder) {
       <div class="more">
-        <button type="button" class="load-older" [disabled]="loadingMore()" (click)="loadOlder()">
+        <button
+          type="button"
+          class="retry load-older"
+          [disabled]="loadingMore()"
+          (click)="loadOlder()"
+        >
           {{ loadingMore() ? 'Loading…' : 'Load older weeks' }}
         </button>
         @if (moreFailed()) {

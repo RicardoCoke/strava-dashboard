@@ -22,6 +22,36 @@
   gap: 0.25rem 0.6rem;
 }
 
+// The week label is the collapse toggle: it keeps the label's look, with a 44 px tap target.
+.week-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+  margin: -0.6rem 0;
+  padding: 0;
+  // Chevron + "25 May – 31 May" just fits the 8.5rem summary column; never wrap the label.
+  white-space: nowrap;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.week-toggle:hover {
+  color: var(--color-text);
+
+  .week-label {
+    color: inherit;
+  }
+}
+
+.chevron {
+  flex: none;
+  transition: transform 0.15s ease;
+}
+
 .week-label,
 .tag,
 .badge {
@@ -39,6 +69,11 @@ dl {
   width: 100%;
   margin: 0.25rem 0 0;
   font-size: 0.8rem;
+}
+
+// Each dt/dd pair has a div, so a collapsed week wraps whole pairs. Expanded, the pairs stay in the dl grid.
+dl > div {
+  display: contents;
 }
 
 dt {
@@ -168,5 +203,32 @@ dd.warning {
   .week-summary {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+// Collapsed: no day tiles, and the summary is one line across the full width (any screen size).
+.week.collapsed {
+  grid-template-columns: 1fr;
+
+  .week-summary {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .chevron {
+    transform: rotate(-90deg);
+  }
+
+  dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.1rem 0.9rem;
+    width: auto;
+    margin: 0;
+  }
+
+  dl > div {
+    display: flex;
+    gap: 0.3rem;
   }
 }
