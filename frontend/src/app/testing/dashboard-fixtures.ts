@@ -6,6 +6,7 @@ import {
   WeekComparison,
   WeekTotal,
 } from '../core/api/running-dashboard.models';
+import { LoadZones } from '../core/api/training-load.models';
 import { ChartComponent } from '../shared/chart/chart';
 
 // Invented data for frontend tests.
@@ -25,9 +26,27 @@ export function week(overrides: Partial<WeekTotal> = {}): WeekTotal {
     distanceKm: 32.4,
     runCount: 4,
     isCurrentWeek: false,
+    zoneSplit: {
+      easyKm: 25.9,
+      subtKm: 4.9,
+      hardKm: 1.6,
+      noHrKm: 0,
+      easyPercent: 80,
+      subtPercent: 15,
+      hardPercent: 5,
+      noHrPercent: 0,
+    },
     ...overrides,
   };
 }
+
+/** Feature 030: the Training load zones for LTHR 175. */
+export const LTHR_175_ZONES: LoadZones = {
+  lthrBpm: 175,
+  easyBelowBpm: 153,
+  hardAboveBpm: 175,
+  label: 'Zones from LTHR 175 bpm: easy < 153 · subT 153–175 · hard > 175',
+};
 
 export function hrType(overrides: Partial<HrRunType> = {}): HrRunType {
   return {
@@ -118,6 +137,7 @@ export function dashboard(
           isCurrentWeek: true,
         }),
       ],
+      zones: LTHR_175_ZONES,
     },
     heartRateTrend: {
       windowStart: '2026-05-29',
@@ -164,6 +184,7 @@ export function emptyDashboard(): RunningDashboardResponse {
   return {
     ...base,
     weeklyDistance: {
+      ...base.weeklyDistance,
       weeks: base.weeklyDistance.weeks.map((w) => ({ ...w, runCount: 0, distanceKm: 0 })),
     },
     heartRateTrend: { ...base.heartRateTrend, types: [] },

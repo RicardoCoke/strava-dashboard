@@ -8,6 +8,9 @@ import app.stravadashboard.config.PersonSettings
 import app.stravadashboard.config.WeatherLocation
 import app.stravadashboard.domain.model.ActivityId
 import app.stravadashboard.domain.model.Bpm
+import app.stravadashboard.domain.model.HrHistogram
+import app.stravadashboard.domain.model.HrHistogramResult
+import app.stravadashboard.domain.model.HrHistogramStatus
 import app.stravadashboard.domain.ports.SyncState
 import app.stravadashboard.domain.rings.RingDay
 import app.stravadashboard.module
@@ -349,6 +352,29 @@ class PersonIsolationTest {
             assertTrue("\"lthrBpm\":163" in browser.getAs("marina", "/api/training-load").bodyAsText())
             assertTrue("\"lthrBpm\":175" in browser.getAs("ricardo", "/api/training-load").bodyAsText())
         }
+
+    @Test
+    fun `030 R4 - weekly zones follow each person's LTHR`() {
+        // The same 10 km at 150 bpm is subT for Marina (LTHR 163) and easy for Ricardo (LTHR 175).
+        runBlocking {
+            val histogram = HrHistogramResult(HrHistogramStatus.COMPUTED, HrHistogram(mapOf(150 to 3000)))
+            for (runs in listOf(ricardoRuns, marinaRuns)) {
+                runs.upsertSummaries(listOf(summary(1, NOW.minus(Duration.ofHours(1)))))
+                runs.saveHrHistogram(ActivityId(1), histogram, NOW)
+            }
+        }
+        app {
+            val browser = browser()
+            val marinaBody = browser.getAs("marina", "/api/dashboard/running").bodyAsText()
+            val ricardoBody = browser.getAs("ricardo", "/api/dashboard/running").bodyAsText()
+            listOf("\"lthrBpm\":163", "\"easyBelowBpm\":142", "\"hardAboveBpm\":163", "\"subtKm\":10.0").forEach {
+                assertTrue(it in marinaBody, it)
+            }
+            assertTrue("\"lthrBpm\":175" in ricardoBody)
+            assertTrue("\"easyKm\":10.0" in ricardoBody)
+            assertFalse("\"subtKm\":10.0" in ricardoBody)
+        }
+    }
 
     @Test
     fun `R10 - other cards still load without her goal pace`() =
