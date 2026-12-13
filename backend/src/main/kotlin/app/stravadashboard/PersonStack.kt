@@ -1,6 +1,7 @@
 package app.stravadashboard
 
 import app.stravadashboard.api.OtherPersonSync
+import app.stravadashboard.api.calendarRoutes
 import app.stravadashboard.api.efficiencyFactorRoutes
 import app.stravadashboard.api.longRunDriftRoutes
 import app.stravadashboard.api.marathonPaceRoutes
@@ -23,6 +24,7 @@ import app.stravadashboard.domain.BackgroundSync
 import app.stravadashboard.domain.CallBudget
 import app.stravadashboard.domain.RunningDashboardService
 import app.stravadashboard.domain.SyncService
+import app.stravadashboard.domain.calendar.CalendarService
 import app.stravadashboard.domain.efficiency.EfficiencyFactorService
 import app.stravadashboard.domain.longrundrift.LongRunDriftService
 import app.stravadashboard.domain.marathonpace.MarathonPaceService
@@ -123,6 +125,7 @@ internal fun Application.personStack(
         syncRoutes(sync, other)
         trainingPlanRoutes(plan)
         trainingLoadRoutes(load)
+        calendarRoutes(CalendarService(settings.lthr, runs, clock, zone))
         raceDayFormRoutes(RaceDayFormService(settings.lthr, runs, plan, clock, zone))
         vo2maxRoutes(Vo2maxService(settings.maxHr, runs, clock, zone))
         normalizedVo2maxRoutes(NormalizedVo2maxService(settings.maxHr, runs, clock, zone))

@@ -11,6 +11,7 @@ data class ErrorResponse(
         val PERSON_NOT_CONFIGURED = ErrorResponse("person_not_configured", "This person is not set up.")
         val INTERNAL = ErrorResponse("internal_error", "Something went wrong.")
         val INVALID_DAYS = ErrorResponse("invalid_days", "days must be 7, 30 or 90.")
+        val INVALID_WEEKS = ErrorResponse("invalid_weeks", "weeks must be a whole number from 1 to 52.")
         val INVALID_SICK_ANSWER =
             ErrorResponse("invalid_sick_answer", "date must be YYYY-MM-DD and answer yes, no or dismissed.")
         val SICK_DAY_NOT_ASKED = ErrorResponse("sick_day_not_asked", "This day is not being asked about.")

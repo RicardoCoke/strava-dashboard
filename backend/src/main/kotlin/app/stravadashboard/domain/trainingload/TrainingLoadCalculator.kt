@@ -51,7 +51,7 @@ object TrainingLoadCalculator {
             .groupBy({ it.first }, { it.second })
             .mapValues { (_, loads) -> loads.sum() }
 
-    /** The histogram of a run that counts (average HR and a computed histogram); also used by 030's zone split. */
+    /** The histogram of a run that counts (average HR and a computed histogram); also used by 030 and 031. */
     fun countedHistogram(run: RunActivity): HrHistogram? =
         run.hrHistogram
             ?.takeIf { run.averageHeartRateBpm != null && it.status == HrHistogramStatus.COMPUTED }

@@ -1,0 +1,66 @@
+:host {
+  display: block;
+}
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 4rem 1rem;
+  text-align: center;
+}
+
+.loading-text {
+  margin: 1rem 0 0;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.status-card {
+  text-align: center;
+}
+
+.empty {
+  margin: 0 0 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.weeks {
+  padding: 0;
+  overflow: hidden;
+}
+
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+}
+
+.load-older,
+.retry {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+
+.load-older:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.more-error {
+  margin: 0;
+  color: var(--color-worse);
+}
+
+.weather-credit {
+  margin: 0.75rem 0 0;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.weather-credit a {
+  color: inherit;
+}

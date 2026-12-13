@@ -91,4 +91,16 @@ class RunWindowDaysTest {
             )
         incomplete.forEach { assertEquals(emptyList(), runWindowDays(it, today)) }
     }
+
+    @Test
+    fun `031 R10 - daily values are copied onto the matching verdict only`() {
+        val tomorrow = today.plusDays(1)
+        val daily =
+            listOf(DailyWeather(today, 3.6, 10.5, 17.5, 312.0), DailyWeather(tomorrow.plusDays(1), 1.0, 2.0, 3.0, 4.0))
+        val days = runWindowDays(window() + window(tomorrow), today, daily)
+
+        assertEquals(listOf(daily[0], null), days.map { it.daily })
+        // A day with daily values but no 09:00-11:00 verdict is still left out (018 rule).
+        assertEquals(listOf(today, tomorrow), days.map { it.date })
+    }
 }

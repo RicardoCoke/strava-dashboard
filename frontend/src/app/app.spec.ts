@@ -35,6 +35,15 @@ describe('App', () => {
     TestBed.inject(HttpTestingController).match(() => true);
   });
 
+  it('031 R1 - /calendar shows the Calendar page', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/calendar');
+    expect((harness.routeNativeElement as HTMLElement).querySelector('h1')?.textContent).toBe(
+      'Calendar',
+    );
+    TestBed.inject(HttpTestingController).match(() => true);
+  });
+
   it('025 R1 - /compare shows the Compare page', async () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/compare');

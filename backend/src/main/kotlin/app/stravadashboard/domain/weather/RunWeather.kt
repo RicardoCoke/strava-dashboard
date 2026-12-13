@@ -17,6 +17,17 @@ data class DayWeather(
     val condition: WeatherCondition,
     /** Set only for [WeatherCondition.RAIN]. */
     val rainMm: Double?,
+    /** The whole day's temperature and wind (031); null when the forecast has none for this date. */
+    val daily: DailyWeather? = null,
+)
+
+/** One day's min / max temperature (°C), highest wind (km/h) and the dominant direction it comes from (degrees). */
+data class DailyWeather(
+    val date: LocalDate,
+    val tempMinC: Double?,
+    val tempMaxC: Double?,
+    val windMaxKmh: Double?,
+    val windFromDeg: Double?,
 )
 
 data class HourlyWeather(
@@ -28,6 +39,7 @@ data class HourlyWeather(
 sealed interface WeatherFetchResult {
     data class Success(
         val hours: List<HourlyWeather>,
+        val days: List<DailyWeather> = emptyList(),
     ) : WeatherFetchResult
 
     data object Unavailable : WeatherFetchResult
@@ -47,14 +59,16 @@ sealed interface RunWeatherResult {
 fun runWindowDays(
     hours: List<HourlyWeather>,
     today: LocalDate,
+    daily: List<DailyWeather> = emptyList(),
 ): List<DayWeather> {
     val byTime = hours.associateBy { it.time }
+    val dailyByDate = daily.associateBy { it.date }
     return hours
         .map { it.time.toLocalDate() }
         .distinct()
         .filter { it >= today }
         .sorted()
-        .mapNotNull { dayWeather(it, byTime) }
+        .mapNotNull { date -> dayWeather(date, byTime)?.copy(daily = dailyByDate[date]) }
 }
 
 private fun dayWeather(

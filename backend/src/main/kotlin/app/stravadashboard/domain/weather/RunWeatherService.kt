@@ -22,7 +22,7 @@ class RunWeatherService(
             WeatherFetchResult.Unavailable -> RunWeatherResult.Unavailable
             is WeatherFetchResult.Success -> {
                 val today = LocalDate.now(clock.withZone(zone))
-                val days = runWindowDays(forecast.hours, today)
+                val days = runWindowDays(forecast.hours, today, forecast.days)
                 val marathon = marathonDate()?.takeIf { it in today..today.plusDays(FORECAST_DAYS - 1L) }
                 RunWeatherResult.Ready(if (marathon == null) days else withValencia(source, days, marathon, today))
             }
@@ -46,7 +46,7 @@ class RunWeatherService(
     ): List<DayWeather> {
         val race =
             (weather.fetch(VALENCIA) as? WeatherFetchResult.Success)
-                ?.let { runWindowDays(it.hours, today) }
+                ?.let { runWindowDays(it.hours, today, it.days) }
                 ?.firstOrNull { it.date == marathon }
         return (days.filterNot { it.date == marathon } + listOfNotNull(race)).sortedBy { it.date }
     }

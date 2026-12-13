@@ -1,0 +1,59 @@
+<header class="page-header">
+  <div class="header-start">
+    <app-nav-menu />
+    <h1>Calendar</h1>
+  </div>
+  <div class="header-actions">
+    <app-person-switch />
+    <app-weekly-summary-bell />
+  </div>
+</header>
+
+@switch (state().kind) {
+  @case ('loading') {
+    <div class="loading" role="status" aria-live="polite">
+      <app-ring-spinner />
+      <p class="loading-text">Loading calendar…</p>
+    </div>
+  }
+  @case ('error') {
+    <div class="card status-card" role="alert">
+      <p>Couldn't load the calendar.</p>
+      <button type="button" class="retry" (click)="load()">Retry</button>
+    </div>
+  }
+  @case ('loaded') {
+    @if (empty()) {
+      <p class="empty">No runs in these weeks.</p>
+    }
+    <div class="card weeks">
+      @for (row of rows(); track row.weekStart) {
+        <app-calendar-week [row]="row" />
+      }
+    </div>
+    @if (data()?.hasOlder) {
+      <div class="more">
+        <button type="button" class="load-older" [disabled]="loadingMore()" (click)="loadOlder()">
+          {{ loadingMore() ? 'Loading…' : 'Load older weeks' }}
+        </button>
+        @if (moreFailed()) {
+          <p class="more-error" role="alert">Couldn't load older weeks.</p>
+        }
+      </div>
+    }
+    @if (weather().length > 0) {
+      <p class="weather-credit">
+        Weather data by
+        <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer"
+          >Open-Meteo.com</a
+        >
+        (<a
+          href="https://creativecommons.org/licenses/by/4.0/"
+          target="_blank"
+          rel="noopener noreferrer"
+          >CC BY 4.0</a
+        >)
+      </p>
+    }
+  }
+}

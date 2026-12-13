@@ -16,6 +16,7 @@ describe('NavMenu', () => {
         provideRouter([
           { path: '', pathMatch: 'full', component: Page },
           { path: 'recovery', component: Page },
+          { path: 'calendar', component: Page },
           { path: 'compare', component: Page },
           { path: 'plan-builder', component: Page },
         ]),
@@ -35,13 +36,14 @@ describe('NavMenu', () => {
     await harness.fixture.whenStable();
   }
 
-  it('027 R1 - menu lists Plan builder after Compare', async () => {
+  it('031 R1 - menu lists Calendar after Recovery', async () => {
     expect(button().getAttribute('aria-label')).toBe('Open menu');
     expect(button().getAttribute('aria-controls')).toBe('nav-menu-panel');
     await openMenu();
     expect(links().map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([
       ['Performance', '/'],
       ['Recovery', '/recovery'],
+      ['Calendar', '/calendar'],
       ['Compare', '/compare'],
       ['Plan builder', '/plan-builder'],
     ]);
@@ -55,22 +57,17 @@ describe('NavMenu', () => {
     expect(button().getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('R1 - current page link is marked active', async () => {
+  it('R1 - current page link is marked active (031: Calendar)', async () => {
     const current = () => links().map((link) => link.getAttribute('aria-current'));
-    await openMenu();
-    expect(current()).toEqual(['page', null, null, null]);
-    await harness.navigateByUrl('/recovery');
-    await openMenu();
-    expect(current()).toEqual([null, 'page', null, null]);
-    expect(links()[1].classList).toContain('active');
-    await harness.navigateByUrl('/compare');
-    await openMenu();
-    expect(current()).toEqual([null, null, 'page', null]);
-    expect(links()[2].classList).toContain('active');
-    await harness.navigateByUrl('/plan-builder');
-    await openMenu();
-    expect(current()).toEqual([null, null, null, 'page']);
-    expect(links()[3].classList).toContain('active');
+    const urls = ['/', '/recovery', '/calendar', '/compare', '/plan-builder'];
+    for (const [index, url] of urls.entries()) {
+      await harness.navigateByUrl(url);
+      await openMenu();
+      expect(current()).toEqual(urls.map((_, i) => (i === index ? 'page' : null)));
+      expect(links().map((link) => link.classList.contains('active'))).toEqual(
+        urls.map((_, i) => i === index),
+      );
+    }
   });
 
   it('R2 - picking an entry navigates and closes the panel', async () => {
@@ -98,11 +95,11 @@ describe('NavMenu', () => {
       panel()?.dispatchEvent(
         new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true }),
       );
-    links()[3].focus();
+    links()[4].focus();
     tab(false);
     expect(document.activeElement).toBe(close);
     tab(true);
-    expect(document.activeElement).toBe(links()[3]);
+    expect(document.activeElement).toBe(links()[4]);
   });
 
   it('R2 - escape, backdrop and close button close and refocus', async () => {

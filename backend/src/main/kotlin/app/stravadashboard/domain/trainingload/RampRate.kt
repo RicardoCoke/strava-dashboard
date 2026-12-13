@@ -27,7 +27,7 @@ object RampRate {
         )
     }
 
-    private fun weekRamp(
+    internal fun weekRamp(
         dailyLoads: Map<LocalDate, Double>,
         monday: LocalDate,
         today: LocalDate,

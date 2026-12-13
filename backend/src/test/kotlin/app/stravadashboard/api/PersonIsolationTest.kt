@@ -94,6 +94,7 @@ class PersonIsolationTest {
             "/api/sync",
             "/api/training-plan",
             "/api/training-load",
+            "/api/calendar?weeks=12",
             "/api/race-day-form",
             "/api/vo2max",
             "/api/vo2max/normalized",
@@ -373,6 +374,23 @@ class PersonIsolationTest {
             assertTrue("\"lthrBpm\":175" in ricardoBody)
             assertTrue("\"easyKm\":10.0" in ricardoBody)
             assertFalse("\"subtKm\":10.0" in ricardoBody)
+        }
+    }
+
+    @Test
+    fun `031 R2 - calendar follows X-Person`() {
+        runBlocking {
+            ricardoRuns.upsertSummaries(listOf(summary(101, NOW.minus(Duration.ofHours(1)))))
+            marinaRuns.upsertSummaries(listOf(summary(202, NOW.minus(Duration.ofHours(2)))))
+        }
+        app {
+            val browser = browser()
+            val ricardoBody = browser.getAs("ricardo", "/api/calendar?weeks=12").bodyAsText()
+            val marinaBody = browser.getAs("marina", "/api/calendar?weeks=12").bodyAsText()
+            assertTrue("\"id\":101" in ricardoBody)
+            assertFalse("\"id\":202" in ricardoBody)
+            assertTrue("\"id\":202" in marinaBody)
+            assertFalse("\"id\":101" in marinaBody)
         }
     }
 

@@ -78,6 +78,7 @@ class PersonRoutesTest {
             "/api/sync",
             "/api/training-plan",
             "/api/training-load",
+            "/api/calendar?weeks=12",
             "/api/race-day-form",
             "/api/vo2max",
             "/api/vo2max/normalized",

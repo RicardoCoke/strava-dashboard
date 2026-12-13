@@ -11,7 +11,18 @@ describe('BuildCalendarSection weather', () => {
   let fixture: ComponentFixture<BuildCalendarSection>;
   let http: HttpTestingController;
   const body: RunWeatherResponse = {
-    days: [{ date: '2026-08-18', condition: 'rain', rainMm: 1.2 }],
+    days: [
+      {
+        date: '2026-08-18',
+        condition: 'rain',
+        rainMm: 1.2,
+        tempMinC: null,
+        tempMaxC: null,
+        windKmh: null,
+        windFromDeg: null,
+        windFrom: null,
+      },
+    ],
   };
 
   beforeEach(() => {

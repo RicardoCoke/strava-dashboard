@@ -1,6 +1,7 @@
 package app.stravadashboard.weather
 
 import app.stravadashboard.config.WeatherLocation
+import app.stravadashboard.domain.weather.DailyWeather
 import app.stravadashboard.domain.weather.HourlyWeather
 import app.stravadashboard.domain.weather.WeatherFetchResult
 import ch.qos.logback.classic.Logger
@@ -19,6 +20,7 @@ import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
 import java.io.IOException
 import java.nio.channels.UnresolvedAddressException
+import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -47,7 +49,7 @@ class OpenMeteoClientTest {
     }
 
     @Test
-    fun `R2 - sends the exact forecast query`() {
+    fun `R2 - sends the exact forecast query (031 R10 - with the daily parameter)`() {
         fetch()
         val url = requests.single().url
         assertEquals("api.open-meteo.com", url.host)
@@ -57,6 +59,7 @@ class OpenMeteoClientTest {
                 "latitude" to "10.5",
                 "longitude" to "20.5",
                 "hourly" to "precipitation,cloud_cover",
+                "daily" to "temperature_2m_min,temperature_2m_max,wind_speed_10m_max,wind_direction_10m_dominant",
                 "forecast_days" to "16",
                 "timezone" to "auto",
             ),
@@ -79,6 +82,27 @@ class OpenMeteoClientTest {
     }
 
     @Test
+    fun `031 R10 - daily values paired by index, nulls kept, missing daily gives none`() {
+        val body =
+            """{"hourly":{"time":[],"precipitation":[],"cloud_cover":[]},
+               "daily":{"time":["2026-11-05","2026-11-06"],"temperature_2m_min":[3.6,null],
+                 "temperature_2m_max":[10.5,9.0],"wind_speed_10m_max":[17.5,null],
+                 "wind_direction_10m_dominant":[312.0,90.0]}}"""
+        assertEquals(
+            WeatherFetchResult.Success(
+                emptyList(),
+                listOf(
+                    DailyWeather(LocalDate.of(2026, 11, 5), 3.6, 10.5, 17.5, 312.0),
+                    DailyWeather(LocalDate.of(2026, 11, 6), null, 9.0, null, 90.0),
+                ),
+            ),
+            fetch { respond(body, HttpStatusCode.OK, json) },
+        )
+        // The fixture has no "daily" object: the hourly result is unchanged and there are no daily values.
+        assertEquals(emptyList(), (fetch() as WeatherFetchResult.Success).days)
+    }
+
+    @Test
     fun `R2 - every failure is Unavailable after one attempt`() {
         val assertUnavailable = { handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData ->
             requests.clear()
@@ -90,6 +114,9 @@ class OpenMeteoClientTest {
             """{"hourly":{"time":["2026-11-05T09:00"],"precipitation":[],"cloud_cover":[0]}}""",
             """{"hourly":{"time":["2026-11-05T09:00"],"precipitation":[0.0],"cloud_cover":[]}}""",
             """{"hourly":{"time":["yesterday"],"precipitation":[0.0],"cloud_cover":[0]}}""",
+            """{"hourly":{"time":[],"precipitation":[],"cloud_cover":[]},""" +
+                """"daily":{"time":["2026-11-05"],"temperature_2m_min":[],"temperature_2m_max":[1.0],""" +
+                """"wind_speed_10m_max":[1.0],"wind_direction_10m_dominant":[1.0]}}""",
             """{"nothing":true}""",
         ).forEach { body -> assertUnavailable { respond(body, HttpStatusCode.OK, json) } }
         assertUnavailable { respond("slow down", HttpStatusCode.TooManyRequests) }

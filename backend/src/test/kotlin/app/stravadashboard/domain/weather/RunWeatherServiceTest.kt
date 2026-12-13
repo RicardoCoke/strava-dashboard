@@ -93,6 +93,22 @@ class RunWeatherServiceTest {
     }
 
     @Test
+    fun `031 R10 - marathon temperature and wind come from Valencia too`() {
+        fun withDaily(
+            result: WeatherFetchResult,
+            tempMax: Double,
+        ) = (result as WeatherFetchResult.Success).copy(
+            days = (0L until FORECAST_DAYS).map { DailyWeather(inRange.plusDays(it), 1.0, tempMax, 10.0, 90.0) },
+        )
+        results[home] = withDaily(forecast(inRange, cloud = 0.0), tempMax = 12.0)
+        results[valencia] = withDaily(forecast(inRange, cloud = 100.0), tempMax = 20.0)
+        val days = days(get(inRange))
+
+        assertEquals(20.0, days.single { it.date == marathon }.daily?.tempMaxC)
+        assertEquals(setOf(12.0), days.filter { it.date != marathon }.map { it.daily?.tempMaxC }.toSet())
+    }
+
+    @Test
     fun `R5 - no Valencia data leaves the marathon blank`() {
         results[home] = forecast(inRange, cloud = 0.0)
         listOf(WeatherFetchResult.Unavailable, forecast(inRange, cloud = 100.0, days = 15)).forEach {
