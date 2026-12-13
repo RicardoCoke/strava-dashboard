@@ -11,7 +11,7 @@ describe('RunWeatherService', () => {
     });
     const http = TestBed.inject(HttpTestingController);
     const body: RunWeatherResponse = {
-      days: [{ date: '2026-11-05', condition: 'rain', rainMm: 1.2 }],
+      days: [{ date: '2026-11-05', condition: 'rain', rainMm: 1.2, tempMinC: null, tempMaxC: null, windKmh: null, windFromDeg: null, windFrom: null }],
     };
     let received: RunWeatherResponse | undefined;
 

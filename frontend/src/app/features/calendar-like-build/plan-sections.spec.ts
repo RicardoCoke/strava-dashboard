@@ -142,9 +142,36 @@ describe('BuildCalendar', () => {
 
     it('R7 - tile shows the icon for its verdict and mm only for rain', () => {
       const element = withWeather([
-        { date: '2026-08-17', condition: 'sun', rainMm: null },
-        { date: '2026-08-18', condition: 'cloud', rainMm: null },
-        { date: '2026-08-19', condition: 'rain', rainMm: 1.2 },
+        {
+          date: '2026-08-17',
+          condition: 'sun',
+          rainMm: null,
+          tempMinC: null,
+          tempMaxC: null,
+          windKmh: null,
+          windFromDeg: null,
+          windFrom: null,
+        },
+        {
+          date: '2026-08-18',
+          condition: 'cloud',
+          rainMm: null,
+          tempMinC: null,
+          tempMaxC: null,
+          windKmh: null,
+          windFromDeg: null,
+          windFrom: null,
+        },
+        {
+          date: '2026-08-19',
+          condition: 'rain',
+          rainMm: 1.2,
+          tempMinC: null,
+          tempMaxC: null,
+          windKmh: null,
+          windFromDeg: null,
+          windFrom: null,
+        },
       ]);
       const expected = [
         ['sun', 'Forecast 09:00-11:00: sunny'],
@@ -179,6 +206,11 @@ describe('BuildCalendar', () => {
           date: date ?? '',
           condition: 'sun',
           rainMm: null,
+          tempMinC: null,
+          tempMaxC: null,
+          windKmh: null,
+          windFromDeg: null,
+          windFrom: null,
         })),
         weeks,
       );
@@ -191,8 +223,26 @@ describe('BuildCalendar', () => {
 
     it('R7 - near and far tiles look the same', () => {
       const element = withWeather([
-        { date: '2026-08-17', condition: 'sun', rainMm: null },
-        { date: '2026-08-23', condition: 'sun', rainMm: null },
+        {
+          date: '2026-08-17',
+          condition: 'sun',
+          rainMm: null,
+          tempMinC: null,
+          tempMaxC: null,
+          windKmh: null,
+          windFromDeg: null,
+          windFrom: null,
+        },
+        {
+          date: '2026-08-23',
+          condition: 'sun',
+          rainMm: null,
+          tempMinC: null,
+          tempMaxC: null,
+          windKmh: null,
+          windFromDeg: null,
+          windFrom: null,
+        },
       ]);
       expect(tile(element, 0).querySelector('.weather')?.outerHTML).toBe(
         tile(element, 6).querySelector('.weather')?.outerHTML,
@@ -200,7 +250,18 @@ describe('BuildCalendar', () => {
     });
 
     it('R8 - tile without a verdict has no weather', () => {
-      const element = withWeather([{ date: '2026-08-17', condition: 'sun', rainMm: null }]);
+      const element = withWeather([
+        {
+          date: '2026-08-17',
+          condition: 'sun',
+          rainMm: null,
+          tempMinC: null,
+          tempMaxC: null,
+          windKmh: null,
+          windFromDeg: null,
+          windFrom: null,
+        },
+      ]);
       expect(element.querySelectorAll('.weather').length).toBe(1);
       expect(tile(element, 1).querySelector('.weather')).toBeNull();
       expect(calendar().querySelector('.weather')).toBeNull();
@@ -211,11 +272,29 @@ describe('BuildCalendar', () => {
       fixture.componentRef.setInput('weeks', plan.weeks);
       fixture.componentRef.setInput('progress', plan.progress);
       fixture.componentRef.setInput('weather', [
-        { date: '2026-08-17', condition: 'rain', rainMm: 1.2 },
+        {
+          date: '2026-08-17',
+          condition: 'rain',
+          rainMm: 1.2,
+          tempMinC: null,
+          tempMaxC: null,
+          windKmh: null,
+          windFromDeg: null,
+          windFrom: null,
+        },
       ]);
       fixture.detectChanges();
       fixture.componentRef.setInput('weather', [
-        { date: '2026-08-17', condition: 'rain', rainMm: 3.5 },
+        {
+          date: '2026-08-17',
+          condition: 'rain',
+          rainMm: 3.5,
+          tempMinC: null,
+          tempMaxC: null,
+          windKmh: null,
+          windFromDeg: null,
+          windFrom: null,
+        },
       ]);
       fixture.detectChanges();
       const element = fixture.nativeElement as HTMLElement;
@@ -239,7 +318,16 @@ describe('BuildCalendar', () => {
 
       scroller.scrollTop = 500;
       fixture.componentRef.setInput('weather', [
-        { date: '2026-08-17', condition: 'sun', rainMm: null },
+        {
+          date: '2026-08-17',
+          condition: 'sun',
+          rainMm: null,
+          tempMinC: null,
+          tempMaxC: null,
+          windKmh: null,
+          windFromDeg: null,
+          windFrom: null,
+        },
       ]);
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('.weather')).not.toBeNull();

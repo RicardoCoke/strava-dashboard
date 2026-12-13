@@ -35,7 +35,10 @@ class RunWeatherRoutesTest {
                     "2026-11-06T09:00","2026-11-06T10:00","2026-11-06T11:00",
                     "2026-11-07T09:00","2026-11-07T10:00","2026-11-07T11:00"],
             "precipitation":[0,0,0, 0,0,0, 0,0.4,0.8],
-            "cloud_cover":[0,0,0, 100,100,100, 0,0,0]}}"""
+            "cloud_cover":[0,0,0, 100,100,100, 0,0,0]},
+          "daily":{"time":["2026-11-05","2026-11-06"],
+            "temperature_2m_min":[3.6,null],"temperature_2m_max":[10.5,null],
+            "wind_speed_10m_max":[17.5,null],"wind_direction_10m_dominant":[312,null]}}"""
 
     private fun app(
         home: WeatherLocation? = WeatherLocation(10.5, 20.5),
@@ -63,14 +66,17 @@ class RunWeatherRoutesTest {
     private fun ApplicationTestBuilder.connectedBrowser(): HttpClient = browser()
 
     @Test
-    fun `R6 - returns the exact JSON`() =
+    fun `R6 - returns the exact JSON (031 R10 - with temperature and wind)`() =
         app {
             val response = connectedBrowser().get("/api/run-weather")
             assertEquals(HttpStatusCode.OK, response.status)
             assertEquals(
-                """{"days":[{"date":"2026-11-05","condition":"sun","rainMm":null},""" +
-                    """{"date":"2026-11-06","condition":"cloud","rainMm":null},""" +
-                    """{"date":"2026-11-07","condition":"rain","rainMm":1.2}]}""",
+                """{"days":[{"date":"2026-11-05","condition":"sun","rainMm":null,""" +
+                    """"tempMinC":4,"tempMaxC":11,"windKmh":18,"windFromDeg":312,"windFrom":"NW"},""" +
+                    """{"date":"2026-11-06","condition":"cloud","rainMm":null,""" +
+                    """"tempMinC":null,"tempMaxC":null,"windKmh":null,"windFromDeg":null,"windFrom":null},""" +
+                    """{"date":"2026-11-07","condition":"rain","rainMm":1.2,""" +
+                    """"tempMinC":null,"tempMaxC":null,"windKmh":null,"windFromDeg":null,"windFrom":null}]}""",
                 response.bodyAsText(),
             )
         }

@@ -12,6 +12,10 @@ export const routes: Routes = [
     loadComponent: () => import('./features/recovery/recovery-shell').then((m) => m.RecoveryShell),
   },
   {
+    path: 'calendar',
+    loadComponent: () => import('./features/calendar/calendar-shell').then((m) => m.CalendarShell),
+  },
+  {
     path: 'compare',
     loadComponent: () =>
       import('./features/workout-compare/workout-compare-shell').then((m) => m.WorkoutCompareShell),

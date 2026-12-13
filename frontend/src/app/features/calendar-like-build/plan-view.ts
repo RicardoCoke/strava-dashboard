@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { RunWeatherDay, WeatherCondition } from '../../core/api/run-weather.models';
+import { RunWeatherDay } from '../../core/api/run-weather.models';
 import {
   BuildProgress,
   PlanWeek,
@@ -8,8 +8,9 @@ import {
 } from '../../core/api/training-plan.models';
 import { Person } from '../../core/person/person.store';
 import { formatWeekdayDayMonth } from '../../shared/format/dates';
-import { formatOneDecimal, formatTwoDecimals } from '../../shared/format/numbers';
+import { formatTwoDecimals } from '../../shared/format/numbers';
 import { formatPace } from '../../shared/format/pace';
+import { WeatherCell, weatherCell } from '../../shared/weather-icon/weather-icon';
 
 export type PlanErrorReason = 'unavailable' | 'invalid' | 'other';
 
@@ -118,30 +119,6 @@ const KEY_WORKOUTS = new Map<string, { session?: string }>([
   ['2026-11-24', {}],
 ]);
 
-const WEATHER_LABELS: Record<WeatherCondition, string> = {
-  sun: 'Forecast 09:00-11:00: sunny',
-  cloud: 'Forecast 09:00-11:00: cloudy',
-  rain: 'Forecast 09:00-11:00: rain',
-};
-
-export interface WeatherCell {
-  condition: WeatherCondition;
-  label: string;
-  /** "1.2 mm" on rain days, otherwise null. */
-  rainText: string | null;
-}
-
-function weatherCell(day: RunWeatherDay | undefined): WeatherCell | null {
-  if (!day) {
-    return null;
-  }
-  return {
-    condition: day.condition,
-    label: WEATHER_LABELS[day.condition],
-    rainText: day.rainMm === null ? null : `${formatOneDecimal(day.rainMm)} mm`,
-  };
-}
-
 /** A two-a-day ("AM 8k easy | PM gym") as [AM, PM] without the labels; otherwise the session alone. */
 function sessionSlots(session: string): string[] {
   const twoADay = /^AM\s+(.*?)\s*(?:\|\s*PM\s+(.*))?$/.exec(session);
@@ -189,7 +166,7 @@ export function weekRows(
   weather: RunWeatherDay[] = [],
   person: Person = 'ricardo',
 ): WeekRow[] {
-  const weatherByDate = new Map(weather.map((day) => [day.date, day]));
+  const weatherByDate = new Map(weather.map((day) => [day.date, weatherCell(day)]));
   const keyWorkouts = person === 'ricardo' ? KEY_WORKOUTS : new Map<string, { session?: string }>();
   return weeks.map((week) => {
     const hasSplit = week.easyPercent !== 0 || week.subtPercent !== 0;
@@ -214,7 +191,7 @@ export function weekRows(
           kmText: `${formatTwoDecimals(day.distanceKm)} km`,
           isKeyWorkout: keyWorkouts.has(day.date),
           isBrick: /\bbrick\b/i.test(day.session),
-          weather: weatherCell(weatherByDate.get(day.date)),
+          weather: weatherByDate.get(day.date) ?? null,
           isRest: day.isRest,
           raceLabel: day.race?.label ?? null,
           isMarathon: day.race?.isMarathon ?? false,

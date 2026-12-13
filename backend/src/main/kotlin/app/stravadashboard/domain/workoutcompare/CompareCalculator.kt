@@ -80,6 +80,13 @@ object CompareCalculator {
     fun averagePace(run: RunActivity): SecondsPerKm? =
         movingTimeOf(run)?.let { paceOf(it.value.toDouble(), run.distance.value) }
 
+    /** Sum of the positive per-km split elevation differences; null when no split has one. */
+    fun elevationGain(run: RunActivity): Meters? =
+        run.splits
+            ?.mapNotNull { it.elevationDifference?.value }
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { diffs -> Meters(diffs.sumOf { maxOf(it, 0.0) }) }
+
     private fun movingTimeOf(run: RunActivity): Seconds? =
         run.movingTime?.takeIf { it.value > 0 && run.distance.value > 0 }
 
@@ -97,11 +104,7 @@ object CompareCalculator {
             movingTime = run.movingTime,
             pace = averagePace(run),
             averageHeartRateBpm = heartRate,
-            elevationGain =
-                run.splits
-                    ?.mapNotNull { it.elevationDifference?.value }
-                    ?.takeIf { it.isNotEmpty() }
-                    ?.let { diffs -> Meters(diffs.sumOf { maxOf(it, 0.0) }) },
+            elevationGain = elevationGain(run),
             efficiency = if (minutes != null && heartRate != null) meters / minutes / heartRate else null,
             driftPct =
                 run.hrDrift?.takeIf { it.status == HrDriftStatus.COMPUTED }?.driftPct
