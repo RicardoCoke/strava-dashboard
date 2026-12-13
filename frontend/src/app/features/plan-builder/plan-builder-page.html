@@ -30,7 +30,7 @@
             min="1"
             [max]="maxWeeks"
             step="1"
-            [value]="weeks().length"
+            [value]="weekCount()"
             (change)="setWeekCount($event)"
           />
         </label>
@@ -56,17 +56,46 @@
       <app-pace-table [paces]="paces()" [issues]="paceIssues()" (pacesChange)="paces.set($event)" />
     </section>
 
-    @for (view of weekViews(); track $index) {
+    @if (weekCount() > 1) {
       <app-week-card
-        [week]="view.week"
-        [index]="$index"
-        [count]="weekViews().length"
-        [preview]="view.preview"
-        [issues]="view.issues"
-        (weekChange)="setWeek($index, $event)"
-        (copyPrevious)="copyPrevious($index)"
+        [heading]="typicalHeading"
+        [week]="typical()"
+        [preview]="typicalView().preview"
+        [issues]="typicalView().issues"
+        (weekChange)="typical.set($event)"
       />
+      <button
+        type="button"
+        class="retry single-weeks"
+        [attr.aria-expanded]="singleWeeksOpen()"
+        (click)="singleWeeksOpen.set(!singleWeeksOpen())"
+      >
+        {{ singleWeeksOpen() ? 'Hide single weeks' : 'Change single weeks' }}
+      </button>
+      @if (singleWeeksOpen()) {
+        @for (view of singleWeekViews(); track $index) {
+          <app-week-card
+            [heading]="view.heading"
+            [copyFrom]="view.copyFrom"
+            [changed]="view.changed"
+            [week]="view.week"
+            [preview]="view.preview"
+            [issues]="view.issues"
+            (weekChange)="setSingleWeek($index, $event)"
+            (copyPrevious)="copyPrevious($index)"
+            (backToTypical)="backToTypical($index)"
+          />
+        }
+      }
     }
+
+    <app-week-card
+      [heading]="raceHeading"
+      [week]="raceWeek()"
+      [preview]="raceView().preview"
+      [issues]="raceView().issues"
+      (weekChange)="raceWeek.set($event)"
+    />
 
     <section class="card download">
       <h2>Download</h2>

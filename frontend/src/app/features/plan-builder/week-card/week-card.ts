@@ -8,10 +8,10 @@ import {
   WeekPreview,
 } from '../../../core/api/plan-builder.models';
 import { formatTwoDecimals } from '../../../shared/format/numbers';
-import { DAYS, weekHeading } from '../plan-draft';
+import { DAYS } from '../plan-draft';
 import { SessionSlot } from '../session-slot/session-slot';
 
-/** One Monday-to-Sunday week of the draft, with the backend's km and split (027 R3, R4, AC8.5). */
+/** One Monday-to-Sunday week of the draft, with the backend's km and split (027 R3, AC8.5; 029 R5, R6, R8). */
 @Component({
   selector: 'app-week-card',
   imports: [SessionSlot],
@@ -21,19 +21,18 @@ import { SessionSlot } from '../session-slot/session-slot';
 })
 export class WeekCard {
   readonly week = input.required<DraftWeek>();
-  /** 0-based. */
-  readonly index = input.required<number>();
-  readonly count = input.required<number>();
+  /** "Typical week", "Week 3" or "Race week"; also starts every accessible name. */
+  readonly heading = input.required<string>();
+  /** The previous week's heading: shows "Copy previous week" when set. */
+  readonly copyFrom = input<string | null>(null);
+  /** Shows the "Changed" tag and "Back to typical week". */
+  readonly changed = input(false);
   readonly preview = input<WeekPreview | null>(null);
   /** This week's slot issues. */
   readonly issues = input<PlanIssue[]>([]);
   readonly weekChange = output<DraftWeek>();
   readonly copyPrevious = output<void>();
-
-  protected readonly heading = computed(() => weekHeading(this.index(), this.count()));
-  protected readonly copyLabel = computed(
-    () => `Copy ${weekHeading(this.index() - 1, this.count())} into ${this.heading()}`,
-  );
+  readonly backToTypical = output<void>();
   protected readonly totals = computed(() => {
     const preview = this.preview();
     if (preview === null) {
