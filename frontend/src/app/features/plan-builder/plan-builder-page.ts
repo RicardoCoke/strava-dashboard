@@ -4,6 +4,7 @@ import { Subject, catchError, filter, map, merge, of, switchMap, timer } from 'r
 import {
   DraftPace,
   DraftWeek,
+  PlanIssue,
   PlanPreviewRequest,
   PlanPreviewResponse,
   isPlanPreviewResponse,
@@ -22,14 +23,18 @@ import {
   DEFAULT_WEEKS,
   MAX_WEEKS,
   PREVIEW_DEBOUNCE_MS,
+  RACE_WEEK,
+  TYPICAL_WEEK,
+  WeekOverrides,
   copyPreviousWeek,
   emptyWeek,
+  fillWeeks,
   initialPaces,
   issueLocation,
-  removedHaveEntries,
-  resizeWeeks,
+  removedHaveChanges,
+  resizeOverrides,
   startDateVariable,
-  weekHasEntries,
+  typicalIssues,
   weekHeading,
 } from './plan-draft';
 import { WeekCard } from './week-card/week-card';
@@ -41,8 +46,9 @@ interface PreviewResult {
 }
 
 /**
- * Builds a plan CSV from a race date and an AM/PM grid (feature 027). The backend works out every number
- * and the CSV on each change; this page only holds the draft and shows the latest answer.
+ * Builds a plan CSV from a race date and an AM/PM grid (feature 027): one typical week that every week before
+ * race week follows unless changed on its own (029). The backend works out every number and the CSV on each
+ * change; this page only holds the draft and shows the latest answer.
  */
 @Component({
   selector: 'app-plan-builder-page',
@@ -56,14 +62,27 @@ export class PlanBuilderPage {
   private readonly retries = new Subject<void>();
 
   protected readonly maxWeeks = MAX_WEEKS;
+  protected readonly typicalHeading = TYPICAL_WEEK;
+  protected readonly raceHeading = RACE_WEEK;
   protected readonly variable = startDateVariable(inject(PersonStore).person());
   protected readonly pacesReady = signal(false);
   protected readonly pacesUnavailable = signal(false);
   protected readonly weeksError = signal(false);
   protected readonly raceDate = signal('');
   protected readonly paces = signal<DraftPace[]>([]);
-  protected readonly weeks = signal<DraftWeek[]>(Array.from({ length: DEFAULT_WEEKS }, emptyWeek));
+  protected readonly typical = signal<DraftWeek>(emptyWeek());
+  protected readonly overrides = signal<WeekOverrides>(
+    Array.from({ length: DEFAULT_WEEKS - 1 }, () => null),
+  );
+  protected readonly raceWeek = signal<DraftWeek>(emptyWeek());
+  protected readonly singleWeeksOpen = signal(false);
+  protected readonly weekCount = computed(() => this.overrides().length + 1);
 
+  /** Unchanged while the same week objects are sent: a typical-week edit no week follows sends nothing. */
+  private readonly weeks = computed(
+    () => fillWeeks(this.typical(), this.overrides(), this.raceWeek()),
+    { equal: (a, b) => a.length === b.length && a.every((week, i) => week === b[i]) },
+  );
   /** A new object on every change, so a preview can tell whether it answers the current draft. */
   private readonly request = computed<PlanPreviewRequest | null>(() =>
     this.pacesReady()
@@ -91,34 +110,55 @@ export class PlanBuilderPage {
     }
     return current.data.issues.length === 0 && current.data.csv !== null ? 'ready' : 'issues';
   });
-  protected readonly issueItems = computed(() =>
-    (this.current()?.data?.issues ?? []).map(
-      (issue) => issueLocation(issue, this.weeks().length) + issue.message,
+  /** An issue repeated by every week that follows the typical week is listed once (029 AC7.4). */
+  protected readonly issueItems = computed(() => [
+    ...new Set(
+      (this.current()?.data?.issues ?? []).map(
+        (issue) => issueLocation(issue, this.overrides()) + issue.message,
+      ),
     ),
-  );
+  ]);
   /** Only from an answer for this race date and week count: a stale date copied to .env shifts the plan. */
   protected readonly startDate = computed(() => {
     const last = this.lastGood();
     const matches =
       last !== null &&
       last.for.raceDate === this.raceDate() &&
-      last.for.weeks.length === this.weeks().length;
+      last.for.weeks.length === this.weekCount();
     const start = matches ? last.data.startDate : null;
     return start === null ? null : { iso: start, label: formatShortDate(start) };
   });
   protected readonly paceIssues = computed(
     () => this.lastData()?.issues.filter((issue) => issue.pace !== null) ?? [],
   );
-  /** The numbers are hidden while the last answer has a different number of weeks (AC14.3). */
-  protected readonly weekViews = computed(() => {
+  /** The last answer, hidden while it has a different number of weeks (027 AC14.3). */
+  private readonly shown = computed(() => {
     const data = this.lastData();
-    const shown = data !== null && data.weeks.length === this.weeks().length ? data : null;
-    return this.weeks().map((week, i) => ({
-      week,
-      preview: shown?.weeks[i] ?? null,
-      issues: shown?.issues.filter((issue) => issue.week === i + 1) ?? [],
-    }));
+    return data !== null && data.weeks.length === this.weekCount() ? data : null;
   });
+  /** The numbers of the first week that follows the typical week, if any does (029 AC2.5). */
+  protected readonly typicalView = computed(() => {
+    const first = this.overrides().indexOf(null);
+    return {
+      preview: first === -1 ? null : (this.shown()?.weeks[first] ?? null),
+      issues: typicalIssues(this.shown()?.issues ?? [], this.overrides()),
+    };
+  });
+  /** Week 1 … N-1; weeks that follow the typical week show its entries and no issues (029 AC4.3, AC7.2). */
+  protected readonly singleWeekViews = computed(() =>
+    this.overrides().map((own, i) => ({
+      heading: weekHeading(i, this.weekCount()),
+      copyFrom: i === 0 ? null : weekHeading(i - 1, this.weekCount()),
+      week: own ?? this.typical(),
+      changed: own !== null,
+      preview: this.shown()?.weeks[i] ?? null,
+      issues: own === null ? [] : this.weekIssues(i),
+    })),
+  );
+  protected readonly raceView = computed(() => ({
+    preview: this.shown()?.weeks[this.weekCount() - 1] ?? null,
+    issues: this.weekIssues(this.weekCount() - 1),
+  }));
 
   constructor() {
     inject(TrainingPlanService)
@@ -175,35 +215,46 @@ export class PlanBuilderPage {
     if (!valid) {
       return;
     }
-    const weeks = this.weeks();
-    const removed = weeks.length - count;
-    const asked = removed > 0 && removedHaveEntries(weeks, count);
+    const overrides = this.overrides();
+    const removed = this.weekCount() - count;
+    const asked = removed > 0 && removedHaveChanges(overrides, count);
     const question =
       removed === 1
         ? 'Remove the first week and everything in it?'
         : `Remove the first ${removed} weeks and everything in them?`;
     if (asked && !window.confirm(question)) {
-      input.value = String(weeks.length);
+      input.value = String(this.weekCount());
       return;
     }
-    this.weeks.set(resizeWeeks(weeks, count));
+    this.overrides.set(resizeOverrides(overrides, count));
   }
 
-  protected setWeek(index: number, week: DraftWeek): void {
-    this.weeks.update((weeks) => weeks.map((w, i) => (i === index ? week : w)));
+  /** Any edit to a single week makes it Changed, even one that matches the typical week (029 AC5.2). */
+  protected setSingleWeek(index: number, week: DraftWeek | null): void {
+    this.overrides.update((overrides) => overrides.map((own, i) => (i === index ? week : own)));
+  }
+
+  protected backToTypical(index: number): void {
+    const heading = weekHeading(index, this.weekCount());
+    if (window.confirm(`Put ${heading} back to the typical week?`)) {
+      this.setSingleWeek(index, null);
+    }
   }
 
   protected copyPrevious(index: number): void {
-    const weeks = this.weeks();
-    const into = weekHeading(index, weeks.length);
-    const from = weekHeading(index - 1, weeks.length);
+    const into = weekHeading(index, this.weekCount());
+    const from = weekHeading(index - 1, this.weekCount());
     if (
-      weekHasEntries(weeks[index]) &&
+      this.overrides()[index] !== null &&
       !window.confirm(`Replace ${into} with a copy of ${from}?`)
     ) {
       return;
     }
-    this.weeks.set(copyPreviousWeek(weeks, index));
+    this.overrides.set(copyPreviousWeek(this.overrides(), this.typical(), index));
+  }
+
+  private weekIssues(index: number): PlanIssue[] {
+    return this.shown()?.issues.filter((issue) => issue.week === index + 1) ?? [];
   }
 
   protected retry(): void {

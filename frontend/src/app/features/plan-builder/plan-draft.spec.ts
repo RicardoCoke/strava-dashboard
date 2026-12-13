@@ -3,12 +3,13 @@ import { trainingPlan } from '../../testing/training-plan-fixtures';
 import {
   copyPreviousWeek,
   emptyWeek,
+  fillWeeks,
   initialPaces,
   issueLocation,
-  removedHaveEntries,
-  resizeWeeks,
+  removedHaveChanges,
+  resizeOverrides,
   startDateVariable,
-  weekHasEntries,
+  typicalIssues,
   weekHeading,
 } from './plan-draft';
 
@@ -31,38 +32,60 @@ describe('plan-draft', () => {
     expect(week.days.every((day) => day.am === null && day.pm === null && day.note === '')).toBe(
       true,
     );
-    expect(weekHasEntries(week)).toBe(false);
-    expect(weekHasEntries(noted('hilly'))).toBe(true);
-    expect(weekHasEntries(noted('  '))).toBe(false);
   });
 
-  it('R3 - resizing keeps the race week', () => {
-    const weeks = [noted('a'), noted('b'), noted('race')];
-    const grown = resizeWeeks(weeks, 5);
-    expect(grown.map((w) => w.days[0].note)).toEqual(['', '', 'a', 'b', 'race']);
-    const shrunk = resizeWeeks(weeks, 1);
-    expect(shrunk.map((w) => w.days[0].note)).toEqual(['race']);
+  it('029 R10 - fill weeks uses changed weeks, else the typical week, then race week', () => {
+    const typical = noted('typical');
+    const changed = noted('changed');
+    const race = noted('race');
+    const weeks = fillWeeks(typical, [null, changed, null], race);
+    expect(weeks.map((w) => w.days[0].note)).toEqual(['typical', 'changed', 'typical', 'race']);
+    expect(fillWeeks(typical, [], race)).toEqual([race]);
   });
 
-  it('R3 - removing weeks with entries is detected', () => {
-    const weeks = [emptyWeek(), noted('b'), noted('race')];
-    expect(removedHaveEntries(weeks, 2)).toBe(false);
-    expect(removedHaveEntries(weeks, 1)).toBe(true);
-    expect(removedHaveEntries(weeks, 5)).toBe(false);
+  it('029 R9 - resizing adds unchanged weeks and removes from week 1', () => {
+    const b = noted('b');
+    const overrides = [noted('a'), null, b];
+    expect(resizeOverrides(overrides, 6)).toEqual([null, null, ...overrides]);
+    expect(resizeOverrides(overrides, 3)).toEqual([null, b]);
+    expect(resizeOverrides(overrides, 1)).toEqual([]);
+    expect(removedHaveChanges(overrides, 3)).toBe(true);
+    expect(removedHaveChanges([null, null, b], 3)).toBe(false);
+    expect(removedHaveChanges(overrides, 4)).toBe(false);
+    expect(removedHaveChanges(overrides, 6)).toBe(false);
   });
 
-  it('R4 - copy previous week is a deep copy', () => {
-    const week = emptyWeek();
-    week.days[2] = {
+  it('029 R6 - copy previous week copies the shown week deeply', () => {
+    const typical = emptyWeek();
+    typical.days[2] = {
       note: 'x',
       am: { type: 'easy', km: null, minutes: 50, wuCdMinutes: null, reps: null, repMinutes: null },
       pm: null,
     };
-    const weeks = copyPreviousWeek([week, emptyWeek()], 1);
-    expect(weeks[1]).toEqual(week);
-    expect(weeks[1]).not.toBe(week);
-    expect(weeks[1].days[2].am).not.toBe(week.days[2].am);
-    expect(weeks[0]).toBe(week);
+    const fromTypical = copyPreviousWeek([null, null, null], typical, 1);
+    expect(fromTypical).toEqual([null, typical, null]);
+    expect(fromTypical[1]).not.toBe(typical);
+    expect(fromTypical[1]?.days[2].am).not.toBe(typical.days[2].am);
+    const changed = noted('changed');
+    const fromChanged = copyPreviousWeek([changed, null], typical, 1);
+    expect(fromChanged[1]).toEqual(changed);
+    expect(fromChanged[1]).not.toBe(changed);
+    expect(fromChanged[0]).toBe(changed);
+  });
+
+  it("029 R7 - typical issues are the unchanged weeks' slot issues once", () => {
+    const issue = (week: number, message = 'Enter km or minutes.') => ({
+      week,
+      day: 'TUESDAY' as const,
+      slot: 'am' as const,
+      pace: null,
+      message,
+    });
+    const plan = { week: null, day: null, slot: null, pace: null, message: 'Enter the race date.' };
+    const overrides = [null, noted('changed'), null];
+    const issues = [plan, issue(1), issue(2), issue(3), issue(3, 'other'), issue(4)];
+    expect(typicalIssues(issues, overrides)).toEqual([issue(1), issue(3, 'other')]);
+    expect(typicalIssues(issues, [noted('a'), noted('b'), noted('c')])).toEqual([]);
   });
 
   it('R9 - paces prefilled from the current plan, missing easy and hm rows added blank', () => {
@@ -78,7 +101,7 @@ describe('plan-draft', () => {
     ]);
   });
 
-  it('R6 - issue locations', () => {
+  it('029 R7 - issue locations name the typical week', () => {
     const slot = {
       week: 3,
       day: 'TUESDAY' as const,
@@ -86,16 +109,15 @@ describe('plan-draft', () => {
       pace: null,
       message: 'm',
     };
-    expect(issueLocation(slot, 16)).toBe('Week 3 · Tue AM: ');
-    expect(issueLocation({ ...slot, week: 16, day: 'SUNDAY', slot: 'pm' }, 16)).toBe(
+    const overrides = [null, null, noted('changed')];
+    expect(issueLocation(slot, overrides)).toBe('Week 3 · Tue AM: ');
+    expect(issueLocation({ ...slot, week: 1 }, overrides)).toBe('Typical week · Tue AM: ');
+    expect(issueLocation({ ...slot, week: 4, day: 'SUNDAY', slot: 'pm' }, overrides)).toBe(
       'Race week · Sun PM: ',
     );
-    expect(issueLocation({ week: null, day: null, slot: null, pace: 'HM', message: 'm' }, 16)).toBe(
-      'HM pace: ',
-    );
-    expect(issueLocation({ week: null, day: null, slot: null, pace: null, message: 'm' }, 16)).toBe(
-      '',
-    );
+    const pace = { week: null, day: null, slot: null, pace: 'HM', message: 'm' };
+    expect(issueLocation(pace, overrides)).toBe('HM pace: ');
+    expect(issueLocation({ ...pace, pace: null }, overrides)).toBe('');
   });
 
   it('R13 - env line names the person variable', () => {

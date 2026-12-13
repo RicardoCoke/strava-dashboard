@@ -1,19 +1,41 @@
 <section class="card week">
   <div class="week-header">
     <h2>{{ heading() }}</h2>
+    @if (changed()) {
+      <span class="changed-tag">Changed</span>
+    }
     @if (totals(); as totals) {
       <p class="week-totals">{{ totals }}</p>
     }
-    @if (index() > 0) {
-      <button
-        type="button"
-        class="retry copy"
-        [attr.aria-label]="copyLabel()"
-        (click)="copyPrevious.emit()"
-      >
-        Copy previous week
-      </button>
-    }
+    <div class="week-actions">
+      @if (copyFrom(); as from) {
+        <button
+          type="button"
+          class="retry"
+          [attr.aria-label]="'Copy ' + from + ' into ' + heading()"
+          (click)="copyPrevious.emit()"
+        >
+          Copy previous week
+        </button>
+      }
+      @if (changed()) {
+        <button
+          type="button"
+          class="retry"
+          [attr.aria-label]="'Put ' + heading() + ' back to the typical week'"
+          (click)="backToTypical.emit()"
+        >
+          Back to typical week
+        </button>
+      }
+    </div>
+  </div>
+  <div class="day-head" aria-hidden="true">
+    <span>Day</span>
+    <span>Note</span>
+    <span>AM</span>
+    <span>PM</span>
+    <span class="km-head">km</span>
   </div>
   @for (row of days(); track row.short; let i = $index) {
     <div class="day-row">
@@ -28,22 +50,26 @@
         [attr.aria-label]="row.name + ' note'"
         (input)="setNote(i, $event)"
       />
-      <app-session-slot
-        class="am"
-        [session]="row.day.am"
-        [km]="row.am.km"
-        [issues]="row.am.issues"
-        [name]="row.am.name"
-        (sessionChange)="setSlot(i, 'am', $event)"
-      />
-      <app-session-slot
-        class="pm"
-        [session]="row.day.pm"
-        [km]="row.pm.km"
-        [issues]="row.pm.issues"
-        [name]="row.pm.name"
-        (sessionChange)="setSlot(i, 'pm', $event)"
-      />
+      <div class="am">
+        <span class="slot-label" aria-hidden="true">AM</span>
+        <app-session-slot
+          [session]="row.day.am"
+          [km]="row.am.km"
+          [issues]="row.am.issues"
+          [name]="row.am.name"
+          (sessionChange)="setSlot(i, 'am', $event)"
+        />
+      </div>
+      <div class="pm">
+        <span class="slot-label" aria-hidden="true">PM</span>
+        <app-session-slot
+          [session]="row.day.pm"
+          [km]="row.pm.km"
+          [issues]="row.pm.issues"
+          [name]="row.pm.name"
+          (sessionChange)="setSlot(i, 'pm', $event)"
+        />
+      </div>
     </div>
   }
 </section>
