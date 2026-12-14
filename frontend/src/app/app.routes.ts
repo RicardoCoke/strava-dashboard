@@ -25,5 +25,9 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/plan-builder/plan-builder-shell').then((m) => m.PlanBuilderShell),
   },
+  {
+    path: 'weight',
+    loadComponent: () => import('./features/weight/weight-shell').then((m) => m.WeightShell),
+  },
   { path: '**', redirectTo: '' },
 ];

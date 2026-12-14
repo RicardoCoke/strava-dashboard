@@ -41,6 +41,8 @@ fun Meters.toKmOneDecimal(): Double = roundOneDecimal(value / METERS_PER_KM)
 
 fun roundOneDecimal(value: Double): Double = BigDecimal.valueOf(value).setScale(1, RoundingMode.HALF_UP).toDouble()
 
+fun roundTwoDecimals(value: Double): Double = BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP).toDouble()
+
 fun roundHalfUpToInt(value: Double): Int = BigDecimal.valueOf(value).setScale(0, RoundingMode.HALF_UP).toInt()
 
 /** Total seconds over total kilometres, rounded half-up to whole seconds per km. */

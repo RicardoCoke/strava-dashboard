@@ -1,0 +1,85 @@
+<header class="page-header">
+  <div class="header-start">
+    <app-nav-menu />
+    <h1>Weight</h1>
+  </div>
+  <div class="header-actions">
+    <app-person-switch />
+    <app-weekly-summary-bell />
+  </div>
+</header>
+
+<div class="range" role="group" aria-label="Range">
+  @for (option of ranges; track option.range) {
+    <button
+      type="button"
+      [attr.aria-pressed]="range() === option.range"
+      (click)="select(option.range)"
+    >
+      {{ option.label }}
+    </button>
+  }
+</div>
+
+@switch (state().kind) {
+  @case ('loading') {
+    <div class="loading" role="status" aria-live="polite">
+      <app-ring-spinner />
+      <p class="loading-text">Loading weight…</p>
+    </div>
+  }
+  @case ('error') {
+    <div class="card status-card" role="alert">
+      <p>Couldn't load weight.</p>
+      <button type="button" class="retry" (click)="load()">Retry</button>
+    </div>
+  }
+  @case ('loaded') {
+    @if (view(); as view) {
+      @if (view.empty) {
+        <div class="card status-card">
+          <p class="note">{{ view.emptyText }}</p>
+        </div>
+      } @else {
+        <div class="weight-layout">
+          <section class="card">
+            <h2>Daily weight</h2>
+            <app-chart [options]="view.options" [label]="view.label" />
+            <p class="note">
+              Dots: first weigh-in of each day · Line: average of weigh-ins within 3 days · Green
+              band: where the last 4 weeks' trend heads in the next 2 weeks
+            </p>
+            @if (!view.hasProjection) {
+              <p class="note no-projection">
+                No projection yet: it needs at least 4 weigh-ins spread over 2 weeks within the last
+                4 weeks.
+              </p>
+            }
+          </section>
+          <section class="card">
+            <h2>Weekly average</h2>
+            <ol class="weeks" aria-label="Weekly average">
+              @for (row of view.rows; track row.key) {
+                <li>
+                  <span class="week">
+                    {{ row.label }}
+                    @if (row.inProgress) {
+                      <span class="in-progress">in progress</span>
+                    }
+                  </span>
+                  <!-- &ngsp; keeps a space between the parts, so screen readers don't run them together. -->
+                  &ngsp;<span class="average" [class]="row.tone && 'tone-' + row.tone">{{
+                    row.average
+                  }}</span>
+                  @if (row.change !== null) {
+                    &ngsp;<span class="change" [class]="'tone-' + row.tone">{{ row.change }}</span>
+                  }
+                </li>
+              }
+            </ol>
+          </section>
+        </div>
+      }
+    }
+  }
+}

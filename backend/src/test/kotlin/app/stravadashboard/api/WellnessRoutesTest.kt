@@ -233,8 +233,9 @@ class WellnessRoutesTest {
             val browser = connectedBrowser()
             browser.syncAndWait()
 
-            // Token, activities (021), resting HR + HRV in 2 chunks (023), then sleep and HR for each of 93 ring days.
-            assertEquals(6 + 93 * 2, garminRequests.size)
+            // Token, activities (021), resting HR + HRV in 2 chunks (023), sleep and HR for each of 93 ring days, then
+            // the first weigh-in chunk (032), which this fake answers with a body that stops the split fetch.
+            assertEquals(6 + 93 * 2 + 1, garminRequests.size)
             val body = browser.get("/api/wellness").json()
             assertEquals("1", body.text("daysWithData"))
             assertEquals("ok", body.getValue("source").jsonObject.text("status"))

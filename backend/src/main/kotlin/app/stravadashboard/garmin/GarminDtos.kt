@@ -32,6 +32,31 @@ internal data class GarminHrvSummaryDto(
     val lastNightAvg: Double? = null,
 )
 
+/**
+ * `GET /weight-service/weight/range/{from}/{to}?includeAll=true` (feature 032). Only the date, the weight in grams and
+ * the time are declared, so body-composition fields are never decoded. The list has no default: a body without it is
+ * unavailable, never "no weigh-ins", which would wipe the cached range.
+ */
+@Serializable
+internal data class GarminWeightRangeDto(
+    val dailyWeightSummaries: List<GarminDailyWeightSummaryDto>,
+)
+
+@Serializable
+internal data class GarminDailyWeightSummaryDto(
+    // Nullable, so one undated day is skipped instead of failing the whole chunk.
+    val summaryDate: String? = null,
+    val latestWeight: GarminWeightMetricDto? = null,
+    val allWeightMetrics: List<GarminWeightMetricDto>? = null,
+)
+
+/** [weight] is grams; [timestampGMT] is epoch milliseconds, used only to find the day's first weigh-in. */
+@Serializable
+internal data class GarminWeightMetricDto(
+    val weight: Double? = null,
+    val timestampGMT: Long? = null,
+)
+
 /** `GET /wellness-service/wellness/dailySleep?date=`; [sleepTimeSeconds] is time asleep (naps excluded). */
 @Serializable
 internal data class GarminDailySleepDto(

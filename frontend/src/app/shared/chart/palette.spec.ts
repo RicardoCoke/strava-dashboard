@@ -41,7 +41,16 @@ describe('dark theme palette', () => {
       recoveryRed: '#ff0026',
       zoomWindow: 'rgba(0, 241, 159, 0.12)',
       sickBand: 'rgba(140, 20, 35, 0.4)',
+      weighIn: '#9aa3ad',
+      weightTrend: '#00f19f',
+      weightBand: 'rgba(0, 241, 159, 0.12)',
     });
+  });
+
+  it('032 R12 - weight colours reuse existing values', () => {
+    expect(palette.weighIn).toBe(palette.textMuted);
+    expect(palette.weightTrend).toBe(palette.accent);
+    expect(palette.weightBand).toBe(palette.readyBand);
   });
 
   it('011 R17 - palette has ready band', () => {

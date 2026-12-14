@@ -1,5 +1,5 @@
 // Tree-shaken ECharts: only the charts and components the dashboard uses. Loaded lazily by provideEchartsCore.
-import { BarChart, LineChart } from 'echarts/charts';
+import { BarChart, LineChart, ScatterChart } from 'echarts/charts';
 import {
   DataZoomInsideComponent,
   DataZoomSliderComponent,
@@ -15,6 +15,8 @@ import { CanvasRenderer } from 'echarts/renderers';
 echarts.use([
   BarChart,
   LineChart,
+  // The weigh-in dots (032).
+  ScatterChart,
   DataZoomInsideComponent,
   DataZoomSliderComponent,
   GridComponent,

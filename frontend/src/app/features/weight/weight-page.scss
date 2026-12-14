@@ -1,0 +1,93 @@
+:host {
+  display: block;
+}
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 4rem 1rem;
+  text-align: center;
+}
+
+.loading-text {
+  margin: 1rem 0 0;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.status-card {
+  text-align: center;
+}
+
+// Four longer labels than the other pickers: on phones they share the row instead of wrapping inside the buttons.
+@media (max-width: 767px) {
+  .range button {
+    flex: 1 1 0;
+    padding: 0 0.5rem;
+    white-space: nowrap;
+  }
+}
+
+// The list sits right of the chart from 768 px, below it on smaller screens.
+.weight-layout {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 768px) {
+  .weight-layout {
+    grid-template-columns: 2fr 1fr;
+    align-items: start;
+  }
+}
+
+.note {
+  margin: 0.75rem 0 0;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.status-card .note {
+  margin: 0;
+}
+
+.weeks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weeks li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.weeks li:first-child {
+  border-top: 0;
+}
+
+.week {
+  flex: 1 1 auto;
+  color: var(--color-text-muted);
+}
+
+// Under the dates, so the current week's row doesn't wrap its change onto a second line.
+.in-progress {
+  display: block;
+  font-size: 0.75rem;
+}
+
+.average,
+.change {
+  font-variant-numeric: tabular-nums;
+}
+
+.average {
+  font-weight: 600;
+}

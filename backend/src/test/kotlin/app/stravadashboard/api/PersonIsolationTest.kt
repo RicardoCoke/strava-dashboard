@@ -13,11 +13,14 @@ import app.stravadashboard.domain.model.HrHistogramResult
 import app.stravadashboard.domain.model.HrHistogramStatus
 import app.stravadashboard.domain.ports.SyncState
 import app.stravadashboard.domain.rings.RingDay
+import app.stravadashboard.domain.weight.Kg
+import app.stravadashboard.domain.weight.WeighIn
 import app.stravadashboard.module
 import app.stravadashboard.persistence.DatabaseFactory
 import app.stravadashboard.persistence.ExposedRingDayRepository
 import app.stravadashboard.persistence.ExposedRunRepository
 import app.stravadashboard.persistence.ExposedSyncStateRepository
+import app.stravadashboard.persistence.ExposedWeightRepository
 import app.stravadashboard.persistence.ExposedWellnessRepository
 import app.stravadashboard.testsupport.GARMIN_TOKEN_PATH
 import app.stravadashboard.testsupport.NOW
@@ -107,6 +110,7 @@ class PersonIsolationTest {
             "/api/weekly-summaries",
             "/api/run-weather",
             "/api/workout-compare/runs?type=all",
+            "/api/weight?days=90",
         )
 
     /** Each key gets its own access token, so every data call shows whose key it was made with. */
@@ -546,6 +550,22 @@ class PersonIsolationTest {
             val marinaBody = browser.getAs("marina", "/api/rings/history?days=7").bodyAsText()
             assertTrue("\"strain\":11.1" in ricardo && "\"strain\":7.7" !in ricardo, ricardo)
             assertTrue("\"strain\":7.7" in marinaBody && "\"strain\":11.1" !in marinaBody, marinaBody)
+        }
+    }
+
+    @Test
+    fun `032 R6 - weight follows X-Person`() {
+        val today = LocalDate.ofInstant(NOW, TEST_ZONE)
+        runBlocking {
+            ExposedWeightRepository(ricardoDb).replaceRange(today, today, listOf(WeighIn(today, Kg(81.1))), NOW)
+            ExposedWeightRepository(marinaDb).replaceRange(today, today, listOf(WeighIn(today, Kg(62.2))), NOW)
+        }
+        app {
+            val browser = browser()
+            val ricardo = browser.getAs("ricardo", "/api/weight?days=7").bodyAsText()
+            val marinaBody = browser.getAs("marina", "/api/weight?days=7").bodyAsText()
+            assertTrue("\"weightKg\":81.1" in ricardo && "62.2" !in ricardo, ricardo)
+            assertTrue("\"weightKg\":62.2" in marinaBody && "81.1" !in marinaBody, marinaBody)
         }
     }
 

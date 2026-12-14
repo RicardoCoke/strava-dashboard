@@ -3,6 +3,7 @@ package app.stravadashboard.domain.wellness
 import app.stravadashboard.domain.ports.WellnessRepository
 import app.stravadashboard.domain.ports.WellnessSource
 import app.stravadashboard.domain.rings.RingsSync
+import app.stravadashboard.domain.weight.WeightSync
 import kotlinx.coroutines.CancellationException
 import org.slf4j.LoggerFactory
 import java.time.Clock
@@ -20,6 +21,7 @@ class WellnessSync(
     private val clock: Clock,
     private val zone: ZoneId,
     private val rings: RingsSync? = null,
+    private val weight: WeightSync? = null,
 ) {
     @Suppress("TooGenericExceptionCaught")
     suspend fun refreshIfDue() {
@@ -55,7 +57,10 @@ class WellnessSync(
                     )
                 repo.saveState(ok)
                 log.info("Wellness refresh finished: status={}, days={}", WellnessFetchStatus.OK, days.size)
-                refreshRings(today, ok)
+                // A rings 429 skips the weight step (032 AC2.2); either 429 delays the next refresh.
+                val retry =
+                    contained("Rings") { rings?.refresh(today) } ?: contained("Weight") { weight?.refresh(today) }
+                retry?.let { repo.saveState(ok.copy(retryAfter = it)) }
             }
             WellnessFetchResult.KeyRejected -> stopped(attempted, WellnessFetchStatus.KEY_REJECTED)
             is WellnessFetchResult.RateLimited ->
@@ -64,20 +69,22 @@ class WellnessSync(
         }
     }
 
-    /** A ring failure keeps the cache and the OK status (020 R3); only a 429 delays the next refresh. */
+    /**
+     * A ring (020 R3) or weight (032 R2) failure keeps the cache and the OK status; returns the step's 429 retry time.
+     */
     @Suppress("TooGenericExceptionCaught")
-    private suspend fun refreshRings(
-        today: LocalDate,
-        ok: WellnessState,
-    ) {
+    private suspend fun contained(
+        step: String,
+        refresh: suspend () -> Instant?,
+    ): Instant? =
         try {
-            rings?.refresh(today)?.let { repo.saveState(ok.copy(retryAfter = it)) }
+            refresh()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            log.warn("Rings refresh failed unexpectedly: {}", e::class.simpleName)
+            log.warn("{} refresh failed unexpectedly: {}", step, e::class.simpleName)
+            null
         }
-    }
 
     private suspend fun stopped(
         state: WellnessState,
