@@ -15,6 +15,7 @@ import app.stravadashboard.domain.ports.SyncState
 import app.stravadashboard.domain.rings.RingDay
 import app.stravadashboard.domain.weight.Kg
 import app.stravadashboard.domain.weight.WeighIn
+import app.stravadashboard.domain.weight.WithingsTokens
 import app.stravadashboard.module
 import app.stravadashboard.persistence.DatabaseFactory
 import app.stravadashboard.persistence.ExposedRingDayRepository
@@ -22,9 +23,11 @@ import app.stravadashboard.persistence.ExposedRunRepository
 import app.stravadashboard.persistence.ExposedSyncStateRepository
 import app.stravadashboard.persistence.ExposedWeightRepository
 import app.stravadashboard.persistence.ExposedWellnessRepository
+import app.stravadashboard.persistence.ExposedWithingsLinkRepository
 import app.stravadashboard.testsupport.GARMIN_TOKEN_PATH
 import app.stravadashboard.testsupport.NOW
 import app.stravadashboard.testsupport.TEST_ZONE
+import app.stravadashboard.testsupport.WITHINGS_SETTINGS
 import app.stravadashboard.testsupport.browser
 import app.stravadashboard.testsupport.fixedClock
 import app.stravadashboard.testsupport.summary
@@ -567,6 +570,25 @@ class PersonIsolationTest {
             assertTrue("\"weightKg\":81.1" in ricardo && "62.2" !in ricardo, ricardo)
             assertTrue("\"weightKg\":62.2" in marinaBody && "81.1" !in marinaBody, marinaBody)
         }
+    }
+
+    @Test
+    fun `033 R6 - marina weight stays on garmin`() {
+        val today = LocalDate.ofInstant(NOW, TEST_ZONE)
+        runBlocking {
+            ExposedWithingsLinkRepository(ricardoDb).save(
+                WithingsTokens("invented-access-1", "invented-refresh-1", NOW.plusSeconds(10_800)),
+            )
+            ExposedWeightRepository(marinaDb).replaceRange(today, today, listOf(WeighIn(today, Kg(62.2))), NOW)
+        }
+        app(config.copy(withings = WITHINGS_SETTINGS)) {
+            val browser = browser()
+            assertTrue("\"withings\":\"connected\"" in browser.getAs("ricardo", "/api/weight?days=7").bodyAsText())
+            val marinaBody = browser.getAs("marina", "/api/weight?days=7").bodyAsText()
+            assertTrue("\"withings\":null" in marinaBody && "\"weightKg\":62.2" in marinaBody, marinaBody)
+            assertEquals(HttpStatusCode.NotFound, browser.getAs("marina", "/api/withings/connect").status)
+        }
+        runBlocking { assertEquals(null, ExposedWithingsLinkRepository(marinaDb).get()) }
     }
 
     @Test

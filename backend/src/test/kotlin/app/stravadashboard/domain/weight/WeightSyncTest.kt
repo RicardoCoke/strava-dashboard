@@ -1,5 +1,7 @@
 package app.stravadashboard.domain.weight
 
+import app.stravadashboard.domain.ports.WeightRepository
+import app.stravadashboard.domain.ports.WeightSource
 import app.stravadashboard.domain.wellness.WellnessFetchResult
 import app.stravadashboard.persistence.DatabaseFactory
 import app.stravadashboard.persistence.ExposedWeightRepository
@@ -10,8 +12,12 @@ import app.stravadashboard.testsupport.WEIGHT_TODAY
 import app.stravadashboard.testsupport.captureLogs
 import app.stravadashboard.testsupport.tempDbPath
 import app.stravadashboard.testsupport.weighIn
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import java.time.Instant
+import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -90,4 +96,49 @@ class WeightSyncTest {
         assertTrue("Weight refresh stopped: status=RATE_LIMITED" in logged, logged)
         listOf("83.45", "82.15", "2026-").forEach { assertFalse(it in logged, "log leaked '$it'") }
     }
+
+    @Test
+    fun `033 R6 - switch waits for a refresh in flight`() =
+        runBlocking {
+            val events = mutableListOf<String>()
+            val entered = CompletableDeferred<Unit>()
+            val release = CompletableDeferred<Unit>()
+            val answers = ArrayDeque(listOf(listOf(weighIn(1, 90.0), weighIn(5, 91.0)), listOf(weighIn(0, 82.0))))
+            val slow =
+                object : WeightSource {
+                    override suspend fun fetch(
+                        oldest: LocalDate,
+                        newest: LocalDate,
+                    ): WeightFetchResult {
+                        entered.complete(Unit)
+                        release.await()
+                        return WeightFetchResult.Ok(answers.removeFirst())
+                    }
+                }
+            val recording =
+                object : WeightRepository by repo {
+                    override suspend fun clear() {
+                        events += "clear"
+                        repo.clear()
+                    }
+
+                    override suspend fun saveLastSuccessAt(at: Instant) {
+                        events += "saved"
+                        repo.saveLastSuccessAt(at)
+                    }
+                }
+            val sync = WeightSync(slow, recording, MutableClock(now), TEST_ZONE)
+
+            val refresh = launch { sync.refresh(today) }
+            entered.await()
+            val switch = launch { sync.switchSource(today) { events += "link" } }
+            yield()
+            assertEquals(emptyList(), events, "the switch waits for the lock")
+            release.complete(Unit)
+            refresh.join()
+            switch.join()
+
+            assertEquals(listOf("saved", "clear", "link", "saved"), events)
+            assertEquals(mapOf(today to 82.0), stored())
+        }
 }

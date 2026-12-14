@@ -4,6 +4,7 @@ import app.stravadashboard.config.AppConfig
 import app.stravadashboard.config.LthrSetting
 import app.stravadashboard.config.MaxHrSetting
 import app.stravadashboard.config.WeatherLocation
+import app.stravadashboard.config.WithingsSettings
 import app.stravadashboard.domain.model.Bpm
 import java.time.LocalDate
 import kotlin.test.Test
@@ -68,6 +69,69 @@ class AppConfigTest {
         required.keys.forEach { key ->
             assertFailsWith<IllegalArgumentException>(key) { AppConfig.fromEnvironment(required - key) }
         }
+    }
+
+    private val withingsEnv =
+        mapOf(
+            "WITHINGS_CLIENT_ID" to " invented-id ",
+            "WITHINGS_CLIENT_SECRET" to "invented-secret",
+            "WITHINGS_REDIRECT_URI" to "http://192.0.2.10:8080/api/withings/callback",
+            "GARMIN_API_KEY" to "invented-garmin-key",
+        )
+
+    @Test
+    fun `033 R1 - withings settings for ricardo only`() {
+        val marinaEnv =
+            mapOf(
+                "MARINA_DB_PATH" to "data/marina.db",
+                "MARINA_TRAINING_PLAN_START_DATE" to "2026-08-03",
+                "MARINA_GARMIN_API_KEY" to "invented-marina-key",
+            )
+        val config = AppConfig.fromEnvironment(required + withingsEnv + marinaEnv)
+        val expected =
+            WithingsSettings("invented-id", "invented-secret", "http://192.0.2.10:8080/api/withings/callback")
+        assertEquals(expected, config.withings)
+        assertEquals(expected, config.ricardo.withings)
+        assertNull(config.marina?.withings)
+    }
+
+    @Test
+    fun `033 R1 - no withings keys means off`() {
+        assertNull(AppConfig.fromEnvironment(required).withings)
+        val blank = withingsEnv.mapValues { (key, value) -> if (key.startsWith("WITHINGS_")) " " else value }
+        assertNull(AppConfig.fromEnvironment(required + blank).withings)
+    }
+
+    @Test
+    fun `033 R1 - partial, bad uri or no garmin key fails fast without values`() {
+        val together =
+            "WITHINGS_CLIENT_ID, WITHINGS_CLIENT_SECRET and WITHINGS_REDIRECT_URI must be set together " +
+                "(see .env.example)"
+        val cases =
+            listOf(
+                withingsEnv - "WITHINGS_CLIENT_ID" to together,
+                withingsEnv - "WITHINGS_CLIENT_SECRET" - "WITHINGS_REDIRECT_URI" to together,
+                withingsEnv + ("WITHINGS_REDIRECT_URI" to "pi/callback") to
+                    "WITHINGS_REDIRECT_URI must be an absolute http(s) URL",
+                withingsEnv + ("WITHINGS_REDIRECT_URI" to "ftp://x/y") to
+                    "WITHINGS_REDIRECT_URI must be an absolute http(s) URL",
+                withingsEnv - "GARMIN_API_KEY" to
+                    "WITHINGS_* needs GARMIN_API_KEY: the weight refresh runs in the Garmin sync",
+            )
+        for ((env, message) in cases) {
+            val error = assertFailsWith<IllegalArgumentException> { AppConfig.fromEnvironment(required + env) }
+            assertEquals(message, error.message)
+        }
+    }
+
+    @Test
+    fun `033 R1 - toString hides withings values`() {
+        val config = AppConfig.fromEnvironment(required + withingsEnv)
+        val text = config.toString() + config.ricardo.toString() + config.withings.toString()
+        listOf("invented-id", "invented-secret", "192.0.2.10").forEach { assertFalse(it in text, it) }
+        assertTrue("withings=<set>" in config.toString())
+        assertTrue("withings=<unset>" in AppConfig.fromEnvironment(required).toString())
+        assertEquals("WithingsSettings(<redacted>)", config.withings.toString())
     }
 
     @Test

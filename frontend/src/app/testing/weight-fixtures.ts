@@ -40,4 +40,5 @@ export const WEIGHT_BODY: WeightResponse = {
       inProgress: false,
     }),
   ],
+  withings: null,
 };

@@ -22,6 +22,9 @@ interface WeightRepository {
 
     suspend fun pruneBefore(date: LocalDate)
 
+    /** Deletes every weigh-in and the last success, in one transaction (feature 033: a source switch). */
+    suspend fun clear()
+
     suspend fun lastSuccessAt(): Instant?
 
     suspend fun saveLastSuccessAt(at: Instant)

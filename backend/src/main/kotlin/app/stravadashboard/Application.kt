@@ -29,6 +29,7 @@ import io.ktor.server.plugins.calllogging.CallLogging
 import io.ktor.server.plugins.compression.Compression
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.statuspages.StatusPages
+import io.ktor.server.request.httpMethod
 import io.ktor.server.request.path
 import io.ktor.server.response.respond
 import io.ktor.server.routing.route
@@ -64,12 +65,13 @@ fun Application.module(
     garminEngine: HttpClientEngine? = null,
     weatherEngine: HttpClientEngine? = null,
     syncAtStartup: Boolean = false,
+    withingsEngine: HttpClientEngine? = null,
 ) {
     installServerPlugins()
 
     val weatherSource = if (config.weatherHome == null) null else openMeteoSource(weatherEngine)
     val deps =
-        SharedDeps(config.weatherHome, weatherSource, backgroundSyncScope(), garminEngine, clock, zone)
+        SharedDeps(config.weatherHome, weatherSource, backgroundSyncScope(), garminEngine, clock, zone, withingsEngine)
 
     val ricardoStores = PersonStores(config.dbPath)
     val marinaSettings = config.marina
@@ -113,7 +115,10 @@ private fun Application.openMeteoSource(engine: HttpClientEngine?): OpenMeteoCli
 
 private fun Application.installServerPlugins() {
     install(ContentNegotiation) { json() }
-    install(CallLogging)
+    // Path only: the default line adds a 302's Location, which for the Withings connect holds the OAuth state (033).
+    install(CallLogging) {
+        format { call -> "${call.response.status()}: ${call.request.httpMethod.value} - ${call.request.path()}" }
+    }
     install(Compression)
     // Built JS and CSS have a content hash in their name, so they never change; index.html is always re-checked.
     install(CachingHeaders) {

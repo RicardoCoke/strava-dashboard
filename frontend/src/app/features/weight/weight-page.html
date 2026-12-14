@@ -36,6 +36,22 @@
   }
   @case ('loaded') {
     @if (view(); as view) {
+      <!-- A plain href, not routerLink: the browser leaves the app for the backend, which sends it to Withings. -->
+      @if (view.withings === 'notConnected') {
+        <div class="card withings">
+          <p>
+            Weigh-ins from Garmin Connect.
+            <a href="/api/withings/connect">Connect Withings</a>
+          </p>
+        </div>
+      } @else if (view.withings === 'disconnected') {
+        <div class="card withings" role="alert">
+          <p>
+            Withings disconnected. Showing saved weigh-ins.
+            <a href="/api/withings/connect">Connect Withings</a>
+          </p>
+        </div>
+      }
       @if (view.empty) {
         <div class="card status-card">
           <p class="note">{{ view.emptyText }}</p>

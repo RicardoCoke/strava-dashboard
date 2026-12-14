@@ -54,6 +54,8 @@ export class WeightPage implements OnInit {
       label: weightChartLabel(state.range),
       rows: weekRows(weeks),
       hasProjection: days.some((day) => day.bandLowerKg !== null),
+      // An older backend sends no `withings`, which shows no notice.
+      withings: state.data.withings ?? null,
     };
   });
 

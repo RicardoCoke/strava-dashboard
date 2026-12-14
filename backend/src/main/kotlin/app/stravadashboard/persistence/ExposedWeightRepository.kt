@@ -8,6 +8,7 @@ import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.between
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.less
 import org.jetbrains.exposed.sql.batchInsert
+import org.jetbrains.exposed.sql.deleteAll
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.upsert
@@ -48,6 +49,13 @@ class ExposedWeightRepository(
 
     override suspend fun pruneBefore(date: LocalDate) {
         database.query { WeightDaysTable.deleteWhere { WeightDaysTable.date less date.toString() } }
+    }
+
+    override suspend fun clear() {
+        database.query {
+            WeightDaysTable.deleteAll()
+            WeightStateTable.deleteAll()
+        }
     }
 
     override suspend fun lastSuccessAt(): Instant? =

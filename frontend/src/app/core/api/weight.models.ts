@@ -18,9 +18,13 @@ export interface WeightWeek {
   inProgress: boolean;
 }
 
+/** Ricardo's weight source (feature 033); null when Withings isn't offered for this person. */
+export type WithingsStatus = 'notConnected' | 'connected' | 'disconnected';
+
 export interface WeightResponse {
   days: WeightDay[];
   weeks: WeightWeek[];
+  withings: WithingsStatus | null;
 }
 
 /** Light check: days and weeks are arrays; each day has a string date, each week a string weekStart. */

@@ -14,6 +14,8 @@ data class PersonSettings(
     val garminApiKey: String?,
     val garminActivitiesFrom: LocalDate,
     val buildWeeks: Int,
+    /** Withings as the weight source (feature 033): Ricardo's only, so Marina's is always null. */
+    val withings: WithingsSettings? = null,
 ) {
     override fun toString(): String = "PersonSettings(<redacted>)"
 }
