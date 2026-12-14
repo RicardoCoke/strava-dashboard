@@ -49,6 +49,15 @@ describe('NavMenu', () => {
       ['Plan builder', '/plan-builder'],
       ['Weight', '/weight'],
     ]);
+    // Groups: Performance/Recovery/Calendar, then Compare, Plan builder and Weight each on their own.
+    expect(links().map((link) => link.classList.contains('gap'))).toEqual([
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+    ]);
   });
 
   it('R1 - panel is a modal dialog and button is expanded', async () => {

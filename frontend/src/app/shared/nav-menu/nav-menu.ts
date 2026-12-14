@@ -29,6 +29,41 @@ export class NavMenu {
 
   protected readonly open = signal(false);
 
+  /** In menu order; `gap` starts a new group. Icons are 24×24 stroke paths. */
+  protected readonly links = [
+    { path: '/', label: 'Performance', gap: false, icon: 'M3 12h4l3-8 4 16 3-8h4' },
+    {
+      path: '/recovery',
+      label: 'Recovery',
+      gap: false,
+      icon: 'M12 20s-7-4.35-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.65-7 10-7 10z',
+    },
+    {
+      path: '/calendar',
+      label: 'Calendar',
+      gap: false,
+      icon: 'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4',
+    },
+    {
+      path: '/compare',
+      label: 'Compare',
+      gap: true,
+      icon: 'M7 4 3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7',
+    },
+    {
+      path: '/plan-builder',
+      label: 'Plan builder',
+      gap: true,
+      icon: 'M10 6h10M10 12h10M10 18h10M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2',
+    },
+    {
+      path: '/weight',
+      label: 'Weight',
+      gap: true,
+      icon: 'M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zM8 11a4 4 0 0 1 8 0M12 11l1.5-2.5',
+    },
+  ];
+
   protected show(): void {
     this.open.set(true);
     afterNextRender(() => this.firstLink()?.nativeElement.focus(), { injector: this.injector });

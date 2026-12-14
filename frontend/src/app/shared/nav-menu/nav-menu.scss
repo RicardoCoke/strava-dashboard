@@ -18,8 +18,14 @@
 
 .close {
   align-self: flex-end;
-  font-size: 1.5rem;
-  line-height: 1;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--color-text-muted);
+}
+
+.close:hover {
+  color: var(--color-text);
 }
 
 .backdrop {
@@ -41,19 +47,28 @@
   width: min(80vw, 280px);
   padding: 1rem;
   border-right: 1px solid var(--color-border);
-  background: var(--color-surface);
+  background: var(--color-bg);
   animation: slide-in 180ms ease-out;
 }
 
 .panel a {
   display: flex;
   align-items: center;
+  gap: 0.75rem;
   min-height: 2.75rem;
   padding: 0 0.75rem;
   border-radius: 8px;
   color: var(--color-text);
   font-weight: 600;
   text-decoration: none;
+}
+
+.panel a svg {
+  flex: none;
+}
+
+.panel a.gap {
+  margin-top: 1rem;
 }
 
 .panel a.active {

@@ -194,3 +194,38 @@ input:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
+
+/* Dashboard range: only the picked pill shows; the others slide out to its right on hover or keyboard focus. */
+.range.slide {
+  width: fit-content;
+  gap: 0;
+}
+
+.range.slide button:not([aria-pressed='true']) {
+  max-width: 6rem;
+  margin-left: 0.5rem;
+  overflow: hidden;
+  transition:
+    max-width 200ms ease-out,
+    margin-left 200ms ease-out,
+    padding-inline 200ms ease-out,
+    opacity 200ms ease-out;
+}
+
+/* Touch screens have no hover, so there all four stay open. :focus-visible, so a mouse click doesn't keep it open. */
+@media (hover: hover) {
+  .range.slide:not(:hover, :has(:focus-visible)) button:not([aria-pressed='true']) {
+    min-width: 0;
+    max-width: 0;
+    margin-left: 0;
+    padding-inline: 0;
+    border-width: 0;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .range.slide button {
+    transition: none;
+  }
+}

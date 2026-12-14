@@ -2,7 +2,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  Injector,
   OnInit,
+  afterNextRender,
   computed,
   inject,
   signal,
@@ -76,12 +78,20 @@ function hasNoRuns(data: RunningDashboardResponse): boolean {
 export class RunningDashboardPage implements OnInit {
   private readonly service = inject(RunningDashboardService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   protected readonly sync = inject(SyncStore);
 
   protected readonly state = signal<DashboardState>({ kind: 'loading' });
-  protected readonly ranges = GRAPH_RANGES;
   /** Not stored: every new page starts on Default (028). */
   protected readonly range = signal<GraphRange>('default');
+  /** The picked range first, so the others open to its right and Tab follows the screen order. */
+  protected readonly ranges = computed(() => {
+    const picked = this.range();
+    return [
+      ...GRAPH_RANGES.filter((option) => option.range === picked),
+      ...GRAPH_RANGES.filter((option) => option.range !== picked),
+    ];
+  });
   protected readonly selectedHrTypeKey = signal<string | null>(null);
   protected readonly selectedPaceTypeKey = signal<string | null>(null);
   protected readonly data = computed(() => {
@@ -107,6 +117,15 @@ export class RunningDashboardPage implements OnInit {
 
   protected retry(): void {
     this.load();
+  }
+
+  /** Moving the picked button to the front drops its focus, so a keyboard user gets it back. */
+  protected pickRange(range: GraphRange, button: HTMLButtonElement): void {
+    const hadFocus = document.activeElement === button;
+    this.range.set(range);
+    if (hadFocus) {
+      afterNextRender(() => button.focus(), { injector: this.injector });
+    }
   }
 
   /** A quiet reload keeps the current content while it runs and if it fails. */
