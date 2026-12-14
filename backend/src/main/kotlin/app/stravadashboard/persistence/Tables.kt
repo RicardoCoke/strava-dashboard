@@ -106,6 +106,21 @@ object SickDaysTable : Table("sick_days") {
     override val primaryKey = PrimaryKey(date)
 }
 
+/** One row per Garmin local date with a weigh-in (feature 032): the day's first weight in kg, unrounded. */
+object WeightDaysTable : Table("weight_days") {
+    val date = text("date")
+    val weightKg = double("weight_kg")
+    val fetchedAt = long("fetched_at")
+    override val primaryKey = PrimaryKey(date)
+}
+
+/** A single row (id 1): when the weigh-ins were last fetched successfully. */
+object WeightStateTable : Table("weight_state") {
+    val id = integer("id")
+    val lastSuccessAt = long("last_success_at").nullable()
+    override val primaryKey = PrimaryKey(id)
+}
+
 object WellnessStateTable : Table("wellness_state") {
     val id = integer("id")
     val lastSuccessAt = long("last_success_at").nullable()

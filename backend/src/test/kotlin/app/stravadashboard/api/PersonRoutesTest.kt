@@ -90,6 +90,7 @@ class PersonRoutesTest {
             "/api/rings/history?days=30",
             "/api/weekly-summaries",
             "/api/run-weather",
+            "/api/weight?days=90",
         )
 
     /** Each key gets its own access token, so a request shows whose key it was made with. */

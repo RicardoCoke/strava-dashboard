@@ -1,0 +1,30 @@
+{
+  "dailyWeightSummaries": [
+    {
+      "summaryDate": "2026-12-08",
+      "numOfWeightEntries": 2,
+      "latestWeight": { "weight": 82600.0, "timestampGMT": 1796720400000 },
+      "allWeightMetrics": [
+        { "weight": 82600.0, "timestampGMT": 1796720400000, "bmi": 24.1, "bodyFat": 18.2, "sourceType": "INDEX_SCALE" },
+        { "weight": 82300.0, "timestampGMT": 1796709600000, "bmi": null, "bodyFat": null, "sourceType": "MANUAL" }
+      ]
+    },
+    {
+      "summaryDate": "2026-12-07",
+      "latestWeight": { "weight": 82900.0, "timestampGMT": 1796630400000 },
+      "allWeightMetrics": []
+    },
+    {
+      "summaryDate": "2026-12-06",
+      "allWeightMetrics": [
+        { "weight": 0.0, "timestampGMT": 1796540000000 },
+        { "weight": null, "timestampGMT": 1796530000000 },
+        { "weight": 83100.0 },
+        { "weight": 83000.0 }
+      ]
+    },
+    { "summaryDate": "not-a-date", "allWeightMetrics": [{ "weight": 80000.0, "timestampGMT": 1796540000000 }] },
+    { "summaryDate": "2026-12-05", "allWeightMetrics": [{ "weight": -5.0, "timestampGMT": 1796450000000 }] }
+  ],
+  "totalAverage": { "weight": 82700.0, "bmi": 24.0 }
+}

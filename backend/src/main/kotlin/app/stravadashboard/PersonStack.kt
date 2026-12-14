@@ -15,6 +15,7 @@ import app.stravadashboard.api.trainingLoadRoutes
 import app.stravadashboard.api.trainingPlanRoutes
 import app.stravadashboard.api.vo2maxRoutes
 import app.stravadashboard.api.weeklySummaryRoutes
+import app.stravadashboard.api.weightRoutes
 import app.stravadashboard.api.wellnessRoutes
 import app.stravadashboard.api.workoutCompareRoutes
 import app.stravadashboard.config.LthrSetting
@@ -38,11 +39,14 @@ import app.stravadashboard.domain.vo2max.Vo2maxService
 import app.stravadashboard.domain.vo2max.normalized.NormalizedVo2maxService
 import app.stravadashboard.domain.weather.RunWeatherService
 import app.stravadashboard.domain.weeklysummary.WeeklySummaryService
+import app.stravadashboard.domain.weight.WeightService
+import app.stravadashboard.domain.weight.WeightSync
 import app.stravadashboard.domain.wellness.WellnessService
 import app.stravadashboard.domain.wellness.WellnessSync
 import app.stravadashboard.domain.workoutcompare.WorkoutCompareService
 import app.stravadashboard.garmin.GarminActivitySource
 import app.stravadashboard.garmin.GarminConnect
+import app.stravadashboard.garmin.GarminWeightSource
 import app.stravadashboard.garmin.GarminWellnessSource
 import app.stravadashboard.garmin.garminHttpClient
 import app.stravadashboard.persistence.DatabaseFactory
@@ -50,6 +54,7 @@ import app.stravadashboard.persistence.ExposedRingDayRepository
 import app.stravadashboard.persistence.ExposedRunRepository
 import app.stravadashboard.persistence.ExposedSickDayRepository
 import app.stravadashboard.persistence.ExposedSyncStateRepository
+import app.stravadashboard.persistence.ExposedWeightRepository
 import app.stravadashboard.persistence.ExposedWellnessRepository
 import app.stravadashboard.weather.OpenMeteoClient
 import io.ktor.client.engine.HttpClientEngine
@@ -71,6 +76,7 @@ internal class PersonStores(
     val wellness = ExposedWellnessRepository(database)
     val ringDays = ExposedRingDayRepository(database)
     val sickDays = ExposedSickDayRepository(database)
+    val weight = ExposedWeightRepository(database)
 }
 
 /** What both people share. */
@@ -137,10 +143,14 @@ internal fun Application.personStack(
         weeklySummaryRoutes(WeeklySummaryService(settings.lthr, runs, stores.wellness, clock, zone))
         runWeatherRoutes(RunWeatherService(deps.weatherHome, deps.weatherSource, plan, clock, zone))
         workoutCompareRoutes(compare)
+        weightRoutes(WeightService(stores.weight, clock, zone))
     }
 }
 
-/** Activities (feature 021), then resting HR, HRV (015) and ring days (020), all from the person's Garmin account. */
+/**
+ * Activities (feature 021), then resting HR, HRV (015), ring days (020) and weigh-ins (032), all from the person's
+ * Garmin account.
+ */
 @Suppress("LongParameterList")
 private fun backgroundSync(
     garmin: GarminConnect,
@@ -156,7 +166,8 @@ private fun backgroundSync(
     val source = GarminWellnessSource(garmin)
     val lthr = (settings.lthr as? LthrSetting.Valid)?.lthr
     val rings = RingsSync(source, stores.ringDays, lthr, clock, zone, stores.sickDays)
-    val wellness = WellnessSync(source, stores.wellness, clock, zone, rings)
+    val weight = WeightSync(GarminWeightSource(garmin), stores.weight, clock, zone)
+    val wellness = WellnessSync(source, stores.wellness, clock, zone, rings, weight)
     return BackgroundSync(syncService, stores.runs, stores.syncState, budget, clock, deps.scope, from, wellness)
 }
 

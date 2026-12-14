@@ -160,7 +160,7 @@ class GarminWellnessSource(
 }
 
 /** A failed call as the wellness result; 404 counts as unavailable, as it did before feature 021. */
-private fun GarminCall<*>.toWellness(): WellnessFetchResult =
+internal fun GarminCall<*>.toWellness(): WellnessFetchResult =
     when (this) {
         GarminCall.KeyRejected -> WellnessFetchResult.KeyRejected
         is GarminCall.RateLimited -> WellnessFetchResult.RateLimited(until)

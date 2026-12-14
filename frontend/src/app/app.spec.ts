@@ -35,6 +35,15 @@ describe('App', () => {
     TestBed.inject(HttpTestingController).match(() => true);
   });
 
+  it('032 R7 - /weight shows the Weight page', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/weight');
+    expect((harness.routeNativeElement as HTMLElement).querySelector('h1')?.textContent).toBe(
+      'Weight',
+    );
+    TestBed.inject(HttpTestingController).match(() => true);
+  });
+
   it('031 R1 - /calendar shows the Calendar page', async () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/calendar');

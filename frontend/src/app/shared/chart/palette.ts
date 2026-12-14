@@ -37,4 +37,8 @@ export const palette = {
   zoomWindow: 'rgba(0, 241, 159, 0.12)',
   // The sick-day band (feature 026): a muted dark red behind the day.
   sickBand: 'rgba(140, 20, 35, 0.4)',
+  // The weight chart (feature 032), reusing textMuted, accent and readyBand.
+  weighIn: '#9aa3ad',
+  weightTrend: '#00f19f',
+  weightBand: 'rgba(0, 241, 159, 0.12)',
 } as const;

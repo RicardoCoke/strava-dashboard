@@ -10,7 +10,10 @@ import {
 } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 
-/** The hamburger button and slide-over panel that switch between the pages (features 023, 025, 027). */
+/**
+ * The hamburger button and slide-over panel that switch between the pages (features 023, 025, 027, 031,
+ * 032).
+ */
 @Component({
   selector: 'app-nav-menu',
   imports: [RouterLink, RouterLinkActive],

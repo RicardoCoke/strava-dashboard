@@ -19,6 +19,7 @@ describe('NavMenu', () => {
           { path: 'calendar', component: Page },
           { path: 'compare', component: Page },
           { path: 'plan-builder', component: Page },
+          { path: 'weight', component: Page },
         ]),
       ],
     });
@@ -36,7 +37,7 @@ describe('NavMenu', () => {
     await harness.fixture.whenStable();
   }
 
-  it('031 R1 - menu lists Calendar after Recovery', async () => {
+  it('031 R1, 032 R7 - menu lists Calendar after Recovery and Weight last', async () => {
     expect(button().getAttribute('aria-label')).toBe('Open menu');
     expect(button().getAttribute('aria-controls')).toBe('nav-menu-panel');
     await openMenu();
@@ -46,6 +47,7 @@ describe('NavMenu', () => {
       ['Calendar', '/calendar'],
       ['Compare', '/compare'],
       ['Plan builder', '/plan-builder'],
+      ['Weight', '/weight'],
     ]);
   });
 
@@ -57,9 +59,9 @@ describe('NavMenu', () => {
     expect(button().getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('R1 - current page link is marked active (031: Calendar)', async () => {
+  it('R1 - current page link is marked active (031: Calendar, 032: Weight)', async () => {
     const current = () => links().map((link) => link.getAttribute('aria-current'));
-    const urls = ['/', '/recovery', '/calendar', '/compare', '/plan-builder'];
+    const urls = ['/', '/recovery', '/calendar', '/compare', '/plan-builder', '/weight'];
     for (const [index, url] of urls.entries()) {
       await harness.navigateByUrl(url);
       await openMenu();
@@ -95,11 +97,12 @@ describe('NavMenu', () => {
       panel()?.dispatchEvent(
         new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true }),
       );
-    links()[4].focus();
+    const last = () => links().at(-1) as HTMLAnchorElement;
+    last().focus();
     tab(false);
     expect(document.activeElement).toBe(close);
     tab(true);
-    expect(document.activeElement).toBe(links()[4]);
+    expect(document.activeElement).toBe(last());
   });
 
   it('R2 - escape, backdrop and close button close and refocus', async () => {
