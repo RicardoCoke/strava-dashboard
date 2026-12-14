@@ -68,7 +68,8 @@ class WeightRoutesTest {
             val response = browser.get("/api/weight?days=7")
             assertEquals(HttpStatusCode.OK, response.status)
             val json = body(response.bodyAsText())
-            assertEquals(setOf("days", "weeks"), json.keys)
+            assertEquals(setOf("days", "weeks", "withings"), json.keys)
+            assertEquals(JsonNull, json["withings"])
             val days = json.getValue("days").jsonArray.map { it.jsonObject }
             assertEquals(21, days.size)
             assertEquals("2026-12-03", days.first()["date"].toString().trim('"'))

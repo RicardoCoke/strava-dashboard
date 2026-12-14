@@ -1,0 +1,50 @@
+{
+  "status": 0,
+  "body": {
+    "updatetime": 1796800000,
+    "timezone": "Europe/Amsterdam",
+    "measuregrps": [
+      {
+        "grpid": 1001,
+        "attrib": 0,
+        "date": 1796713800,
+        "created": 1796713860,
+        "modified": 1796713860,
+        "category": 1,
+        "deviceid": "invented-device",
+        "measures": [{ "value": 82600, "type": 1, "unit": -3, "algo": 0, "fm": 3 }],
+        "comment": null,
+        "timezone": "Europe/Amsterdam"
+      },
+      {
+        "grpid": 1000,
+        "attrib": 0,
+        "date": 1796709600,
+        "created": 1796709660,
+        "modified": 1796709660,
+        "category": 1,
+        "deviceid": "invented-device",
+        "measures": [
+          { "value": 82300, "type": 1, "unit": -3, "algo": 0, "fm": 3 },
+          { "value": 18200, "type": 6, "unit": -3 }
+        ],
+        "comment": null,
+        "timezone": "Europe/Amsterdam"
+      },
+      {
+        "grpid": 999,
+        "attrib": 2,
+        "date": 1796623200,
+        "created": 1796623260,
+        "modified": 1796623260,
+        "category": 1,
+        "deviceid": null,
+        "measures": [{ "value": 8255, "type": 1, "unit": -2 }],
+        "comment": null,
+        "timezone": "Europe/Amsterdam"
+      }
+    ],
+    "more": 0,
+    "offset": 0
+  }
+}

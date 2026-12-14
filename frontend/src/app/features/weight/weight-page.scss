@@ -21,6 +21,14 @@
   text-align: center;
 }
 
+.withings {
+  margin-bottom: 1rem;
+}
+
+.withings p {
+  margin: 0;
+}
+
 // Four longer labels than the other pickers: on phones they share the row instead of wrapping inside the buttons.
 @media (max-width: 767px) {
   .range button {

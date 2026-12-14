@@ -41,6 +41,7 @@ object DatabaseFactory {
                 SickDaysTable,
                 WeightDaysTable,
                 WeightStateTable,
+                WithingsLinkTable,
             )
             addColumnIfMissing(SyncStateTable.tableName, SyncStateTable.historyStart.name, "INTEGER")
             addColumnIfMissing(SyncStateTable.tableName, SyncStateTable.lastAttemptAt.name, "INTEGER")

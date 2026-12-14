@@ -130,3 +130,15 @@ object WellnessStateTable : Table("wellness_state") {
     val historyDays = integer("history_days").nullable()
     override val primaryKey = PrimaryKey(id)
 }
+
+/**
+ * A single row (id 1) once Withings was connected (feature 033): the OAuth tokens, or NULLs after Withings rejected
+ * them. The row itself marks Withings as the weight source.
+ */
+object WithingsLinkTable : Table("withings_link") {
+    val id = integer("id")
+    val accessToken = text("access_token").nullable()
+    val refreshToken = text("refresh_token").nullable()
+    val accessExpiresAt = long("access_expires_at").nullable()
+    override val primaryKey = PrimaryKey(id)
+}

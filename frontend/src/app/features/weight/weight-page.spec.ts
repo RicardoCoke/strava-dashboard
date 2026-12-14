@@ -169,6 +169,7 @@ describe('WeightPage', () => {
             inProgress: false,
           }),
         ],
+        withings: null,
       } satisfies WeightResponse);
       expect(el().querySelector('ol')?.getAttribute('aria-label')).toBe('Weekly average');
       const [current, gain, empty, first] = rows();
@@ -219,6 +220,64 @@ describe('WeightPage', () => {
       expect(el().querySelectorAll('.chart-stub').length).toBe(1);
       expect(rows().length).toBe(2);
       expect(sync.started).toBe(true);
+    });
+
+    const notice = () => el().querySelector<HTMLElement>('.withings');
+    const connectLink = () => el().querySelector<HTMLAnchorElement>('.withings a');
+
+    it('033 R9 - not connected shows Connect Withings link', () => {
+      respond(90, { ...WEIGHT_BODY, withings: 'notConnected' });
+      expect(notice()?.textContent).toContain('Weigh-ins from Garmin Connect.');
+      expect(notice()?.getAttribute('role')).toBeNull();
+      expect(connectLink()?.textContent?.trim()).toBe('Connect Withings');
+      expect(connectLink()?.getAttribute('href')).toBe('/api/withings/connect');
+      expect(connectLink()?.hasAttribute('target')).toBe(false);
+      expect(el().querySelectorAll('.chart-stub').length).toBe(1);
+    });
+
+    it('033 R9 - not connected shows the link in the empty state too', () => {
+      const noWeights = WEIGHT_BODY.days.map((day) => ({ ...day, weightKg: null }));
+      respond(90, { ...WEIGHT_BODY, days: noWeights, withings: 'notConnected' });
+      expect(connectLink()?.getAttribute('href')).toBe('/api/withings/connect');
+      expect(text()).toContain('No weigh-ins in the last 90 days.');
+    });
+
+    it('033 R9 - disconnected shows alert with link and keeps chart', () => {
+      respond(90, { ...WEIGHT_BODY, withings: 'disconnected' });
+      expect(notice()?.getAttribute('role')).toBe('alert');
+      expect(notice()?.textContent).toContain('Withings disconnected. Showing saved weigh-ins.');
+      expect(connectLink()?.getAttribute('href')).toBe('/api/withings/connect');
+      expect(el().querySelectorAll('.chart-stub').length).toBe(1);
+      expect(rows().length).toBe(2);
+    });
+
+    it('033 R9 - connected or null shows no notice', () => {
+      respond(90, { ...WEIGHT_BODY, withings: 'connected' });
+      expect(notice()).toBeNull();
+      expect(el().querySelector('a[href="/api/withings/connect"]')).toBeNull();
+      // null, and no `withings` key at all (an older backend).
+      for (const body of [WEIGHT_BODY, { days: WEIGHT_BODY.days, weeks: WEIGHT_BODY.weeks }]) {
+        buttons()[2].click();
+        fixture.detectChanges();
+        respond(60, body);
+        expect(notice()).toBeNull();
+      }
+    });
+
+    it('033 R9 - no notice while loading or on error', () => {
+      expect(notice()).toBeNull();
+      respond(90, { error: 'internal_error' }, 500);
+      expect(text()).toContain("Couldn't load weight.");
+      expect(notice()).toBeNull();
+    });
+
+    it('033 R9 - quiet reload updates the notice', () => {
+      respond(90, { ...WEIGHT_BODY, withings: 'connected' });
+      sync.finish();
+      fixture.detectChanges();
+      respond(90, { ...WEIGHT_BODY, withings: 'disconnected' });
+      expect(el().querySelector('.loading')).toBeNull();
+      expect(notice()?.getAttribute('role')).toBe('alert');
     });
 
     it('R11 - reloads quietly when dataVersion changes', () => {

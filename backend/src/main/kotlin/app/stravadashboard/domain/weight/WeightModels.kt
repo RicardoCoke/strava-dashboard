@@ -41,7 +41,9 @@ data class WeekAverage(
     val inProgress: Boolean,
 )
 
+/** [withings] is null when Withings isn't offered for this person (feature 033). */
 data class WeightHistory(
     val days: List<WeightDay>,
     val weeks: List<WeekAverage>,
+    val withings: WithingsStatus? = null,
 )

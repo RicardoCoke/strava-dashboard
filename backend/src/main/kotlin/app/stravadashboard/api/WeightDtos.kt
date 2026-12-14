@@ -9,6 +9,8 @@ import kotlinx.serialization.Serializable
 data class WeightResponse(
     val days: List<WeightDayDto>,
     val weeks: List<WeightWeekDto>,
+    /** "notConnected", "connected", "disconnected", or null where Withings isn't offered (feature 033). */
+    val withings: String?,
 )
 
 @Serializable

@@ -31,6 +31,8 @@ data class AppConfig(
     val marina: PersonSettings? = null,
     /** The built Angular app, served in production. Null in dev, where `ng serve` serves it. */
     val frontendDir: String? = null,
+    /** Ricardo's Withings app (feature 033), or null when his weigh-ins come from Garmin only. */
+    val withings: WithingsSettings? = null,
 ) {
     val ricardo: PersonSettings
         get() =
@@ -44,10 +46,11 @@ data class AppConfig(
                 garminApiKey,
                 garminActivitiesFrom,
                 MarathonPaceVolume.BUILD_WEEKS,
+                withings,
             )
 
     override fun toString(): String {
-        val plan = if (trainingPlanCsvPath == null) "<unset>" else "<set>"
+        val plan = presence(trainingPlanCsvPath)
         val lthrText =
             when (lthr) {
                 LthrSetting.NotConfigured -> "<unset>"
@@ -69,11 +72,14 @@ data class AppConfig(
         return "AppConfig(host=$host, port=$port, dbPath=$dbPath, " +
             "trainingPlanCsv=$plan, trainingPlanStartDate=$trainingPlanStartDate, lthr=$lthrText, " +
             "maxHr=$maxHrText, marathonPace=$marathonPaceText, " +
-            "garminApiKey=${if (garminApiKey == null) "<unset>" else "<set>"}, " +
+            "garminApiKey=${presence(garminApiKey)}, " +
             "garminActivitiesFrom=$garminActivitiesFrom, " +
-            "weather=${if (weatherHome == null) "<unset>" else "<set>"}, " +
-            "marina=${if (marina == null) "<unset>" else "<set>"})"
+            "weather=${presence(weatherHome)}, " +
+            "marina=${presence(marina)}, " +
+            "withings=${presence(withings)})"
     }
+
+    private fun presence(value: Any?): String = if (value == null) "<unset>" else "<set>"
 
     companion object {
         val DEFAULT_TRAINING_PLAN_START: LocalDate = LocalDate.of(2026, 8, 17)
@@ -105,7 +111,12 @@ data class AppConfig(
                 weatherHome = WeatherLocation.parse(env["WEATHER_LATITUDE"], env["WEATHER_LONGITUDE"]),
                 marina = marinaSettings(env, env.required("DB_PATH")),
                 frontendDir = env["FRONTEND_DIR"]?.trim()?.takeIf { it.isNotEmpty() },
-            )
+                withings = WithingsSettings.parse(env),
+            ).also {
+                require(it.withings == null || it.garminApiKey != null) {
+                    "WITHINGS_* needs GARMIN_API_KEY: the weight refresh runs in the Garmin sync"
+                }
+            }
     }
 }
 
