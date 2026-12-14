@@ -11,9 +11,9 @@ export interface DateSpan {
 /** In button order. */
 export const GRAPH_RANGES: readonly { range: GraphRange; label: string }[] = [
   { range: 'default', label: 'Default' },
-  { range: 30, label: '30d' },
-  { range: 60, label: '60d' },
-  { range: 90, label: '90d' },
+  { range: 30, label: '30' },
+  { range: 60, label: '60' },
+  { range: 90, label: '90' },
 ];
 
 /**

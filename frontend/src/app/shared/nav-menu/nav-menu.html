@@ -35,46 +35,40 @@
     (keydown.tab)="trapTab($event)"
     (keydown.shift.tab)="trapTab($event)"
   >
-    <button type="button" class="close" aria-label="Close menu" (click)="close()">×</button>
-    <a
-      #firstLink
-      routerLink="/"
-      routerLinkActive="active"
-      ariaCurrentWhenActive="page"
-      [routerLinkActiveOptions]="{ exact: true }"
-      (click)="close()"
-      >Performance</a
-    >
-    <a
-      routerLink="/recovery"
-      routerLinkActive="active"
-      ariaCurrentWhenActive="page"
-      (click)="close()"
-      >Recovery</a
-    >
-    <a
-      routerLink="/calendar"
-      routerLinkActive="active"
-      ariaCurrentWhenActive="page"
-      (click)="close()"
-      >Calendar</a
-    >
-    <a
-      routerLink="/compare"
-      routerLinkActive="active"
-      ariaCurrentWhenActive="page"
-      (click)="close()"
-      >Compare</a
-    >
-    <a
-      routerLink="/plan-builder"
-      routerLinkActive="active"
-      ariaCurrentWhenActive="page"
-      (click)="close()"
-      >Plan builder</a
-    >
-    <a routerLink="/weight" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="close()"
-      >Weight</a
-    >
+    <button type="button" class="close" aria-label="Close menu" (click)="close()">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+        <path
+          d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 3v18M16 9l-3 3 3 3"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </button>
+    @for (link of links; track link.path) {
+      <a
+        #firstLink
+        [routerLink]="link.path"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{ exact: link.path === '/' }"
+        [class.gap]="link.gap"
+        (click)="close()"
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path
+            [attr.d]="link.icon"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        {{ link.label }}
+      </a>
+    }
   </nav>
 }

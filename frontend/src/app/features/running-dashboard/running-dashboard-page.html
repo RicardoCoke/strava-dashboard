@@ -7,12 +7,14 @@
     <app-weekly-summary-bell />
   </div>
 </header>
-<div class="range" role="group" aria-label="Graph range">
-  @for (option of ranges; track option.range) {
+<div class="range slide" role="group" aria-label="Graph range">
+  @for (option of ranges(); track option.range) {
     <button
+      #rangeButton
       type="button"
       [attr.aria-pressed]="range() === option.range"
-      (click)="range.set(option.range)"
+      [attr.aria-label]="option.range === 'default' ? null : 'Last ' + option.range + ' days'"
+      (click)="pickRange(option.range, rangeButton)"
     >
       {{ option.label }}
     </button>

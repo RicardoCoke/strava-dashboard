@@ -71,13 +71,13 @@ describe('RunningDashboardPage graph range', () => {
   const tagRange = (tag: string) =>
     (element().querySelector(tag) as unknown as { range?: unknown } | null)?.range;
 
-  it('R1 - shows Default, 30d, 60d, 90d with Default pressed', () => {
+  it('R1 - shows Default, 30, 60, 90 with Default pressed', () => {
     expect(element().children[1]).toBe(group());
     expect(buttons().map((button) => button.textContent?.trim())).toEqual([
       'Default',
-      '30d',
-      '60d',
-      '90d',
+      '30',
+      '60',
+      '90',
     ]);
     expect(buttons().every((button) => button.type === 'button')).toBe(true);
     expect(pressed()).toEqual(['true', 'false', 'false', 'false']);
@@ -85,16 +85,32 @@ describe('RunningDashboardPage graph range', () => {
     expect(element().children[1]).toBe(group());
   });
 
-  it('R1 - pressing a range marks only that one pressed', () => {
+  it('R1 - pressing a range marks only that one pressed and moves it first', () => {
     load();
-    pick('60d');
-    expect(pressed()).toEqual(['false', 'false', 'true', 'false']);
+    pick('60');
+    expect(buttons().map((button) => button.textContent?.trim())).toEqual([
+      '60',
+      'Default',
+      '30',
+      '90',
+    ]);
+    expect(pressed()).toEqual(['true', 'false', 'false', 'false']);
+  });
+
+  it('R1 - a keyboard pick keeps focus on the moved button', async () => {
+    load();
+    const sixty = buttons().find((button) => button.textContent?.trim() === '60');
+    sixty?.focus();
+    sixty?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(sixty);
   });
 
   it('R1 - a new page starts on Default and nothing is stored', () => {
     const setItem = vi.spyOn(Storage.prototype, 'setItem');
     load();
-    pick('90d');
+    pick('90');
     expect(setItem).not.toHaveBeenCalled();
     fixture.destroy();
     fixture = TestBed.createComponent(RunningDashboardPage);
@@ -104,7 +120,7 @@ describe('RunningDashboardPage graph range', () => {
 
   it('R3 - one click passes the range to all eight graphs', () => {
     load();
-    pick('30d');
+    pick('30');
     const range = (type: unknown) =>
       (
         fixture.debugElement.query(By.directive(type as never)).componentInstance as {
@@ -134,7 +150,7 @@ describe('RunningDashboardPage graph range', () => {
 
   it('R6 - picking a range sends no request', () => {
     load();
-    ['30d', '60d', '90d', 'Default'].forEach(pick);
+    ['30', '60', '90', 'Default'].forEach(pick);
     http.verify();
   });
 
@@ -145,7 +161,7 @@ describe('RunningDashboardPage graph range', () => {
         chart.getAttribute('aria-label'),
       );
     const before = labels();
-    pick('30d');
+    pick('30');
     expect(labels()).toContain('Running kilometres per week, last 30 days');
     pick('Default');
     expect(labels()).toEqual(before);
@@ -183,7 +199,7 @@ describe('RunningDashboardPage graph range', () => {
     choose('app-heart-rate-trend-chart', 'long');
     choose('app-workout-pace-comparison-chart', 'easy');
     fixture.detectChanges();
-    pick('30d');
+    pick('30');
     pick('Default');
     expect(select('app-heart-rate-trend-chart')?.value).toBe('long');
     expect(select('app-workout-pace-comparison-chart')?.value).toBe('easy');
