@@ -29,6 +29,29 @@
   margin: 0;
 }
 
+// The "Re-sync Withings" button (feature 034).
+.resync {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.resync .retry {
+  min-height: 2.75rem;
+}
+
+.resync .retry:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.resync-error {
+  margin: 0;
+  color: var(--color-worse);
+}
+
 // Four longer labels than the other pickers: on phones they share the row instead of wrapping inside the buttons.
 @media (max-width: 767px) {
   .range button {

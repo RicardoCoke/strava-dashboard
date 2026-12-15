@@ -1,6 +1,8 @@
+import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   inject,
@@ -35,6 +37,7 @@ type WeightState =
 })
 export class WeightPage implements OnInit {
   private readonly service = inject(WeightService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly sync = inject(SyncStore);
   private readonly loads = new Subject<WeightRange>();
 
@@ -58,6 +61,10 @@ export class WeightPage implements OnInit {
       withings: state.data.withings ?? null,
     };
   });
+
+  // Feature 034: the "Re-sync Withings" button.
+  protected readonly syncing = signal(false);
+  protected readonly syncFailed = signal(false);
 
   constructor() {
     // switchMap cancels the older request, so only the latest range's answer is shown.
@@ -96,7 +103,32 @@ export class WeightPage implements OnInit {
   }
 
   protected load(): void {
+    this.syncFailed.set(false);
     this.state.set({ kind: 'loading' });
     this.loads.next(this.range());
+  }
+
+  /** A 409 means Withings isn't connected any more: the reload shows the disconnected notice instead of an error. */
+  protected resync(): void {
+    this.syncing.set(true);
+    this.syncFailed.set(false);
+    const done = () => {
+      this.syncing.set(false);
+      this.loads.next(this.range());
+    };
+    this.service
+      .syncWithings()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: done,
+        error: (error: unknown) => {
+          if (error instanceof HttpErrorResponse && error.status === HttpStatusCode.Conflict) {
+            done();
+          } else {
+            this.syncing.set(false);
+            this.syncFailed.set(true);
+          }
+        },
+      });
   }
 }
