@@ -146,10 +146,13 @@ class PersonIsolationTest {
         path: String,
     ): HttpResponse = get(path) { header("X-Person", person) }
 
-    private suspend fun HttpClient.postSyncAs(person: String): HttpResponse {
+    private suspend fun HttpClient.postSyncAs(
+        person: String,
+        path: String = "/api/sync",
+    ): HttpResponse {
         getAs(person, "/api/sync")
         val token = cookies("http://localhost/").first { it.name == XSRF_COOKIE }.value
-        return post("/api/sync") {
+        return post(path) {
             header(XSRF_HEADER, token)
             header("X-Person", person)
         }
@@ -587,6 +590,7 @@ class PersonIsolationTest {
             val marinaBody = browser.getAs("marina", "/api/weight?days=7").bodyAsText()
             assertTrue("\"withings\":null" in marinaBody && "\"weightKg\":62.2" in marinaBody, marinaBody)
             assertEquals(HttpStatusCode.NotFound, browser.getAs("marina", "/api/withings/connect").status)
+            assertEquals(HttpStatusCode.NotFound, browser.postSyncAs("marina", "/api/withings/sync").status)
         }
         runBlocking { assertEquals(null, ExposedWithingsLinkRepository(marinaDb).get()) }
     }

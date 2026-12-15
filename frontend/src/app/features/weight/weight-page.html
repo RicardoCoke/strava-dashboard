@@ -51,6 +51,15 @@
             <a href="/api/withings/connect">Connect Withings</a>
           </p>
         </div>
+      } @else if (view.withings === 'connected') {
+        <div class="resync">
+          <button type="button" class="retry" [disabled]="syncing()" (click)="resync()">
+            {{ syncing() ? 'Syncing…' : 'Re-sync Withings' }}
+          </button>
+          @if (syncFailed()) {
+            <p class="resync-error" role="alert">Couldn't sync with Withings.</p>
+          }
+        </div>
       }
       @if (view.empty) {
         <div class="card status-card">

@@ -1,7 +1,10 @@
 package app.stravadashboard.withings
 
 import app.stravadashboard.domain.ports.WithingsLinkRepository
+import app.stravadashboard.domain.weight.WeightFetchResult
 import app.stravadashboard.domain.weight.WeightSync
+import app.stravadashboard.domain.weight.WithingsLink
+import app.stravadashboard.domain.wellness.WellnessFetchResult
 import org.slf4j.LoggerFactory
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -14,8 +17,9 @@ import java.util.Base64
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * The one-time Withings consent (feature 033, R2 and R3). The pending OAuth `state` lives in memory only: one at a
- * time, single-use and valid for 10 minutes. Each callback logs one result line, never the code, state or tokens.
+ * The one-time Withings consent (feature 033, R2 and R3) and the re-sync button (034). The pending OAuth `state` lives
+ * in memory only: one at a time, single-use and valid for 10 minutes. Each callback logs one result line, never the
+ * code, state or tokens.
  */
 class WithingsConnector(
     private val client: WithingsClient,
@@ -50,6 +54,14 @@ class WithingsConnector(
         log.info("Withings connect finished: result={}", connect(code, state, error))
     }
 
+    /** Fetches weigh-ins now. Only with a link: without one, the weight source would fall back to Garmin. */
+    suspend fun resync(): WeightFetchResult =
+        if (links.get() is WithingsLink.Connected) {
+            weight.resync(today())
+        } else {
+            WeightFetchResult.Failed(WellnessFetchResult.KeyRejected)
+        }
+
     private suspend fun connect(
         code: String?,
         state: String?,
@@ -71,13 +83,15 @@ class WithingsConnector(
     private suspend fun exchange(code: String): Result =
         when (val call = client.exchange(code)) {
             is WithingsCall.Ok -> {
-                weight.switchSource(LocalDate.now(clock.withZone(zone))) { links.save(call.value) }
+                weight.switchSource(today()) { links.save(call.value) }
                 Result.CONNECTED
             }
             WithingsCall.Rejected -> Result.TOKEN_REJECTED
             is WithingsCall.RateLimited -> Result.RATE_LIMITED
             WithingsCall.Unavailable -> Result.UNAVAILABLE
         }
+
+    private fun today(): LocalDate = LocalDate.now(clock.withZone(zone))
 
     private companion object {
         const val STATE_BYTES = 32

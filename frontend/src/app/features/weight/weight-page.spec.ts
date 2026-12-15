@@ -18,6 +18,7 @@ import { WeightShell } from './weight-shell';
 class BellStub {}
 
 const WEIGHT = '/api/weight';
+const RESYNC = '/api/withings/sync';
 
 describe('WeightPage', () => {
   let http: HttpTestingController;
@@ -278,6 +279,118 @@ describe('WeightPage', () => {
       respond(90, { ...WEIGHT_BODY, withings: 'disconnected' });
       expect(el().querySelector('.loading')).toBeNull();
       expect(notice()?.getAttribute('role')).toBe('alert');
+    });
+
+    const connected: WeightResponse = { ...WEIGHT_BODY, withings: 'connected' };
+    const resyncButton = () => el().querySelector<HTMLButtonElement>('.resync button');
+    const label = () => resyncButton()?.textContent?.trim();
+    const syncError = () => el().querySelector('.resync [role="alert"]');
+
+    function press(): void {
+      resyncButton()?.click();
+      fixture.detectChanges();
+    }
+
+    function answerSync(status: number): void {
+      http.expectOne(RESYNC).flush(null, { status, statusText: 'x' });
+      fixture.detectChanges();
+    }
+
+    it('034 R4 - connected shows the button, also when empty', () => {
+      respond(90, connected);
+      expect(label()).toBe('Re-sync Withings');
+      expect(resyncButton()?.disabled).toBe(false);
+      buttons()[2].click();
+      fixture.detectChanges();
+      const noWeights = WEIGHT_BODY.days.map((day) => ({ ...day, weightKg: null }));
+      respond(60, { ...connected, days: noWeights });
+      expect(text()).toContain('No weigh-ins in the last 60 days.');
+      expect(label()).toBe('Re-sync Withings');
+    });
+
+    it('034 R4 - no button unless loaded and connected', () => {
+      expect(resyncButton()).toBeNull();
+      respond(90, { error: 'internal_error' }, 500);
+      expect(resyncButton()).toBeNull();
+      const { days, weeks } = WEIGHT_BODY;
+      for (const body of [
+        { days, weeks },
+        { days, weeks, withings: null },
+        { days, weeks, withings: 'notConnected' },
+        { days, weeks, withings: 'disconnected' },
+      ]) {
+        buttons()[2].click();
+        fixture.detectChanges();
+        respond(60, body);
+        expect(resyncButton()).toBeNull();
+      }
+    });
+
+    it('034 R5 - syncs once, then reloads in place', () => {
+      respond(90, connected);
+      press();
+      expect(label()).toBe('Syncing…');
+      expect(resyncButton()?.disabled).toBe(true);
+      expect(el().querySelectorAll('.chart-stub').length).toBe(1);
+      press();
+      const post = http.expectOne(RESYNC);
+      expect(post.request.method).toBe('POST');
+      post.flush(null, { status: 204, statusText: 'x' });
+      fixture.detectChanges();
+      expect(label()).toBe('Re-sync Withings');
+      expect(resyncButton()?.disabled).toBe(false);
+      expect(el().querySelector('.loading')).toBeNull();
+      respond(90, { ...connected, weeks: [weightWeek({ averageKg: 81.9 })] });
+      expect(rows().length).toBe(1);
+      expect(rows()[0].textContent).toContain('81.9 kg');
+      expect(syncError()).toBeNull();
+    });
+
+    it('034 R5 - range change while syncing', () => {
+      respond(90, connected);
+      press();
+      buttons()[1].click();
+      fixture.detectChanges();
+      respond(30, connected);
+      expect(label()).toBe('Syncing…');
+      expect(resyncButton()?.disabled).toBe(true);
+      answerSync(204);
+      respond(30, connected);
+      expect(resyncButton()?.disabled).toBe(false);
+    });
+
+    it('034 R6 - failure keeps the content and clears on retry or range change', () => {
+      respond(90, connected);
+      press();
+      answerSync(503);
+      expect(syncError()?.textContent).toBe("Couldn't sync with Withings.");
+      expect(resyncButton()?.disabled).toBe(false);
+      expect(el().querySelectorAll('.chart-stub').length).toBe(1);
+      expect(rows().length).toBe(2);
+      http.expectNone((r) => r.url === WEIGHT);
+
+      press();
+      expect(syncError()).toBeNull();
+      http.expectOne(RESYNC).error(new ProgressEvent('error'));
+      fixture.detectChanges();
+      expect(syncError()).not.toBeNull();
+
+      buttons()[1].click();
+      fixture.detectChanges();
+      respond(30, connected);
+      expect(syncError()).toBeNull();
+    });
+
+    it('034 R6 - 409 shows the disconnected notice, not the error', () => {
+      respond(90, connected);
+      press();
+      answerSync(409);
+      expect(syncError()).toBeNull();
+      respond(90, { ...WEIGHT_BODY, withings: 'disconnected' });
+      expect(notice()?.textContent).toContain('Withings disconnected. Showing saved weigh-ins.');
+      expect(resyncButton()).toBeNull();
+      expect(text()).not.toContain("Couldn't sync with Withings.");
+      expect(el().querySelectorAll('.chart-stub').length).toBe(1);
     });
 
     it('R11 - reloads quietly when dataVersion changes', () => {

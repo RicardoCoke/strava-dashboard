@@ -17,10 +17,14 @@ import app.stravadashboard.testsupport.browser
 import app.stravadashboard.testsupport.captureLogs
 import app.stravadashboard.testsupport.measureGroup
 import app.stravadashboard.testsupport.measuresJson
+import app.stravadashboard.testsupport.statusJson
 import app.stravadashboard.testsupport.testConfig
 import app.stravadashboard.testsupport.weighIn
+import app.stravadashboard.testsupport.xsrfToken
+import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.post
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
@@ -34,6 +38,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import java.io.IOException
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -247,6 +252,145 @@ class WithingsRoutesTest {
             }
             assertTrue(withings.calls.isEmpty())
             assertTrue(garmin.requests.isEmpty())
+        }
+    }
+
+    /** A weigh-in from yesterday, synced then, and a link whose access token expires at [expiresAt]. */
+    private fun seedLinked(expiresAt: Instant = tokens.accessExpiresAt) =
+        runBlocking {
+            weights.replaceRange(WEIGHT_TODAY.minusDays(1), WEIGHT_TODAY, listOf(weighIn(1, 82.9)), now)
+            weights.saveLastSuccessAt(lastSync)
+            links.save(tokens.copy(accessExpiresAt = expiresAt))
+        }
+
+    private val lastSync = Instant.parse("2026-12-08T07:00:00Z")
+    private val yesterdayOnly = mapOf(LocalDate.of(2026, 12, 8) to 82.9)
+    private val notConnected = """{"error":"withings_not_connected","message":"Withings is not connected."}"""
+
+    private suspend fun HttpClient.resync(person: String = "ricardo"): HttpResponse {
+        val token = xsrfToken()
+        return post("/api/withings/sync") {
+            header(XSRF_HEADER, token)
+            header("X-Person", person)
+        }
+    }
+
+    @Test
+    fun `034 R1 - sync fetches now, also right after a success, and never calls garmin`() {
+        seedLinked()
+        withings.measures = { Answer(measuresJson(measureGroup(1796796000, 82_300))) }
+        app {
+            val browser = browser()
+            val response = browser.resync()
+            assertEquals(HttpStatusCode.NoContent, response.status)
+            assertEquals("", response.bodyAsText())
+            val form = withings.calls.single().form
+            assertEquals("1796169600" to "1796860799", form["startdate"] to form["enddate"])
+            assertEquals(82.3, stored()[WEIGHT_TODAY])
+            assertEquals(now, weights.lastSuccessAt())
+
+            assertEquals(HttpStatusCode.NoContent, browser.resync().status)
+            assertEquals(2, withings.measureCalls.size)
+            assertTrue(garmin.requests.isEmpty())
+        }
+    }
+
+    @Test
+    fun `034 R2 - failed sync is 503 and keeps weigh-ins and link`() {
+        seedLinked()
+        app {
+            val browser = browser()
+            val failures =
+                listOf<() -> Answer>(
+                    { Answer(statusJson(2555)) },
+                    { Answer(statusJson(601)) },
+                    { Answer("", HttpStatusCode.InternalServerError) },
+                    { throw IOException("invented network error") },
+                )
+            for (failure in failures) {
+                withings.measures = { failure() }
+                val response = browser.resync()
+                assertEquals(HttpStatusCode.ServiceUnavailable, response.status)
+                assertEquals(
+                    """{"error":"withings_unavailable","message":"Couldn't sync with Withings."}""",
+                    response.bodyAsText(),
+                )
+            }
+            assertEquals(failures.size, withings.measureCalls.size)
+            assertEquals(yesterdayOnly, stored())
+            assertEquals(lastSync, weights.lastSuccessAt())
+            assertEquals(WithingsLink.Connected(tokens), links.get())
+        }
+    }
+
+    @Test
+    fun `034 R2 - rejected tokens or no link is 409`() {
+        app {
+            val unlinked = browser().resync()
+            assertEquals(HttpStatusCode.Conflict to notConnected, unlinked.status to unlinked.bodyAsText())
+            assertTrue(withings.calls.isEmpty())
+
+            seedLinked(expiresAt = now.minusSeconds(60))
+            withings.token = { Answer(statusJson(401)) }
+            val rejected = browser().resync()
+            assertEquals(HttpStatusCode.Conflict to notConnected, rejected.status to rejected.bodyAsText())
+            assertEquals(WithingsLink.Disconnected, links.get())
+            assertEquals(yesterdayOnly, stored())
+
+            withings.calls.clear()
+            assertEquals(HttpStatusCode.Conflict, browser().resync().status)
+            assertTrue(withings.calls.isEmpty())
+            assertTrue(garmin.requests.isEmpty())
+        }
+    }
+
+    @Test
+    fun `034 R3 - sync is 404 for marina or when not configured`() {
+        seedLinked()
+        app { assertEquals(HttpStatusCode.NotFound, browser().resync("marina").status) }
+        app(testConfig()) { assertEquals(HttpStatusCode.NotFound, browser().resync().status) }
+        assertTrue(withings.calls.isEmpty())
+    }
+
+    @Test
+    fun `034 R3 - sync needs the xsrf token`() {
+        seedLinked()
+        app {
+            val browser = browser()
+            browser.xsrfToken()
+            for (token in listOf(null, "invented-wrong-token")) {
+                val response = browser.post("/api/withings/sync") { token?.let { header(XSRF_HEADER, it) } }
+                assertEquals(HttpStatusCode.Forbidden, response.status)
+                assertTrue("xsrf_invalid" in response.bodyAsText())
+            }
+            assertTrue(withings.calls.isEmpty())
+        }
+    }
+
+    @Test
+    fun `034 R3 - sync logs no tokens, weights or dates`() {
+        seedLinked()
+        val statuses = mutableListOf<HttpStatusCode>()
+        val logs =
+            captureLogs {
+                app {
+                    val browser = browser()
+                    withings.measures = { Answer(measuresJson(measureGroup(1796796000, 82_300))) }
+                    statuses += browser.resync().status
+                    withings.measures = { Answer(statusJson(2555)) }
+                    statuses += browser.resync().status
+                    links.save(tokens.copy(accessExpiresAt = now.minusSeconds(60)))
+                    withings.token = { Answer(statusJson(401)) }
+                    statuses += browser.resync().status
+                }
+            }
+        assertEquals(
+            listOf(HttpStatusCode.NoContent, HttpStatusCode.ServiceUnavailable, HttpStatusCode.Conflict),
+            statuses,
+        )
+        assertTrue("Weight refresh finished" in logs, logs)
+        for (secret in listOf("invented-", "82.3", "82300", "82.9", "2026-", "1796")) {
+            assertFalse(secret in logs, "$secret in $logs")
         }
     }
 }

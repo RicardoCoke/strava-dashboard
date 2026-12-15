@@ -11,4 +11,9 @@ export class WeightService {
   getWeight(days: WeightRange): Observable<unknown> {
     return this.http.get<unknown>('/api/weight', { params: { days } });
   }
+
+  /** Fetches weigh-ins from Withings now (feature 034). Answers when done; 409 when Withings isn't connected. */
+  syncWithings(): Observable<unknown> {
+    return this.http.post('/api/withings/sync', {});
+  }
 }

@@ -30,7 +30,9 @@ The app runs at http://rcoke.local:8080 as the `strava-dashboard` systemd servic
 
 The Pi's `.env` differs from the local one: `HOST=0.0.0.0` and Linux paths. `FRONTEND_DIR` is set in the service file.
 
-To release a new version, run `scripts/deploy.sh` from Git Bash (on a clean, up-to-date `main`). It builds, uploads, restarts the service and checks the app answers afterwards.
+To release a feature branch, type `/release` in Claude Code, or commit and run `scripts/release.sh` from Git Bash. It opens a PR, merges it once CI is green and deploys `main`. Run it again if it stops halfway.
+
+To deploy `main` only, run `scripts/deploy.sh` from Git Bash (on a clean, up-to-date `main`). It builds, uploads, restarts the service and checks the app answers afterwards.
 
 Never `scp` straight onto the live `app.jar`: the running JVM still loads classes from it, so its shutdown crashes (`NoClassDefFoundError`) and systemd waits 90 s before killing it, leaving the app down. The script uploads `app.jar.new` and renames it over `app.jar`, which takes about a second.
 

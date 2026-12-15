@@ -14,9 +14,10 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * Refreshes the weigh-in cache from the person's weight source (feature 032, R2), as a step of the wellness refresh.
- * A failure keeps the cached rows; only statuses and counts are logged, never weights or dates. One lock covers
- * [refresh] and [switchSource], so a refresh in flight can't write the old source's weigh-ins after a switch (033).
+ * Refreshes the weigh-in cache from the person's weight source (feature 032, R2): [refresh] as a step of the wellness
+ * refresh, [resync] for the re-sync button (034). A failure keeps the cached rows; only statuses and counts are logged,
+ * never weights or dates. One lock covers these and [switchSource], so a refresh in flight can't write the old source's
+ * weigh-ins after a switch (033), and two refreshes can't renew the Withings tokens at once.
  */
 class WeightSync(
     private val source: WeightSource,
@@ -27,7 +28,11 @@ class WeightSync(
     private val lock = Mutex()
 
     /** Returns when to retry after a 429, otherwise null. */
-    suspend fun refresh(today: LocalDate): Instant? = lock.withLock { refreshUnlocked(today) }
+    suspend fun refresh(today: LocalDate): Instant? =
+        ((resync(today) as? WeightFetchResult.Failed)?.result as? WellnessFetchResult.RateLimited)?.until
+
+    /** The same refresh, returning its outcome (feature 034). */
+    suspend fun resync(today: LocalDate): WeightFetchResult = lock.withLock { refreshUnlocked(today) }
 
     /**
      * Connecting Withings (033 R3): clears the cache, runs [link] (which makes Withings the source), then refills
@@ -52,23 +57,21 @@ class WeightSync(
         }
     }
 
-    private suspend fun refreshUnlocked(today: LocalDate): Instant? {
+    private suspend fun refreshUnlocked(today: LocalDate): WeightFetchResult {
         val now = clock.instant()
         val range = WeightPolicy.fetchRange(repo.lastSuccessAt(), today, zone)
-        return when (val result = source.fetch(range.start, range.endInclusive)) {
+        val result = source.fetch(range.start, range.endInclusive)
+        when (result) {
             is WeightFetchResult.Ok -> {
                 val weighIns = result.weighIns.filter { it.date in range }
                 repo.replaceRange(range.start, range.endInclusive, weighIns, now)
                 repo.pruneBefore(WeightPolicy.pruneCutoff(today))
                 repo.saveLastSuccessAt(now)
                 log.info("Weight refresh finished: status={}, weighIns={}", WellnessFetchStatus.OK, weighIns.size)
-                null
             }
-            is WeightFetchResult.Failed -> {
-                log.info("Weight refresh stopped: status={}", statusOf(result.result))
-                (result.result as? WellnessFetchResult.RateLimited)?.until
-            }
+            is WeightFetchResult.Failed -> log.info("Weight refresh stopped: status={}", statusOf(result.result))
         }
+        return result
     }
 
     private fun statusOf(result: WellnessFetchResult): WellnessFetchStatus =

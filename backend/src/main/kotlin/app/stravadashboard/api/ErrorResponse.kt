@@ -54,6 +54,8 @@ data class ErrorResponse(
         val RACE_DAY_FORM_PLAN_UNAVAILABLE =
             ErrorResponse("race_day_form_plan_unavailable", "The training plan file could not be read.")
         val WELLNESS_NOT_CONFIGURED = ErrorResponse("wellness_not_configured", "Garmin Connect is not connected.")
+        val WITHINGS_NOT_CONNECTED = ErrorResponse("withings_not_connected", "Withings is not connected.")
+        val WITHINGS_UNAVAILABLE = ErrorResponse("withings_unavailable", "Couldn't sync with Withings.")
         val WEATHER_NOT_CONFIGURED = ErrorResponse("weather_not_configured", "No weather location is configured.")
         val WEATHER_UNAVAILABLE = ErrorResponse("weather_unavailable", "The weather forecast is unavailable.")
 
