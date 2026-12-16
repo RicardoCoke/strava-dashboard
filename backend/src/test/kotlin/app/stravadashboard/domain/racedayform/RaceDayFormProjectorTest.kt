@@ -1,8 +1,8 @@
 package app.stravadashboard.domain.racedayform
 
 import app.stravadashboard.domain.model.RunActivity
-import app.stravadashboard.domain.trainingload.TrainingLoadCalculator
 import app.stravadashboard.domain.trainingplan.PlanRace
+import app.stravadashboard.testsupport.trainingLoadOf
 import java.time.DayOfWeek
 import java.time.LocalDate
 import kotlin.test.Test
@@ -48,7 +48,7 @@ class RaceDayFormProjectorTest {
     fun `R2 - actual days match training load`() {
         val runs = easyHistory() + loadRun(9, TODAY_011.minusDays(40), 120.0) + loadRun(8, TODAY_011, 30.0)
         val result = project(runs)
-        val expected = TrainingLoadCalculator.compute(runs, ZONES, TODAY_011).days.associateBy { it.date }
+        val expected = trainingLoadOf(runs, ZONES, TODAY_011).days.associateBy { it.date }
         result.days.filter { it.kind == DayKind.ACTUAL }.forEach { day ->
             val load = expected.getValue(day.date)
             assertEquals(load.load, day.load, 1e-9, "${day.date}")

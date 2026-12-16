@@ -9,25 +9,18 @@ describe('weekRows (019)', () => {
   });
 
   it('R9 - no split text and no minutes for a week without split', () => {
-    const [row] = weekRows([withoutSplit], [], 'marina');
+    const [row] = weekRows([withoutSplit]);
     expect(row.splitText).toBeNull();
     expect(row.days[0].minutesText).toBeNull();
     expect(row.days[0].kmText).toContain('km');
   });
 
-  it('R9 - marina has no pinned workouts', () => {
-    const [row] = weekRows([withoutSplit], [], 'marina');
-    expect(row.days[0].sessionParts).toEqual([['LT 13-14 km']]);
-    expect(row.days[0].isKeyWorkout).toBe(false);
-  });
-
-  it('R9 - ricardo keeps pinned workouts with the plan text', () => {
+  it('R9 - minutes and the split for a week with a split', () => {
     const week = planWeek(1, {
       days: [planDay({ date: '2026-11-19', session: "5x20' subT", totalMinutes: 50 })],
     });
     const [row] = weekRows([week]);
     expect(row.days[0].sessionParts).toEqual([["5x20' subT"]]);
-    expect(row.days[0].isKeyWorkout).toBe(true);
     expect(row.days[0].minutesText).toBe('50 min');
     expect(row.splitText).toContain('% easy');
   });

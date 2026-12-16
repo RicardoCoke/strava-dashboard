@@ -46,7 +46,7 @@ describe('TrainingPlanStore', () => {
   it('004 R16 - unexpected body is other error', () => {
     store.ensureLoaded();
     http.expectOne('/api/training-plan').flush({ weeks: 'nope' });
-    expect(store.state()).toEqual({ kind: 'error', reason: 'other', message: null });
+    expect(store.errorText()).toBe("Couldn't load your training plan.");
     expect(store.data()).toBeNull();
   });
 

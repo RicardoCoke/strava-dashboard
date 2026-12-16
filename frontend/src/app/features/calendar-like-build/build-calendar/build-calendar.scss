@@ -41,7 +41,6 @@
 .week-km {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--color-text);
 }
 
 .week-split {
@@ -81,7 +80,6 @@
 
 .session {
   font-size: 0.9rem;
-  color: var(--color-text);
   overflow-wrap: anywhere;
 }
 
@@ -107,15 +105,6 @@
   width: 1.3em;
   height: 1.3em;
   vertical-align: -0.3em;
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
 }
 
 .day-note,
@@ -163,20 +152,6 @@
   .session {
     font-size: 1.1rem;
     font-weight: 700;
-  }
-}
-
-// Biggest workouts of the build: light orange with dark text. Past and today keep their own look.
-.day.key-workout:not(.past, .today) {
-  border-color: #ffc48a;
-  background-color: #ffc48a;
-
-  .date,
-  .session,
-  .day-note,
-  .numbers,
-  .weather {
-    color: var(--color-bg);
   }
 }
 

@@ -61,6 +61,20 @@ class GarminFitTest {
     }
 
     @Test
+    fun `a pause doesn't count, even when the next record is a few metres on`() {
+        // 5 m/s for 100 s, a 60 s pause that ends 3 m further on, then 5 m/s for another 100 s.
+        val records =
+            (0..100).map { FitRecord(it, distance = it * 5f, heartRate = 150) } +
+                (160..260).map { FitRecord(it, distance = 503f + (it - 160) * 5f, heartRate = 160) }
+
+        val split = parse(fitZip(records)).splits.single()
+
+        assertEquals(1003.0, split.distance.value)
+        assertEquals(200, split.movingTime.value)
+        assertEquals(155.0, split.averageHeartRateBpm)
+    }
+
+    @Test
     fun `R4 - records without distance give no splits`() {
         assertEquals(emptyList(), parse(fitZip(listOf(FitRecord(0), FitRecord(1)))).splits)
     }

@@ -7,6 +7,7 @@ import app.stravadashboard.domain.model.Seconds
 import app.stravadashboard.domain.ports.ActivityDetail
 import app.stravadashboard.domain.ports.ActivitySummary
 import app.stravadashboard.domain.ports.SourceResult
+import app.stravadashboard.httpClient
 import app.stravadashboard.testsupport.FitLap
 import app.stravadashboard.testsupport.FitRecord
 import app.stravadashboard.testsupport.GARMIN_LIST_PATH
@@ -66,7 +67,7 @@ class GarminActivitySourceTest {
         handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData = { garmin(it) },
     ): GarminActivitySource {
         val http =
-            garminHttpClient(
+            httpClient(
                 MockEngine { request ->
                     requests += request
                     handler(request)
@@ -107,6 +108,29 @@ class GarminActivitySourceTest {
     }
 
     @Test
+    fun `every Garmin run type is a Run, and the ones without GPS count as treadmill runs`() {
+        val types = listOf("track_running", "ultra_run", "indoor_running", "virtual_run", "walking")
+        val activities =
+            types.mapIndexed { id, type ->
+                """{"activityId":$id,"startTimeLocal":"2026-11-10 07:30:00","startTimeGMT":"2026-11-10 07:30:00",""" +
+                    """"activityType":{"typeKey":"$type"}}"""
+            }
+        val source =
+            source {
+                if (it.url.encodedPath == GARMIN_LIST_PATH) {
+                    respond(activities.toString(), HttpStatusCode.OK, json)
+                } else {
+                    garmin(it)
+                }
+            }
+
+        val listed = runBlocking { source.listActivities(now, 1, 200) } as SourceResult.Success
+
+        assertEquals(List(4) { RUN_SPORT_TYPE } + "walking", listed.value.map { it.sportType })
+        assertEquals(listOf(false, false, true, true, false), listed.value.map { it.trainer })
+    }
+
+    @Test
     fun `R3 - list query uses start limit and dates, and filters types itself`() {
         runBlocking { source().listActivities(Instant.parse("2026-11-10T00:00:00Z"), 3, 200) }
 
@@ -119,7 +143,8 @@ class GarminActivitySourceTest {
             mapOf(
                 "start" to "400",
                 "limit" to "200",
-                "startDate" to "2026-11-10",
+                // A day before the instant asked for, so a run far west of home is never missing from the list.
+                "startDate" to "2026-11-09",
                 "endDate" to "2026-11-13",
                 "sortOrder" to "asc",
             ),

@@ -8,8 +8,7 @@ import {
 } from '../../shared/chart/chart-theme';
 import { palette } from '../../shared/chart/palette';
 import { formatDayMonth } from '../../shared/format/dates';
-import { formatOneDecimal } from '../../shared/format/numbers';
-import { runs } from './vo2max.view';
+import { formatOneDecimal, formatRuns } from '../../shared/format/numbers';
 
 const LINE_WIDTH = 2;
 const SYMBOL_SIZE = 6;
@@ -22,7 +21,7 @@ export function weekTooltipLines(week: WeekVo2max): string[] {
   const value =
     week.vo2max === null
       ? 'No qualifying runs'
-      : `VO2max ${formatOneDecimal(week.vo2max)} · ${runs(week.runCount)}`;
+      : `VO2max ${formatOneDecimal(week.vo2max)} · ${formatRuns(week.runCount)}`;
   return [heading, value];
 }
 

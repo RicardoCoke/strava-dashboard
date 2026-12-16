@@ -4,7 +4,7 @@ import {
   EfficiencyFactorResponse,
 } from '../../core/api/efficiency-factor.models';
 import { formatDayMonth } from '../../shared/format/dates';
-import { formatSignedOneDecimal } from '../../shared/format/numbers';
+import { formatRuns, formatSignedOneDecimal } from '../../shared/format/numbers';
 import { Tone, toneForChange } from '../../shared/format/tone';
 
 export type EfficiencyFactorState =
@@ -14,13 +14,9 @@ export const NO_CURRENT_NOTE =
   'Not enough recent runs for a current value (needs 3 in the last 4 weeks)';
 export const NO_CHANGE_NOTE = 'Not enough data yet for a change since the start of the window';
 
-function runs(count: number): string {
-  return `${count} ${count === 1 ? 'run' : 'runs'}`;
-}
-
 /** "4-week average of 6 runs to 29 Oct". */
 export function currentCaption(current: EfCurrent): string {
-  return `4-week average of ${runs(current.runCount)} to ${formatDayMonth(current.date)}`;
+  return `4-week average of ${formatRuns(current.runCount)} to ${formatDayMonth(current.date)}`;
 }
 
 /** "+4.2% since 3 May". */
@@ -40,7 +36,7 @@ export function footnoteText(data: EfficiencyFactorResponse): string[] {
     'with heart rate; treadmill runs are left out.';
   const pending =
     data.runsPendingDetail > 0
-      ? [`${runs(data.runsPendingDetail)} still importing moving time; numbers will update.`]
+      ? [`${formatRuns(data.runsPendingDetail)} still importing moving time; numbers will update.`]
       : [];
   return [formula, ...pending];
 }
@@ -51,6 +47,6 @@ export function emptyText(data: EfficiencyFactorResponse): string | null {
     return null;
   }
   return data.runsPendingDetail > 0
-    ? `Moving time is still importing for ${runs(data.runsPendingDetail)}. The chart will appear when it's done.`
+    ? `Moving time is still importing for ${formatRuns(data.runsPendingDetail)}. The chart will appear when it's done.`
     : 'No easy or long runs with heart rate in the last 6 months';
 }

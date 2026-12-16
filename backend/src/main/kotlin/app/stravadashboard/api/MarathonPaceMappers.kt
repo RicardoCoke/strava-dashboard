@@ -5,10 +5,6 @@ import app.stravadashboard.domain.marathonpace.MpGoal
 import app.stravadashboard.domain.marathonpace.MpReport
 import app.stravadashboard.domain.marathonpace.MpSummary
 import app.stravadashboard.domain.marathonpace.MpWeek
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-
-private val WEEK_LABEL: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
 
 fun MpReport.toDto(): MarathonPaceResponse =
     MarathonPaceResponse(

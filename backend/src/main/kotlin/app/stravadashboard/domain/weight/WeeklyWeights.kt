@@ -1,9 +1,8 @@
 package app.stravadashboard.domain.weight
 
+import app.stravadashboard.domain.WeeklyDistance.weekStartOf
 import app.stravadashboard.domain.model.roundOneDecimal
-import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.temporal.TemporalAdjusters
 import java.util.TreeMap
 
 /**
@@ -20,12 +19,12 @@ object WeeklyWeights {
             TreeMap(
                 weighIns
                     .filter { it.date <= today }
-                    .groupBy { weekStart(it.date) }
+                    .groupBy { weekStartOf(it.date) }
                     .mapValues { (_, week) -> roundOneDecimal(week.map { it.weight.value }.average()) },
             )
-        val current = weekStart(today)
+        val current = weekStartOf(today)
         return generateSequence(current) { it.minusWeeks(1) }
-            .takeWhile { it >= weekStart(rangeStart) }
+            .takeWhile { it >= weekStartOf(rangeStart) }
             .map { start ->
                 val average = averages[start]
                 val previous = averages.lowerEntry(start)?.value
@@ -37,6 +36,4 @@ object WeeklyWeights {
                 )
             }.toList()
     }
-
-    private fun weekStart(date: LocalDate): LocalDate = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 }

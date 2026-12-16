@@ -10,6 +10,7 @@ data class ErrorResponse(
     companion object {
         val PERSON_NOT_CONFIGURED = ErrorResponse("person_not_configured", "This person is not set up.")
         val INTERNAL = ErrorResponse("internal_error", "Something went wrong.")
+        val UNKNOWN_HOST = ErrorResponse("unknown_host", "Open this page with the IP address or the .local name.")
         val INVALID_DAYS = ErrorResponse("invalid_days", "days must be 7, 30 or 90.")
         val INVALID_WEIGHT_DAYS = ErrorResponse("invalid_days", "days must be 7, 30, 60 or 90.")
         val INVALID_WEEKS = ErrorResponse("invalid_weeks", "weeks must be a whole number from 1 to 52.")

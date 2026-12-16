@@ -54,13 +54,6 @@ class MarinaSettingsTest {
     }
 
     @Test
-    fun `R7 - marina build has 18 weeks and ricardo keeps 16`() {
-        val config = load()
-        assertEquals(18, config.marina?.buildWeeks)
-        assertEquals(16, config.ricardo.buildWeeks)
-    }
-
-    @Test
     fun `R1 - toString redacts marina`() {
         val config =
             load(

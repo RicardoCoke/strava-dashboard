@@ -9,17 +9,18 @@ import { Router } from '@angular/router';
 import { personInterceptor } from '../../core/interceptors/person.interceptor';
 import { Person, PersonStore } from '../../core/person/person.store';
 import { stubCharts } from '../../testing/dashboard-fixtures';
+import { openInApp } from '../../testing/open-in-app';
 import { lastWeekMonday } from '../weekly-summary/seen-revision';
-import { DashboardShell } from './dashboard-shell';
+import { RunningDashboardPage } from './running-dashboard-page';
 
-describe('DashboardShell', () => {
-  let fixture: ComponentFixture<DashboardShell>;
+describe('flip between people on the dashboard', () => {
+  let fixture: ComponentFixture<unknown>;
   let http: HttpTestingController;
 
   const el = () => fixture.nativeElement as HTMLElement;
   const page = () => el().querySelector('app-running-dashboard-page');
 
-  beforeEach(() => {
+  beforeEach(async () => {
     localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
@@ -28,9 +29,8 @@ describe('DashboardShell', () => {
       ],
     });
     stubCharts();
-    fixture = TestBed.createComponent(DashboardShell);
     http = TestBed.inject(HttpTestingController);
-    fixture.detectChanges();
+    fixture = await openInApp(RunningDashboardPage);
   });
 
   afterEach(() => localStorage.clear());

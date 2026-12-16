@@ -3,9 +3,9 @@ package app.stravadashboard.api
 import app.stravadashboard.domain.model.Bpm
 import app.stravadashboard.domain.trainingload.HrZones
 import app.stravadashboard.domain.trainingload.Ramp
-import app.stravadashboard.domain.trainingload.TrainingLoadCalculator
 import app.stravadashboard.domain.trainingload.TrainingLoadResult
 import app.stravadashboard.domain.trainingload.WeekRamp
+import app.stravadashboard.testsupport.trainingLoadOf
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,7 +21,7 @@ class TrainingLoadMappersTest {
     private fun labels(changePercent: Int?): Pair<String?, String?> {
         val ready =
             TrainingLoadResult.Ready(
-                TrainingLoadCalculator.compute(emptyList(), zones, today),
+                trainingLoadOf(emptyList(), zones, today),
                 Ramp(week(changePercent), week(changePercent)),
                 zones,
             )

@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   Injector,
   OnInit,
   afterNextRender,
@@ -9,10 +8,9 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { skip } from 'rxjs';
 import { RunningDashboardResponse } from '../../core/api/running-dashboard.models';
 import { RunningDashboardService } from '../../core/api/running-dashboard.service';
+import { sectionLoader } from '../../core/sync/section-loader';
 import { SyncStore } from '../../core/sync/sync.store';
 import { GRAPH_RANGES, GraphRange } from '../../shared/chart/graph-range';
 import { NavMenu } from '../../shared/nav-menu/nav-menu';
@@ -77,7 +75,6 @@ function hasNoRuns(data: RunningDashboardResponse): boolean {
 })
 export class RunningDashboardPage implements OnInit {
   private readonly service = inject(RunningDashboardService);
-  private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   protected readonly sync = inject(SyncStore);
 
@@ -103,20 +100,14 @@ export class RunningDashboardPage implements OnInit {
     return data !== null && hasNoRuns(data);
   });
 
-  constructor() {
-    // After each finished sync, reload in place (feature 009, R9). The first value is the initial 0.
-    toObservable(this.sync.dataVersion)
-      .pipe(skip(1), takeUntilDestroyed())
-      .subscribe(() => this.load({ quiet: true }));
-  }
+  protected readonly load = sectionLoader<DashboardState>(this.state, {
+    fetch: () => this.service.getDashboard(),
+    loaded: (body) => ({ kind: 'loaded', data: body as RunningDashboardResponse }),
+  });
 
   ngOnInit(): void {
     this.load();
     this.sync.start();
-  }
-
-  protected retry(): void {
-    this.load();
   }
 
   /** Moving the picked button to the front drops its focus, so a keyboard user gets it back. */
@@ -126,23 +117,5 @@ export class RunningDashboardPage implements OnInit {
     if (hadFocus) {
       afterNextRender(() => button.focus(), { injector: this.injector });
     }
-  }
-
-  /** A quiet reload keeps the current content while it runs and if it fails. */
-  private load({ quiet } = { quiet: false }): void {
-    if (!quiet) {
-      this.state.set({ kind: 'loading' });
-    }
-    this.service
-      .getDashboard()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (data) => this.state.set({ kind: 'loaded', data }),
-        error: () => {
-          if (!quiet) {
-            this.state.set({ kind: 'error' });
-          }
-        },
-      });
   }
 }

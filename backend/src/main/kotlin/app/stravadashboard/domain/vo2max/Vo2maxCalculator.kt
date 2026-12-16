@@ -1,12 +1,11 @@
 package app.stravadashboard.domain.vo2max
 
+import app.stravadashboard.domain.WeeklyDistance
 import app.stravadashboard.domain.model.Bpm
 import app.stravadashboard.domain.model.RunActivity
 import app.stravadashboard.domain.model.roundOneDecimal
 import app.stravadashboard.domain.needsLapHeartRate
-import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.temporal.TemporalAdjusters
 
 /** The current VO2max, its race predictions and the weekly series, from stored runs. */
 object Vo2maxCalculator {
@@ -32,8 +31,8 @@ object Vo2maxCalculator {
                 .mapNotNull(SegmentExtractor::segmentOf)
                 .mapNotNull { segment -> Vo2maxEstimator.estimate(segment, maxHr)?.let { Valued(segment, it) } }
         val current = currentOf(valued, today, { it.segment.date }, ::weightedMean)
-        val windowStart = today.minusMonths(WINDOW_MONTHS).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-        val windowEnd = today.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY))
+        val windowStart = WeeklyDistance.weekStartOf(today.minusMonths(WINDOW_MONTHS))
+        val windowEnd = WeeklyDistance.weekStartOf(today).plusDays(DAYS_PER_WEEK - 1)
         return Vo2maxReport(
             maxHr = maxHr,
             maxHrConfigured = maxHrConfigured,

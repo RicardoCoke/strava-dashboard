@@ -16,6 +16,7 @@ import app.stravadashboard.testsupport.NOW
 import app.stravadashboard.testsupport.TEST_ZONE
 import app.stravadashboard.testsupport.browser
 import app.stravadashboard.testsupport.fixedClock
+import app.stravadashboard.testsupport.samplePlanText
 import app.stravadashboard.testsupport.summary
 import app.stravadashboard.testsupport.tempDbPath
 import app.stravadashboard.testsupport.testConfig
@@ -41,6 +42,7 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.nio.file.Files
 import java.time.Duration
 import java.time.LocalDate
 import java.util.concurrent.CopyOnWriteArrayList
@@ -64,7 +66,6 @@ class PersonRoutesTest {
             marathonPace = MarathonPaceSetting.Valid(SecondsPerKm(255)),
             garminApiKey = MARINA_KEY,
             garminActivitiesFrom = LocalDate.of(2000, 1, 1),
-            buildWeeks = 18,
         )
     private val config = testConfig().copy(marina = marinaSettings)
     private val ricardoRuns = ExposedRunRepository(DatabaseFactory.connect(config.dbPath))
@@ -220,14 +221,17 @@ class PersonRoutesTest {
     }
 
     @Test
-    fun `R7 - marina build has 18 weeks`() =
-        app {
+    fun `R7 - the build is as long as the person's own plan`() {
+        val plan = Files.createTempFile("invented-plan", ".csv")
+        Files.writeString(plan, samplePlanText())
+        app(config.copy(marina = marinaSettings.copy(trainingPlanCsvPath = plan.toString()))) {
             val root =
                 Json.parseToJsonElement(browser().getAs("marina", "/api/marathon-pace").bodyAsText()).jsonObject
             assertEquals("2026-08-03", root["buildStart"]?.jsonPrimitive?.content)
-            assertEquals("2026-12-06", root["buildEnd"]?.jsonPrimitive?.content)
-            assertEquals(18, root["weeks"]?.jsonArray?.size)
+            assertEquals("2026-08-23", root["buildEnd"]?.jsonPrimitive?.content)
+            assertEquals(3, root["weeks"]?.jsonArray?.size)
         }
+    }
 
     @Test
     fun `R7 - vo2max uses marina max hr`() =

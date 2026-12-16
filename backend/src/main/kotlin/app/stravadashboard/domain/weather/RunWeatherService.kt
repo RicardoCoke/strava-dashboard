@@ -8,9 +8,13 @@ import java.time.Clock
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** Fetches a fresh forecast on every call and stores nothing (018 R5, R6). The race is in Valencia, not at home. */
+/**
+ * Fetches a fresh forecast on every call and stores nothing (018 R5, R6). The marathon's day uses the forecast for
+ * [race]. Without one that day is left out: home's weather would be for the wrong place.
+ */
 class RunWeatherService(
     private val home: WeatherLocation?,
+    private val race: WeatherLocation?,
     private val source: WeatherSource?,
     private val plan: TrainingPlanService,
     private val clock: Clock,
@@ -24,7 +28,7 @@ class RunWeatherService(
                 val today = LocalDate.now(clock.withZone(zone))
                 val days = runWindowDays(forecast.hours, today, forecast.days)
                 val marathon = marathonDate()?.takeIf { it in today..today.plusDays(FORECAST_DAYS - 1L) }
-                RunWeatherResult.Ready(if (marathon == null) days else withValencia(source, days, marathon, today))
+                RunWeatherResult.Ready(if (marathon == null) days else withRace(source, days, marathon, today))
             }
         }
     }
@@ -37,21 +41,16 @@ class RunWeatherService(
             ?.firstOrNull { it.day.race?.isMarathon == true }
             ?.date
 
-    /** Without Valencia data the marathon date is left out: home's weather would be for the wrong place. */
-    private suspend fun withValencia(
+    private suspend fun withRace(
         weather: WeatherSource,
         days: List<DayWeather>,
         marathon: LocalDate,
         today: LocalDate,
     ): List<DayWeather> {
-        val race =
-            (weather.fetch(VALENCIA) as? WeatherFetchResult.Success)
+        val raceDay =
+            (race?.let { weather.fetch(it) } as? WeatherFetchResult.Success)
                 ?.let { runWindowDays(it.hours, today, it.days) }
                 ?.firstOrNull { it.date == marathon }
-        return (days.filterNot { it.date == marathon } + listOfNotNull(race)).sortedBy { it.date }
-    }
-
-    private companion object {
-        val VALENCIA = WeatherLocation(39.47, -0.38)
+        return (days.filterNot { it.date == marathon } + listOfNotNull(raceDay)).sortedBy { it.date }
     }
 }

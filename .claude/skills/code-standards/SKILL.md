@@ -1,6 +1,6 @@
 ---
 name: code-standards
-description: Coding standards for this repo. Kotlin + Ktor backend (layering, null-safety, coroutines, errors, Strava client) and Angular frontend (standalone components, signals, services, charts), plus API contract and testing rules. Use when writing, refactoring or reviewing any code in this repo.
+description: Coding standards for this repo. Kotlin + Ktor backend (layering, null-safety, coroutines, errors, Garmin client) and Angular frontend (standalone components, signals, services, charts), plus API contract and testing rules. Use when writing, refactoring or reviewing any code in this repo.
 ---
 
 # Code standards
@@ -14,17 +14,19 @@ Formatting and lint are enforced by tools: **ktlint + detekt** (backend), **ESLi
 ## A1. Architecture & packages
 ```
 backend/src/main/kotlin/app/stravadashboard/
-  Application.kt     // entry point + Ktor module wiring only
-  config/            // typed AppConfig loaded from env
-  api/               // routes + request/response DTOs (the JSON contract with Angular)
-  auth/              // Strava OAuth flow, sessions
-  domain/            // pure models + services (stats, aggregation)
-  strava/            // Strava API client, API DTOs, mappers to domain
-  persistence/       // Exposed tables + repositories
+  Application.kt       // entry point + Ktor module wiring only
+  PersonStack.kt       // one person's services, on their own database, Garmin key and settings
+  HttpClients.kt       // the one set-up for calls to other services
+  config/              // typed AppConfig loaded from env
+  api/                 // routes + request/response DTOs (the JSON contract with Angular)
+  domain/              // pure models + services (stats, aggregation), a folder per feature; ports/ has the interfaces
+  garmin/              // Garmin Connect client, its DTOs, mappers to domain
+  weather/ withings/   // the same for Open-Meteo and Withings
+  persistence/         // Exposed tables + repositories
 ```
-- Dependencies point inward: `api/auth → domain ← strava/persistence`. `domain` must not import Ktor, Exposed or Strava DTOs.
+- Dependencies point inward: `api → domain ← garmin/weather/withings/persistence`. `domain` must not import Ktor, Exposed or those packages.
 - Routes are thin: parse and validate input, call a service, return a DTO. No business logic or SQL in routes.
-- Strava API DTOs never leave the `strava` package. API DTOs (`api/`) are separate from domain models, so the frontend contract doesn't change by accident.
+- The DTOs of Garmin, Open-Meteo and Withings never leave their own package. API DTOs (`api/`) are separate from domain models, so the frontend contract doesn't change by accident.
 - Aggregation (weekly totals, zones, PRs) lives in pure functions in `domain`, so it's easy to unit test.
 
 ## A2. Kotlin style
@@ -37,27 +39,29 @@ backend/src/main/kotlin/app/stravadashboard/
 - Unit-aware names: `distanceMeters`, `movingTimeSeconds`, `startLocal`.
 
 ## A3. Errors
-- Expected failures (Strava 401/429, not found, invalid input) are values (`sealed interface StravaResult<out T>` or `Result<T>`), not exceptions thrown through layers.
+- Expected failures (Garmin 401/429, not found, invalid input) are values (a `sealed interface` such as `SourceResult<out T>`), not exceptions thrown through layers.
 - Exceptions only for programmer errors and truly unexpected failures; mapped once to HTTP responses in `StatusPages`.
-- Error responses use one JSON shape: `{"error": "<code>", "message": "<safe text>"}`. Never include stack traces or raw Strava responses.
+- Error responses use one JSON shape: `{"error": "<code>", "message": "<safe text>"}`. Never include stack traces or raw Garmin responses.
 - Never swallow exceptions; log with context (no personal data) or rethrow.
 
 ## A4. Coroutines
 - Suspend all the way down for I/O; no `runBlocking` outside `main` and tests.
 - No `GlobalScope`. Use structured concurrency.
 - Blocking JDBC/Exposed calls run in `newSuspendedTransaction(Dispatchers.IO)`.
-- Parallel Strava requests are bounded (e.g. `Semaphore`) to respect rate limits.
+- Garmin is called one request at a time, and activity calls go through the person's `CallBudget`. Garmin doesn't publish its limits, so don't start calls in parallel.
 
-## A5. Strava client
-- One `StravaClient` wrapping Ktor `HttpClient` with timeouts and `ContentNegotiation`; retry only idempotent GETs.
-- Handle pagination explicitly (`page`, `per_page`); stop on an empty page.
-- On 429: back off and return a "rate limited" result; never hot-loop.
-- On 401: refresh the token once, then fail cleanly.
-- Cache activities in SQLite and sync incrementally with `after=<last synced epoch>`. Never re-download history on every request.
-- Store UTC instants; bucket days and weeks with `start_date_local`. Convert units (metres, m/s) in `domain`, never in routes or the frontend.
+## A5. Garmin and other clients
+- One `GarminConnect` per person, shared by everything that reads from Garmin. HTTP clients come from `managedHttpClient` (timeouts, closed when the app stops, no `Logging` plugin).
+- Handle pagination explicitly (`start`, `limit`); stop on a page that isn't full.
+- On 429: wait until `Retry-After` and return a "rate limited" result; never hot-loop.
+- On 401/403: get a new access token once, then fail cleanly. The next sync tries again.
+- Keep activities in SQLite and sync incrementally. Never re-download history on every request.
+- Runs from before `GARMIN_ACTIVITIES_FROM` came from Strava and exist only in the database: a sync never changes them.
+- Withings (weight) is the only OAuth login: check `state` on the callback, keep the tokens in the database.
+- Store UTC instants; bucket days and weeks with the run's local start. Convert units (metres, m/s) in `domain`, never in routes or the frontend.
 
 ## A6. API contract
-- All JSON endpoints live under `/api`; auth endpoints under `/auth`.
+- All JSON endpoints live under `/api`. There is no login; the `X-Person` header says whose data a call is about.
 - Endpoints return **chart-ready data** (already aggregated, already in display units, with labels), so Angular doesn't recompute stats.
 - DTO field names are camelCase; dates are ISO-8601 strings; durations in seconds; distances in the unit named in the field (`distanceKm`).
 - Every endpoint's request/response shape is written in the feature's `specs.md`, and a matching TypeScript interface exists in `frontend/src/app/core/api/`.
@@ -69,9 +73,9 @@ backend/src/main/kotlin/app/stravadashboard/
 ## A8. Backend testing
 - Each acceptance criterion gets at least one test, named after it: ``fun `R2 - weekly totals bucket by local date`()``.
 - `domain`: plain unit tests.
-- `strava`: Ktor `MockEngine` with JSON fixtures in `src/test/resources/strava/` (invented data only).
+- `garmin`, `weather`, `withings`: Ktor `MockEngine` with fixtures in `src/test/resources/` (invented data only).
 - `api`: Ktor `testApplication` (status, JSON shape).
-- `persistence`: in-memory SQLite.
+- `persistence`: a temporary SQLite file (`tempDbPath()`).
 - Deterministic: inject `Clock`, no real network, no sleeps.
 
 ---
@@ -81,14 +85,16 @@ backend/src/main/kotlin/app/stravadashboard/
 ## B1. Structure
 ```
 frontend/src/app/
-  core/            // singletons: api/ (typed HTTP services + interfaces), auth/, interceptors, error handling
+  core/            // singletons: api/ (typed HTTP services + interfaces), interceptors/, person/ (whose data), sync/
   shared/          // reusable presentational components, pipes (e.g. pace, distance format)
   features/<name>/ // one folder per dashboard feature: page component, child components, feature service
+  testing/         // fixtures and stubs for tests
   app.config.ts, app.routes.ts
 ```
 - Standalone components only (no NgModules). Feature routes are lazy-loaded with `loadComponent` / `loadChildren`.
 - Components don't call `HttpClient` directly; they use a typed service from `core/api` or the feature folder.
 - Container/presentational split: page components fetch and hold state; child components get data via `input()` and emit via `output()`.
+- Pages and cards load through `sectionLoader`, which also reloads them after a sync. `app.html` makes the page again when the person changes, so a page needs no code for that.
 
 ## B2. TypeScript & Angular style
 - `strict` TypeScript and strict templates on. No `any`; use `unknown` and narrow it.
@@ -106,11 +112,11 @@ frontend/src/app/
 - Every chart has a loading state, an empty state ("No activities in this period") and an error state.
 - Axis labels and tooltips show units. Colours come from one shared palette file.
 
-## B4. HTTP, auth & errors
+## B4. HTTP & errors
 - `HttpClient` is set up with `provideHttpClient(withInterceptors([...]), withXsrfConfiguration(...))`.
-- One error interceptor maps API errors to user-friendly messages. A 401 from `/api` redirects to the "Connect with Strava" page.
-- Never store tokens or personal data in `localStorage`/`sessionStorage`. The session lives in an HttpOnly cookie set by the backend.
-- Never use `bypassSecurityTrust*` or `[innerHTML]` with Strava data (activity names and descriptions are user-written text).
+- `personInterceptor` adds the `X-Person` header. The page or its store turns an API error into a state: known `error` codes get their own text, anything else is the error state.
+- Never store keys, tokens or personal data in `localStorage`/`sessionStorage`; only view settings, such as the chosen person.
+- Never use `bypassSecurityTrust*` or `[innerHTML]` with activity names, descriptions or plan text: people write those themselves.
 
 ## B5. Frontend testing
 - Each acceptance criterion that's visible in the UI gets a test named after it: `it('R3 - shows empty state when no activities', ...)`.

@@ -1,7 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { stringField } from '../../core/api/json';
 import { NormalizedVo2maxResponse } from '../../core/api/normalized-vo2max.models';
 import { CurrentVo2max, Vo2maxResponse } from '../../core/api/vo2max.models';
 import { formatDayMonth } from '../../shared/format/dates';
+import { formatRuns } from '../../shared/format/numbers';
 
 export type Vo2maxState =
   | { kind: 'loading' }
@@ -10,18 +12,6 @@ export type Vo2maxState =
   | { kind: 'loaded'; data: Vo2maxResponse };
 
 export type EmptyKind = 'none' | 'importing' | 'noCurrent';
-
-function stringField(body: unknown, key: string): string | null {
-  if (typeof body !== 'object' || body === null) {
-    return null;
-  }
-  const value = (body as Record<string, unknown>)[key];
-  return typeof value === 'string' ? value : null;
-}
-
-export function runs(count: number): string {
-  return `${count} ${count === 1 ? 'run' : 'runs'}`;
-}
 
 /** The card state for a failed request. */
 export function vo2maxStateFromError(error: unknown): Vo2maxState {
@@ -43,7 +33,7 @@ export function vo2maxStateFromError(error: unknown): Vo2maxState {
 export function basisCaption(current: CurrentVo2max): string {
   const period = current.basis === 'last7Days' ? 'the last 7 days' : 'the last 4 weeks';
   const range = `${formatDayMonth(current.periodStart)} – ${formatDayMonth(current.periodEnd)}`;
-  return `Based on ${runs(current.runCount)} in ${period} (${range})`;
+  return `Based on ${formatRuns(current.runCount)} in ${period} (${range})`;
 }
 
 /** Max HR line and, while lap heart rate is importing, a pending line. */
@@ -54,7 +44,9 @@ export function footnoteText(data: Vo2maxResponse): string[] {
       : `Max HR ${data.maxHr.bpm} bpm (from MAX_HR_BPM)`;
   const pending =
     data.runsPendingDetail > 0
-      ? [`${runs(data.runsPendingDetail)} still importing lap heart rate; numbers will update.`]
+      ? [
+          `${formatRuns(data.runsPendingDetail)} still importing lap heart rate; numbers will update.`,
+        ]
       : [];
   return [maxHr, ...pending];
 }
@@ -91,7 +83,7 @@ export function normalizedFootnoteText(data: NormalizedVo2maxResponse): string[]
   const [maxHr] = footnoteText({ ...data, runsPendingDetail: 0 });
   const pending =
     data.runsPendingDetail > 0
-      ? [`${runs(data.runsPendingDetail)} still importing split data; numbers will update.`]
+      ? [`${formatRuns(data.runsPendingDetail)} still importing split data; numbers will update.`]
       : [];
   return [maxHr, ...pending];
 }

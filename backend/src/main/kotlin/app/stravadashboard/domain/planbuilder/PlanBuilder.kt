@@ -1,9 +1,8 @@
 package app.stravadashboard.domain.planbuilder
 
-import java.time.DayOfWeek
+import app.stravadashboard.domain.WeeklyDistance
 import java.time.LocalDate
 import java.time.format.TextStyle
-import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
 /** Works out a plan draft: start date, km, totals, issues and, when there are none, the CSV (027). */
@@ -33,7 +32,7 @@ object PlanBuilder {
     fun startDate(
         raceDate: LocalDate,
         weekCount: Int,
-    ): LocalDate = raceDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusWeeks(weekCount - 1L)
+    ): LocalDate = WeeklyDistance.weekStartOf(raceDate).minusWeeks(weekCount - 1L)
 
     /** The race date, and a Race on its weekday in the race week with none after it (027 AC6.4). */
     private fun planIssues(draft: PlanDraft): List<PlanIssue> {

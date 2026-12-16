@@ -4,6 +4,7 @@ import app.stravadashboard.domain.weight.Kg
 import app.stravadashboard.domain.weight.WeighIn
 import app.stravadashboard.domain.weight.WeightFetchResult
 import app.stravadashboard.domain.wellness.WellnessFetchResult
+import app.stravadashboard.httpClient
 import app.stravadashboard.testsupport.NOW
 import app.stravadashboard.testsupport.fixedClock
 import ch.qos.logback.classic.Logger
@@ -53,7 +54,7 @@ class GarminWeightSourceTest {
                 if (request.url.encodedPath == tokenPath) fixtures(request) else handler(request)
             }
         return runBlocking {
-            GarminWeightSource(GarminConnect(garminHttpClient(engine), key, fixedClock())).fetch(from, newest)
+            GarminWeightSource(GarminConnect(httpClient(engine), key, fixedClock())).fetch(from, newest)
         }
     }
 

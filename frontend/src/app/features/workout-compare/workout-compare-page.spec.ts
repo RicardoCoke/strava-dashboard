@@ -14,11 +14,11 @@ import { PersonStore } from '../../core/person/person.store';
 import { SyncStore } from '../../core/sync/sync.store';
 import { ChartComponent } from '../../shared/chart/chart';
 import { stubCharts } from '../../testing/dashboard-fixtures';
+import { openInApp } from '../../testing/open-in-app';
 import { SyncStoreStub } from '../../testing/sync-store-stub';
 import { COMPARE_RUNS, PIECES, comparison } from '../../testing/workout-compare-fixtures';
 import { WeeklySummaryBell } from '../weekly-summary/weekly-summary-bell';
 import { WorkoutComparePage } from './workout-compare-page';
-import { WorkoutCompareShell } from './workout-compare-shell';
 import { DRIFT_FOOTNOTE, PIECES_CAVEAT } from './workout-compare.view';
 
 @Component({ selector: 'app-weekly-summary-bell', template: '' })
@@ -427,9 +427,8 @@ describe('WorkoutComparePage', () => {
     });
   });
 
-  it('R1 - flip recreates compare page with new person', () => {
-    const fixture = TestBed.createComponent(WorkoutCompareShell);
-    fixture.detectChanges();
+  it('R1 - flip recreates compare page with new person', async () => {
+    const fixture = await openInApp(WorkoutComparePage);
     http.expectOne((r) => r.url === RUNS).flush({ runs: COMPARE_RUNS });
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;

@@ -8,8 +8,7 @@ import {
 } from '../../shared/chart/chart-theme';
 import { palette } from '../../shared/chart/palette';
 import { formatDayMonth } from '../../shared/format/dates';
-import { formatOneDecimal } from '../../shared/format/numbers';
-import { runs } from './vo2max.view';
+import { formatOneDecimal, formatRuns } from '../../shared/format/numbers';
 
 const LINE_WIDTH = 2;
 const COMPARISON_LINE_WIDTH = 1;
@@ -26,7 +25,7 @@ export function normalizedWeekTooltipLines(week: NormalizedWeekVo2max): string[]
   const normalized =
     week.vo2max === null
       ? 'No qualifying runs'
-      : `Normalized VO2max ${formatOneDecimal(week.vo2max)} · ${runs(week.runCount)}`;
+      : `Normalized VO2max ${formatOneDecimal(week.vo2max)} · ${formatRuns(week.runCount)}`;
   const original =
     week.originalVo2max === null
       ? 'Vo2: no qualifying runs'

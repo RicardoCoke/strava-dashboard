@@ -52,11 +52,12 @@ class FrontendRoutesTest {
         }
 
     @Test
-    fun `hashed assets are cached for a year, index html and the api are not`() =
+    fun `hashed assets are cached for a year, index html, main and the api are not`() =
         testApplication {
             appWithFrontend()
 
-            assertEquals("max-age=31536000", client.get("/main-ABC.js").headers[HttpHeaders.CacheControl])
+            assertEquals("max-age=31536000", client.get("/chunk-BIG.js").headers[HttpHeaders.CacheControl])
+            assertEquals("no-cache", client.get("/main-ABC.js").headers[HttpHeaders.CacheControl])
             assertEquals("no-cache", client.get("/").headers[HttpHeaders.CacheControl])
             assertNull(client.get("/api/health").headers[HttpHeaders.CacheControl])
         }

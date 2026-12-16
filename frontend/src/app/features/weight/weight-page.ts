@@ -8,10 +8,10 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { Subject, catchError, map, of, skip, switchMap } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { WeightRange, WeightResponse, isWeightResponse } from '../../core/api/weight.models';
 import { WeightService } from '../../core/api/weight.service';
+import { sectionLoader } from '../../core/sync/section-loader';
 import { SyncStore } from '../../core/sync/sync.store';
 import { ChartComponent } from '../../shared/chart/chart';
 import { NavMenu } from '../../shared/nav-menu/nav-menu';
@@ -39,7 +39,6 @@ export class WeightPage implements OnInit {
   private readonly service = inject(WeightService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly sync = inject(SyncStore);
-  private readonly loads = new Subject<WeightRange>();
 
   protected readonly ranges = WEIGHT_RANGES;
   protected readonly range = signal<WeightRange>(90);
@@ -66,31 +65,11 @@ export class WeightPage implements OnInit {
   protected readonly syncing = signal(false);
   protected readonly syncFailed = signal(false);
 
-  constructor() {
-    // switchMap cancels the older request, so only the latest range's answer is shown.
-    this.loads
-      .pipe(
-        switchMap((range) =>
-          this.service.getWeight(range).pipe(
-            map((data) => (isWeightResponse(data) ? { data, range } : null)),
-            catchError(() => of(null)),
-          ),
-        ),
-        takeUntilDestroyed(),
-      )
-      .subscribe((loaded) => {
-        if (loaded) {
-          this.state.set({ kind: 'loaded', ...loaded });
-        } else if (this.state().kind !== 'loaded') {
-          // A failed quiet reload keeps the content; one that replaced a visible load still ends the spinner.
-          this.state.set({ kind: 'error' });
-        }
-      });
-    // After each finished sync, reload in place (feature 009, R9). The first value is the initial 0.
-    toObservable(this.sync.dataVersion)
-      .pipe(skip(1), takeUntilDestroyed())
-      .subscribe(() => this.loads.next(this.range()));
-  }
+  private readonly loadWeight = sectionLoader<WeightState>(this.state, {
+    fetch: () => this.service.getWeight(this.range()),
+    loaded: (data) =>
+      isWeightResponse(data) ? { kind: 'loaded', data, range: this.range() } : null,
+  });
 
   ngOnInit(): void {
     this.load();
@@ -104,8 +83,7 @@ export class WeightPage implements OnInit {
 
   protected load(): void {
     this.syncFailed.set(false);
-    this.state.set({ kind: 'loading' });
-    this.loads.next(this.range());
+    this.loadWeight();
   }
 
   /** A 409 means Withings isn't connected any more: the reload shows the disconnected notice instead of an error. */
@@ -114,7 +92,7 @@ export class WeightPage implements OnInit {
     this.syncFailed.set(false);
     const done = () => {
       this.syncing.set(false);
-      this.loads.next(this.range());
+      this.loadWeight(true);
     };
     this.service
       .syncWithings()

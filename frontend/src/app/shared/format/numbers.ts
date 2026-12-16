@@ -1,3 +1,8 @@
+/** 1 → "1 run", 3 → "3 runs". */
+export function formatRuns(count: number): string {
+  return `${count} ${count === 1 ? 'run' : 'runs'}`;
+}
+
 /** 62.4 → "62.40". */
 export function formatTwoDecimals(value: number): string {
   return value.toFixed(2);

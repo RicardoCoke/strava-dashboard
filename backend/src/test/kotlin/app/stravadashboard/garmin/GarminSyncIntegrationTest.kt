@@ -3,6 +3,7 @@ package app.stravadashboard.garmin
 import app.stravadashboard.domain.RunClassifier
 import app.stravadashboard.domain.SyncService
 import app.stravadashboard.domain.model.RunType
+import app.stravadashboard.httpClient
 import app.stravadashboard.persistence.DatabaseFactory
 import app.stravadashboard.persistence.ExposedRunRepository
 import app.stravadashboard.persistence.ExposedSyncStateRepository
@@ -77,7 +78,7 @@ class GarminSyncIntegrationTest {
     private val service =
         SyncService(
             GarminActivitySource(
-                GarminConnect(garminHttpClient(engine), "invented-garmin-key", clock),
+                GarminConnect(httpClient(engine), "invented-garmin-key", clock),
                 clock,
                 TEST_ZONE,
             ),

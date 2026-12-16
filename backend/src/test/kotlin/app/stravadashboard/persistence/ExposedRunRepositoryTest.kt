@@ -26,6 +26,8 @@ import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
+import java.sql.DriverManager
+import java.sql.Statement
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -284,4 +286,42 @@ class ExposedRunRepositoryTest {
         assertNull(stored.splits)
         DatabaseFactory.connect(path) // a second start must not add the column again
     }
+
+    @Test
+    fun `Garmin runs saved before 2026-12-15 are listed and fetched again once, Strava splits are kept`() {
+        val syncState = ExposedSyncStateRepository(database)
+        val garmin = listOf(Split(1, Meters(1000.0), Seconds(360), Meters(2.0), 150.0))
+        runBlocking {
+            runs.upsertSummaries(
+                listOf(
+                    summary(1, Instant.parse("2026-11-09T07:00:00Z")),
+                    summary(2, Instant.parse("2026-11-10T07:00:00Z")),
+                    summary(3, Instant.parse("2026-11-12T07:00:00Z")),
+                ),
+            )
+            runs.saveDetail(ActivityId(1), ActivityDetail(null, emptyList(), Seconds(3000), garmin), NOW)
+            runs.saveDetail(ActivityId(2), ActivityDetail(null, emptyList(), Seconds(3000), splits), NOW)
+            runs.saveDetail(ActivityId(3), ActivityDetail(null, emptyList(), Seconds(3000), garmin), NOW)
+            syncState.save(SyncState(historyStart = NOW))
+        }
+
+        fun splitsAfterRestart() =
+            runBlocking { ExposedRunRepository(DatabaseFactory.connect(dbPath)).findAll() }
+                .associate { it.id.value to it.splits }
+
+        // Back to how a file from before this version looks.
+        jdbc { it.execute("PRAGMA user_version = 0") }
+        assertEquals(mapOf(1L to garmin, 2L to splits, 3L to null), splitsAfterRestart())
+        assertNull(runBlocking { syncState.get() }.historyStart)
+
+        runBlocking {
+            runs.saveDetail(ActivityId(3), ActivityDetail(null, emptyList(), Seconds(3000), garmin), NOW)
+            syncState.save(SyncState(historyStart = NOW))
+        }
+        assertEquals(garmin, splitsAfterRestart()[3L])
+        assertEquals(NOW, runBlocking { syncState.get() }.historyStart)
+    }
+
+    private fun jdbc(block: (Statement) -> Unit) =
+        DriverManager.getConnection("jdbc:sqlite:$dbPath").use { it.createStatement().use(block) }
 }

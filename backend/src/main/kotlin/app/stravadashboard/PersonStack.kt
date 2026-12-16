@@ -22,7 +22,6 @@ import app.stravadashboard.api.workoutCompareRoutes
 import app.stravadashboard.config.LthrSetting
 import app.stravadashboard.config.PersonSettings
 import app.stravadashboard.config.WeatherLocation
-import app.stravadashboard.config.WithingsSettings
 import app.stravadashboard.domain.BackgroundSync
 import app.stravadashboard.domain.CallBudget
 import app.stravadashboard.domain.RunningDashboardService
@@ -50,7 +49,6 @@ import app.stravadashboard.garmin.GarminActivitySource
 import app.stravadashboard.garmin.GarminConnect
 import app.stravadashboard.garmin.GarminWeightSource
 import app.stravadashboard.garmin.GarminWellnessSource
-import app.stravadashboard.garmin.garminHttpClient
 import app.stravadashboard.persistence.DatabaseFactory
 import app.stravadashboard.persistence.ExposedRingDayRepository
 import app.stravadashboard.persistence.ExposedRunRepository
@@ -63,11 +61,8 @@ import app.stravadashboard.weather.OpenMeteoClient
 import app.stravadashboard.withings.WithingsClient
 import app.stravadashboard.withings.WithingsConnector
 import app.stravadashboard.withings.WithingsWeightSource
-import app.stravadashboard.withings.withingsHttpClient
 import io.ktor.client.engine.HttpClientEngine
-import io.ktor.client.engine.java.Java
 import io.ktor.server.application.Application
-import io.ktor.server.application.ApplicationStopped
 import io.ktor.server.routing.Route
 import kotlinx.coroutines.CoroutineScope
 import java.time.Clock
@@ -91,6 +86,7 @@ internal class PersonStores(
 @Suppress("LongParameterList")
 internal class SharedDeps(
     val weatherHome: WeatherLocation?,
+    val raceLocation: WeatherLocation?,
     val weatherSource: OpenMeteoClient?,
     val scope: CoroutineScope,
     val garminEngine: HttpClientEngine?,
@@ -115,11 +111,15 @@ internal fun Application.personStack(
 ): PersonStack {
     val (clock, zone) = deps.clock to deps.zone
     val runs = stores.runs
-    val garmin = settings.garminApiKey?.let { garminConnect(it, deps.garminEngine, clock) }
+    val garmin = settings.garminApiKey?.let { GarminConnect(managedHttpClient(deps.garminEngine), it, clock) }
     // One budget and one FIT cache per person, shared by the sync and the compare page (feature 025).
     val budget = CallBudget(clock)
     // Withings runs in the Garmin wellness refresh (033), so it needs a Garmin key; AppConfig enforces that too.
-    val withings = settings.withings?.takeIf { garmin != null }?.let { withingsClient(it, deps.withingsEngine, clock) }
+    // Its bodies are read as text and decoded by the client, whatever their content type.
+    val withings =
+        settings.withings?.takeIf { garmin != null }?.let {
+            WithingsClient(managedHttpClient(deps.withingsEngine, decodesJson = false), it, clock)
+        }
     val weightSync =
         garmin?.let {
             val source =
@@ -138,14 +138,7 @@ internal fun Application.personStack(
     val plan = TrainingPlanService(planSource, settings.trainingPlanStartDate, clock, zone)
     val load = TrainingLoadService(settings.lthr, runs, clock, zone)
     val marathonPace =
-        MarathonPaceService(
-            settings.marathonPace,
-            settings.trainingPlanStartDate,
-            settings.buildWeeks,
-            runs,
-            clock,
-            zone,
-        )
+        MarathonPaceService(settings.marathonPace, settings.trainingPlanStartDate, plan, runs, clock, zone)
     return PersonStack(OtherPersonSync(sync)) { other ->
         runningDashboardRoutes(RunningDashboardService(runs, settings.lthr, clock, zone))
         syncRoutes(sync, other)
@@ -161,7 +154,9 @@ internal fun Application.personStack(
         wellnessRoutes(WellnessService(garmin != null, stores.wellness, load, clock, zone))
         ringsRoutes(RingsService(garmin != null, stores.wellness, stores.ringDays, stores.sickDays, clock, zone))
         weeklySummaryRoutes(WeeklySummaryService(settings.lthr, runs, stores.wellness, clock, zone))
-        runWeatherRoutes(RunWeatherService(deps.weatherHome, deps.weatherSource, plan, clock, zone))
+        runWeatherRoutes(
+            RunWeatherService(deps.weatherHome, deps.raceLocation, deps.weatherSource, plan, clock, zone),
+        )
         workoutCompareRoutes(compare)
         weightRoutes(WeightService(stores.weight, clock, zone, withings?.let { stores.withingsLink }))
         if (withings != null && weightSync != null) {
@@ -192,38 +187,4 @@ private fun backgroundSync(
     val rings = RingsSync(source, stores.ringDays, lthr, clock, zone, stores.sickDays)
     val wellness = WellnessSync(source, stores.wellness, clock, zone, rings, weight)
     return BackgroundSync(syncService, stores.runs, stores.syncState, budget, clock, deps.scope, from, wellness)
-}
-
-/**
- * One Garmin Connect connection per person. Without a test [engine], a Java engine is created; the client and that
- * engine are closed when the application stops.
- */
-private fun Application.garminConnect(
-    apiKey: String,
-    engine: HttpClientEngine?,
-    clock: Clock,
-): GarminConnect {
-    // Java (JDK HttpClient), not CIO: CIO's own TLS stack fails the handshake with Garmin's servers.
-    val ownEngine = if (engine == null) Java.create() else null
-    val http = garminHttpClient(engine ?: requireNotNull(ownEngine))
-    monitor.subscribe(ApplicationStopped) {
-        http.close()
-        ownEngine?.close()
-    }
-    return GarminConnect(http, apiKey, clock)
-}
-
-/** Ricardo's Withings app (feature 033), with its own Java engine unless a test passes one, closed on stop. */
-private fun Application.withingsClient(
-    settings: WithingsSettings,
-    engine: HttpClientEngine?,
-    clock: Clock,
-): WithingsClient {
-    val ownEngine = if (engine == null) Java.create() else null
-    val http = withingsHttpClient(engine ?: requireNotNull(ownEngine))
-    monitor.subscribe(ApplicationStopped) {
-        http.close()
-        ownEngine?.close()
-    }
-    return WithingsClient(http, settings, clock)
 }

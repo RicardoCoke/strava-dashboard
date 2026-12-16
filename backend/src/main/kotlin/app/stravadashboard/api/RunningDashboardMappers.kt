@@ -12,7 +12,7 @@ import app.stravadashboard.domain.model.RunType
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val WEEK_LABEL: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
+internal val WEEK_LABEL: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
 
 fun RunningDashboard.toDto(): RunningDashboardResponse =
     RunningDashboardResponse(

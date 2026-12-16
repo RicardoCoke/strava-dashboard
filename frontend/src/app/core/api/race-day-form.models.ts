@@ -1,6 +1,8 @@
 // Mirrors the JSON of GET /api/race-day-form
 // (backend api/RaceDayFormDtos.kt, docs/features/011-race-day-form/specs.md).
 
+import { isObject } from './json';
+
 export type DayKind = 'actual' | 'planned';
 
 export interface FormDay {
@@ -43,10 +45,6 @@ export interface RaceDayFormResponse {
   readyBand: ReadyBand;
   raceDay: RaceDaySummary | null;
   days: FormDay[];
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }
 
 /** A light shape check, so an unexpected body becomes the error state rather than a broken chart. */

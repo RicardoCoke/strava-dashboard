@@ -1,6 +1,8 @@
 // The JSON contract of GET /api/wellness (see docs/features/015-garmin-resting-hr-hrv/specs.md).
 // Mirrors backend/src/main/kotlin/app/stravadashboard/api/WellnessDtos.kt.
 
+import { isObject } from './json';
+
 export interface WellnessDay {
   date: string;
   restingHrBpm: number | null;
@@ -57,10 +59,6 @@ export interface WellnessResponse {
 
 /** The backend sends 90 days so the dashboard's 90-day graph range has data (028). */
 const HISTORY_DAYS = 90;
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
 
 /** A light shape check, so an unexpected 200 body shows the error state instead of breaking the card. */
 export function isWellnessResponse(value: unknown): value is WellnessResponse {

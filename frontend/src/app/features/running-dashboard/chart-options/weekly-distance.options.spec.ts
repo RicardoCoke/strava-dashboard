@@ -33,7 +33,9 @@ function seriesOf(options = buildWeeklyDistanceOptions(weeks)): BarSeriesOption[
 }
 
 function values(series: BarSeriesOption): (number | null)[] {
-  return (series.data as Item[]).map((item) => (typeof item === 'object' && item ? item.value : item));
+  return (series.data as Item[]).map((item) =>
+    typeof item === 'object' && item ? item.value : item,
+  );
 }
 
 describe('weekly distance zone bars (030)', () => {
@@ -73,9 +75,7 @@ describe('weekly distance zone bars (030)', () => {
     ];
     const zones = seriesOf(buildWeeklyDistanceOptions(cases)).slice(0, 4);
     const rounded = cases.map((_, i) =>
-      zones
-        .filter((s) => (s.data as Item[])[i].itemStyle?.borderRadius !== 0)
-        .map((s) => s.name),
+      zones.filter((s) => (s.data as Item[])[i].itemStyle?.borderRadius !== 0).map((s) => s.name),
     );
     expect(rounded).toEqual([['hard'], ['subT'], ['no HR'], []]);
     expect((zones[3].data as Item[])[0].itemStyle?.borderRadius).toEqual([4, 4, 0, 0]);
@@ -94,7 +94,9 @@ describe('weekly distance zone bars (030)', () => {
     });
     const itemColors = seriesOf()
       .slice(0, 4)
-      .flatMap((s) => (s.data as Item[]).map((item) => (item.itemStyle as { color?: string }).color));
+      .flatMap((s) =>
+        (s.data as Item[]).map((item) => (item.itemStyle as { color?: string }).color),
+      );
     expect(itemColors.every((color) => color === undefined)).toBe(true);
   });
 
@@ -114,13 +116,14 @@ describe('weekly distance zone bars (030)', () => {
       'no HR 100%',
     );
     expect(weekTooltipLines(week({ zoneSplit: null }))).toHaveLength(1);
-    expect(weekTooltipLines(week({ distanceKm: 0, runCount: 0, zoneSplit: split([0, 0, 0, 0]) }))).toEqual([
-      '31 Aug – 6 Sep: 0.0 km · 0 runs',
-    ]);
+    expect(
+      weekTooltipLines(week({ distanceKm: 0, runCount: 0, zoneSplit: split([0, 0, 0, 0]) })),
+    ).toEqual(['31 Aug – 6 Sep: 0.0 km · 0 runs']);
   });
 
   it("R9 - formatter joins the week's lines for any segment", () => {
-    const formatter = (buildWeeklyDistanceOptions(weeks).tooltip as { formatter: Formatter }).formatter;
+    const formatter = (buildWeeklyDistanceOptions(weeks).tooltip as { formatter: Formatter })
+      .formatter;
     expect(formatter({ dataIndex: 1, seriesName: 'easy' })).toBe(
       '26 Oct – 1 Nov: 14.0 km · 4 runs (this week)<br/>easy 57% · subT 14% · no HR 29%',
     );
@@ -139,7 +142,12 @@ describe('weekly distance zone bars (030)', () => {
     const plain = weeks.map((w) => ({ ...w, zoneSplit: null }));
     const options = buildWeeklyDistanceOptions(plain);
     const zones = seriesOf(options).slice(0, 4);
-    expect(zones.map(values)).toEqual([[32.4, 14], [0, 0], [0, 0], [0, 0]]);
+    expect(zones.map(values)).toEqual([
+      [32.4, 14],
+      [0, 0],
+      [0, 0],
+      [0, 0],
+    ]);
     expect(options.legend).toBeUndefined();
     expect(seriesOf(options)[4].data).toEqual([null, 14]);
   });

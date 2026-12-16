@@ -63,7 +63,7 @@ private fun DayKind.json(): String =
     }
 
 /** "+18", "-3", "0"; ASCII minus, as in 005. */
-private fun signed(value: Int): String = if (value > 0) "+$value" else value.toString()
+internal fun signed(value: Int): String = if (value > 0) "+$value" else value.toString()
 
 /** Rounded half-up to 1 decimal; adding 0.0 turns a rounded -0.0 into 0.0. */
 private fun oneDecimal(value: Double): Double = roundOneDecimal(value) + 0.0

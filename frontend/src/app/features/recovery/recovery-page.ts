@@ -8,8 +8,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { Subject, catchError, map, of, skip, switchMap } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   HistoryRange,
   RingsHistoryDay,
@@ -17,6 +16,7 @@ import {
   isRingsHistoryResponse,
 } from '../../core/api/rings.models';
 import { RingsService } from '../../core/api/rings.service';
+import { sectionLoader } from '../../core/sync/section-loader';
 import { SyncStore } from '../../core/sync/sync.store';
 import { ChartComponent } from '../../shared/chart/chart';
 import { formatShortDate } from '../../shared/format/dates';
@@ -69,7 +69,6 @@ export class RecoveryPage implements OnInit {
   private readonly service = inject(RingsService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly sync = inject(SyncStore);
-  private readonly loads = new Subject<HistoryRange>();
 
   protected readonly ranges: HistoryRange[] = [7, 30, 90];
   protected readonly range = signal<HistoryRange>(30);
@@ -101,31 +100,13 @@ export class RecoveryPage implements OnInit {
     return date === this.answered() ? null : { date, label: formatShortDate(date) };
   });
 
-  constructor() {
-    // switchMap cancels the older request, so only the latest range's answer is shown.
-    this.loads
-      .pipe(
-        switchMap((range) =>
-          this.service.getHistory(range).pipe(
-            map((data) => (isRingsHistoryResponse(data) ? data : null)),
-            catchError(() => of(null)),
-          ),
-        ),
-        takeUntilDestroyed(),
-      )
-      .subscribe((data) => {
-        if (data) {
-          this.state.set({ kind: 'loaded', days: data.days, sickPromptDate: data.sickPromptDate });
-        } else if (this.state().kind !== 'loaded') {
-          // A failed quiet reload keeps the graphs; one that replaced a visible load still ends the spinner.
-          this.state.set({ kind: 'error' });
-        }
-      });
-    // After each finished sync, reload in place (feature 009, R9). The first value is the initial 0.
-    toObservable(this.sync.dataVersion)
-      .pipe(skip(1), takeUntilDestroyed())
-      .subscribe(() => this.loads.next(this.range()));
-  }
+  private readonly loadHistory = sectionLoader<RecoveryState>(this.state, {
+    fetch: () => this.service.getHistory(this.range()),
+    loaded: (body) =>
+      isRingsHistoryResponse(body)
+        ? { kind: 'loaded', days: body.days, sickPromptDate: body.sickPromptDate }
+        : null,
+  });
 
   ngOnInit(): void {
     this.load();
@@ -139,8 +120,7 @@ export class RecoveryPage implements OnInit {
 
   protected load(): void {
     this.answerFailed.set(false);
-    this.state.set({ kind: 'loading' });
-    this.loads.next(this.range());
+    this.loadHistory();
   }
 
   /** A 409 means the day isn't asked about any more (answered elsewhere, or past midnight): hide it too. */
@@ -150,7 +130,7 @@ export class RecoveryPage implements OnInit {
     const done = () => {
       this.saving.set(false);
       this.answered.set(date);
-      this.loads.next(this.range());
+      this.loadHistory(true);
     };
     this.service
       .answerSick(date, value)

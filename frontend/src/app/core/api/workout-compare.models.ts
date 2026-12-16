@@ -1,6 +1,8 @@
 // GET /api/workout-compare/runs and GET /api/workout-compare (docs/features/025-workout-compare/specs.md).
 // Mirrors backend/src/main/kotlin/app/stravadashboard/api/WorkoutCompareDtos.kt.
 
+import { isObject } from './json';
+
 export type CompareFilter = 'all' | 'workouts' | 'long' | 'easy';
 
 export interface CompareRunItem {
@@ -87,10 +89,6 @@ export interface WorkoutCompareResponse {
   coarse: CoarseInfo | null;
   runs: [CompareRun, CompareRun];
   reps: RepComparison | null;
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }
 
 /** Light shape checks, so an unexpected 200 body shows the error state instead of a broken page. */

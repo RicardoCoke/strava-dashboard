@@ -1,6 +1,5 @@
 package app.stravadashboard.config
 
-import app.stravadashboard.domain.marathonpace.MarathonPaceVolume
 import java.time.DayOfWeek
 import java.time.LocalDate
 
@@ -27,6 +26,8 @@ data class AppConfig(
     val garminActivitiesFrom: LocalDate = DEFAULT_GARMIN_ACTIVITIES_FROM,
     /** Home location for the calendar's run weather (feature 018), or null when the feature is off. */
     val weatherHome: WeatherLocation? = null,
+    /** Where the marathon in the plan is run, for its weather, or null to show none that day. Shared by both people. */
+    val raceLocation: WeatherLocation? = null,
     /** Marina's own settings (feature 019), or null when she isn't set up. */
     val marina: PersonSettings? = null,
     /** The built Angular app, served in production. Null in dev, where `ng serve` serves it. */
@@ -45,7 +46,6 @@ data class AppConfig(
                 marathonPace,
                 garminApiKey,
                 garminActivitiesFrom,
-                MarathonPaceVolume.BUILD_WEEKS,
                 withings,
             )
 
@@ -74,7 +74,7 @@ data class AppConfig(
             "maxHr=$maxHrText, marathonPace=$marathonPaceText, " +
             "garminApiKey=${presence(garminApiKey)}, " +
             "garminActivitiesFrom=$garminActivitiesFrom, " +
-            "weather=${presence(weatherHome)}, " +
+            "weather=${presence(weatherHome)}, race=${presence(raceLocation)}, " +
             "marina=${presence(marina)}, " +
             "withings=${presence(withings)})"
     }
@@ -108,7 +108,8 @@ data class AppConfig(
                 marathonPace = MarathonPaceSetting.parse(env["MARATHON_GOAL_PACE"]),
                 garminApiKey = env["GARMIN_API_KEY"]?.trim()?.takeIf { it.isNotEmpty() },
                 garminActivitiesFrom = garminActivitiesFrom(env, "GARMIN_ACTIVITIES_FROM"),
-                weatherHome = WeatherLocation.parse(env["WEATHER_LATITUDE"], env["WEATHER_LONGITUDE"]),
+                weatherHome = WeatherLocation.parse(env, "WEATHER"),
+                raceLocation = WeatherLocation.parse(env, "RACE"),
                 marina = marinaSettings(env, env.required("DB_PATH")),
                 frontendDir = env["FRONTEND_DIR"]?.trim()?.takeIf { it.isNotEmpty() },
                 withings = WithingsSettings.parse(env),

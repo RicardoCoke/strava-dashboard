@@ -36,7 +36,7 @@
   @case ('error') {
     <div class="card status-card" role="alert">
       <p>Couldn't load your dashboard.</p>
-      <button type="button" class="retry" (click)="retry()">Retry</button>
+      <button type="button" class="retry" (click)="load()">Retry</button>
     </div>
   }
   @case ('loaded') {

@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { stringField } from '../../core/api/json';
 import { RaceDayFormResponse, RaceDaySummary } from '../../core/api/race-day-form.models';
 import { formatShortDate } from '../../shared/format/dates';
 
@@ -21,14 +22,6 @@ const MISSING_CODES: Record<string, MissingSetting> = {
   race_day_form_missing_lthr: 'lthr',
   race_day_form_missing_plan_and_lthr: 'both',
 };
-
-function stringField(body: unknown, key: string): string | null {
-  if (typeof body !== 'object' || body === null) {
-    return null;
-  }
-  const value = (body as Record<string, unknown>)[key];
-  return typeof value === 'string' ? value : null;
-}
 
 /** The card state for a failed request. */
 export function raceDayFormStateFromError(error: unknown): RaceDayFormState {

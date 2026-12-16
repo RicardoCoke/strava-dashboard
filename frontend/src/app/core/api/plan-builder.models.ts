@@ -1,4 +1,5 @@
 // POST /api/plan-builder/preview (docs/features/027-plan-builder/specs.md).
+import { isObject } from './json';
 import { DayOfWeek } from './training-plan.models';
 
 export type SessionType = 'easy' | 'long' | 'subt' | 'race' | 'bike' | 'swim' | 'gym';
@@ -75,13 +76,10 @@ export interface PlanPreviewResponse {
 }
 
 export function isPlanPreviewResponse(body: unknown): body is PlanPreviewResponse {
-  if (typeof body !== 'object' || body === null) {
-    return false;
-  }
-  const preview = body as Record<string, unknown>;
   return (
-    Array.isArray(preview['weeks']) &&
-    Array.isArray(preview['issues']) &&
-    (typeof preview['csv'] === 'string' || preview['csv'] === null)
+    isObject(body) &&
+    Array.isArray(body['weeks']) &&
+    Array.isArray(body['issues']) &&
+    (typeof body['csv'] === 'string' || body['csv'] === null)
   );
 }

@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { stringField } from '../../core/api/json';
 import { LoadRamp, TrainingLoadResponse, WeekRamp } from '../../core/api/training-load.models';
-import { formatOneDecimal } from '../../shared/format/numbers';
+import { formatOneDecimal, formatRuns } from '../../shared/format/numbers';
 
 export type LoadState =
   | { kind: 'loading' }
@@ -8,18 +9,6 @@ export type LoadState =
   | { kind: 'invalidConfig'; message: string }
   | { kind: 'error' }
   | { kind: 'loaded'; data: TrainingLoadResponse };
-
-function stringField(body: unknown, key: string): string | null {
-  if (typeof body !== 'object' || body === null) {
-    return null;
-  }
-  const value = (body as Record<string, unknown>)[key];
-  return typeof value === 'string' ? value : null;
-}
-
-function runs(count: number): string {
-  return `${count} ${count === 1 ? 'run' : 'runs'}`;
-}
 
 /** The card state for a failed request. */
 export function loadStateFromError(error: unknown): LoadState {
@@ -54,15 +43,17 @@ export function rampWarningTexts(ramp: LoadRamp): string[] {
 export function footnoteText(data: TrainingLoadResponse): string[] {
   const skipped =
     data.runsSkippedNoHeartRate > 0
-      ? ` · ${runs(data.runsSkippedNoHeartRate)} without heart rate skipped`
+      ? ` · ${formatRuns(data.runsSkippedNoHeartRate)} without heart rate skipped`
       : '';
   const pending =
     data.runsPendingHeartRate > 0
-      ? [`${runs(data.runsPendingHeartRate)} still importing heart rate; numbers will update.`]
+      ? [
+          `${formatRuns(data.runsPendingHeartRate)} still importing heart rate; numbers will update.`,
+        ]
       : [];
   return [
     data.zones.label,
-    `Based on ${runs(data.runsCounted)} with heart rate${skipped}`,
+    `Based on ${formatRuns(data.runsCounted)} with heart rate${skipped}`,
     ...pending,
   ];
 }
@@ -74,11 +65,11 @@ export function isEmpty(data: TrainingLoadResponse): boolean {
 /** The empty-state lines when no run with heart rate is counted yet. */
 export function emptyText(data: TrainingLoadResponse): string[] {
   if (data.runsPendingHeartRate > 0) {
-    return [`Heart-rate data is still importing: ${runs(data.runsPendingHeartRate)} to go.`];
+    return [`Heart-rate data is still importing: ${formatRuns(data.runsPendingHeartRate)} to go.`];
   }
   const skipped =
     data.runsSkippedNoHeartRate > 0
-      ? [`${runs(data.runsSkippedNoHeartRate)} without heart rate skipped`]
+      ? [`${formatRuns(data.runsSkippedNoHeartRate)} without heart rate skipped`]
       : [];
   return ['No runs with heart rate in the last 6 months', ...skipped];
 }

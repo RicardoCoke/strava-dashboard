@@ -8,6 +8,7 @@ import {
 } from '../../../shared/chart/chart-theme';
 import { palette } from '../../../shared/chart/palette';
 import { formatDayMonth } from '../../../shared/format/dates';
+import { formatRuns } from '../../../shared/format/numbers';
 
 const BAR_MAX_WIDTH = 28;
 const ROUNDED_TOP: [number, number, number, number] = [4, 4, 0, 0];
@@ -40,8 +41,7 @@ function zoneKm(week: WeekTotal, zone: Zone): number {
  * then "easy 80% · subT 15% · hard 5%" (zones at 0% left out) when the week has a split.
  */
 export function weekTooltipLines(week: WeekTotal): string[] {
-  const runs = `${week.runCount} ${week.runCount === 1 ? 'run' : 'runs'}`;
-  const first = `${week.label} – ${formatDayMonth(week.weekEnd)}: ${week.distanceKm.toFixed(1)} km · ${runs}`;
+  const first = `${week.label} – ${formatDayMonth(week.weekEnd)}: ${week.distanceKm.toFixed(1)} km · ${formatRuns(week.runCount)}`;
   const lines = [week.isCurrentWeek ? `${first} (this week)` : first];
   const split = week.zoneSplit;
   const shares = [...HR_ZONES, NO_HR]
@@ -60,7 +60,10 @@ function zoneSeries(weeks: WeekTotal[], zone: Zone): BarSeriesOption {
     itemStyle: { color: zone.color },
     data: weeks.map((week) => {
       const top = STACKED.filter((z) => zoneKm(week, z) > 0).at(-1);
-      return { value: zoneKm(week, zone), itemStyle: { borderRadius: top === zone ? ROUNDED_TOP : 0 } };
+      return {
+        value: zoneKm(week, zone),
+        itemStyle: { borderRadius: top === zone ? ROUNDED_TOP : 0 },
+      };
     }),
   };
 }
@@ -74,7 +77,12 @@ function currentWeekOutline(weeks: WeekTotal[]): BarSeriesOption {
     barMaxWidth: BAR_MAX_WIDTH,
     // Set on the last bar series, ECharts applies it to all: the outline overlaps the stack.
     barGap: '-100%',
-    itemStyle: { color: 'transparent', borderColor: palette.text, borderWidth: 1, borderRadius: ROUNDED_TOP },
+    itemStyle: {
+      color: 'transparent',
+      borderColor: palette.text,
+      borderWidth: 1,
+      borderRadius: ROUNDED_TOP,
+    },
     data: weeks.map((week) => (week.isCurrentWeek ? week.distanceKm : null)),
   };
 }
@@ -83,7 +91,12 @@ export function buildWeeklyDistanceOptions(weeks: WeekTotal[]): EChartsOption {
   const hasZones = weeks.some((week) => week.zoneSplit);
   return {
     ...baseChartStyle(),
-    grid: { left: 48, right: 16, top: 40, bottom: hasZones ? GRID_BOTTOM + LEGEND_HEIGHT : GRID_BOTTOM },
+    grid: {
+      left: 48,
+      right: 16,
+      top: 40,
+      bottom: hasZones ? GRID_BOTTOM + LEGEND_HEIGHT : GRID_BOTTOM,
+    },
     tooltip: {
       ...tooltipStyle(),
       trigger: 'item',

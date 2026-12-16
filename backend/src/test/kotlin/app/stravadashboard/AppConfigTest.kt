@@ -30,6 +30,15 @@ class AppConfigTest {
     }
 
     @Test
+    fun `reads the place of the race or leaves it unset`() {
+        val race = mapOf("RACE_LATITUDE" to "39.47", "RACE_LONGITUDE" to "-0.38")
+        val config = AppConfig.fromEnvironment(required + race)
+        assertEquals(WeatherLocation(39.47, -0.38), config.raceLocation)
+        assertNull(config.weatherHome)
+        assertNull(AppConfig.fromEnvironment(required).raceLocation)
+    }
+
+    @Test
     fun `018 R1 - partial or invalid location fails at startup`() {
         listOf(
             mapOf("WEATHER_LATITUDE" to "41.77") to "WEATHER_LONGITUDE",
@@ -37,6 +46,7 @@ class AppConfigTest {
             mapOf("WEATHER_LATITUDE" to "north", "WEATHER_LONGITUDE" to "-7.77") to "WEATHER_LATITUDE",
             mapOf("WEATHER_LATITUDE" to "90.77", "WEATHER_LONGITUDE" to "-7.77") to "WEATHER_LATITUDE",
             mapOf("WEATHER_LATITUDE" to "41.77", "WEATHER_LONGITUDE" to "180.77") to "WEATHER_LONGITUDE",
+            mapOf("RACE_LATITUDE" to "41.77") to "RACE_LONGITUDE",
         ).forEach { (env, key) ->
             val failure = assertFailsWith<IllegalArgumentException> { AppConfig.fromEnvironment(required + env) }
             assertTrue(key in failure.message.orEmpty())

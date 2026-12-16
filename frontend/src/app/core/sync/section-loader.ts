@@ -20,9 +20,9 @@ export interface SectionSource<S> {
 }
 
 /**
- * The load cycle every dashboard card shares; call it in an injection context. It returns the card's load function,
- * which shows the spinner and then the answer. On a page with a [SyncStore], a card that has loaded once also reloads
- * quietly after each finished sync (feature 009, R9): what is on screen stays while it runs and if it fails.
+ * The load cycle that cards and pages share; call it in an injection context. It returns the load function, which shows
+ * the spinner and then the answer. With [quiet], what is on screen stays while it runs and if it fails. On a page with a
+ * [SyncStore], whatever has loaded once also reloads quietly after each finished sync (feature 009, R9).
  *
  * A newer load cancels one still in flight, so an older answer can't overwrite a newer one. A reload that replaces a
  * load whose spinner is showing is not quiet, so the spinner always ends.
@@ -30,11 +30,11 @@ export interface SectionSource<S> {
 export function sectionLoader<S extends { kind: string }>(
   state: WritableSignal<S | Loading | Failed>,
   source: SectionSource<S>,
-): () => void {
+): (quiet?: boolean) => void {
   const destroyRef = inject(DestroyRef);
   let request: Subscription | undefined;
 
-  const load = (reload: boolean): void => {
+  const load = (reload = false): void => {
     const quiet = reload && state().kind !== 'loading';
     if (!quiet) {
       state.set({ kind: 'loading' });
@@ -71,5 +71,5 @@ export function sectionLoader<S extends { kind: string }>(
         }
       });
   }
-  return () => load(false);
+  return load;
 }

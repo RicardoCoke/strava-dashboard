@@ -6,8 +6,8 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { EMPTY, Subject, catchError, map, of, skip, switchMap } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { EMPTY, Subject, catchError, map, of, switchMap } from 'rxjs';
 import {
   CompareFilter,
   CompareRunItem,
@@ -16,6 +16,7 @@ import {
   isWorkoutCompareResponse,
 } from '../../core/api/workout-compare.models';
 import { WorkoutCompareService } from '../../core/api/workout-compare.service';
+import { sectionLoader } from '../../core/sync/section-loader';
 import { SyncStore } from '../../core/sync/sync.store';
 import { ChartComponent } from '../../shared/chart/chart';
 import { NavMenu } from '../../shared/nav-menu/nav-menu';
@@ -77,7 +78,6 @@ const ZOOMS: CompareZoom[] = [1, 2, 4];
 export class WorkoutComparePage implements OnInit {
   private readonly service = inject(WorkoutCompareService);
   private readonly sync = inject(SyncStore);
-  private readonly listLoads = new Subject<CompareFilter>();
   private readonly compareLoads = new Subject<[number, number] | null>();
 
   protected readonly filters = FILTERS;
@@ -131,26 +131,14 @@ export class WorkoutComparePage implements OnInit {
     };
   });
 
+  protected readonly loadList = sectionLoader<ListState>(this.list, {
+    fetch: () => this.service.getRuns(this.filter()),
+    loaded: (body) => (isCompareRunsResponse(body) ? { kind: 'loaded', runs: body.runs } : null),
+  });
+
   constructor() {
-    // switchMap cancels the older request, so only the latest filter's or pair's answer is shown.
-    this.listLoads
-      .pipe(
-        switchMap((filter) =>
-          this.service.getRuns(filter).pipe(
-            map((data) => (isCompareRunsResponse(data) ? data.runs : null)),
-            catchError(() => of(null)),
-          ),
-        ),
-        takeUntilDestroyed(),
-      )
-      .subscribe((runs) => {
-        if (runs) {
-          this.list.set({ kind: 'loaded', runs });
-        } else if (this.list().kind !== 'loaded') {
-          // A failed quiet reload keeps the list; one that replaced a visible load still ends the spinner.
-          this.list.set({ kind: 'error' });
-        }
-      });
+    // Not a sectionLoader: a sync must not reload the comparison, which would reset its chart. switchMap cancels the
+    // older request, so only the latest pair's answer is shown.
     this.compareLoads
       .pipe(
         switchMap((pair) =>
@@ -164,10 +152,6 @@ export class WorkoutComparePage implements OnInit {
         takeUntilDestroyed(),
       )
       .subscribe((data) => this.compare.set(data ? { kind: 'loaded', data } : { kind: 'error' }));
-    // After each finished sync, reload the list in place (feature 009, R9). The first value is the initial 0.
-    toObservable(this.sync.dataVersion)
-      .pipe(skip(1), takeUntilDestroyed())
-      .subscribe(() => this.listLoads.next(this.filter()));
   }
 
   ngOnInit(): void {
@@ -179,11 +163,6 @@ export class WorkoutComparePage implements OnInit {
     this.filter.set(filter);
     this.select([]);
     this.loadList();
-  }
-
-  protected loadList(): void {
-    this.list.set({ kind: 'loading' });
-    this.listLoads.next(this.filter());
   }
 
   /** A third pick replaces the one picked first. */

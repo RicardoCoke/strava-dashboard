@@ -4,6 +4,7 @@ import app.stravadashboard.config.WeatherLocation
 import app.stravadashboard.domain.weather.DailyWeather
 import app.stravadashboard.domain.weather.HourlyWeather
 import app.stravadashboard.domain.weather.WeatherFetchResult
+import app.stravadashboard.httpClient
 import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
@@ -39,7 +40,7 @@ class OpenMeteoClientTest {
         },
     ): WeatherFetchResult {
         val http =
-            openMeteoHttpClient(
+            httpClient(
                 MockEngine { request ->
                     requests += request
                     handler(request)

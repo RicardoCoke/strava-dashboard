@@ -18,6 +18,7 @@ import app.stravadashboard.testsupport.testConfig
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
+import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -52,7 +53,6 @@ class StartupSyncTest {
             marathonPace = MarathonPaceSetting.NotConfigured,
             garminApiKey = key,
             garminActivitiesFrom = LocalDate.of(2000, 1, 1),
-            buildWeeks = 18,
         )
 
     private val requests = CopyOnWriteArrayList<HttpRequestData>()
@@ -88,7 +88,7 @@ class StartupSyncTest {
     private fun synced(database: Database): Boolean =
         runBlocking { ExposedSyncStateRepository(database).get() }.lastSuccessfulSyncAt != null
 
-    private suspend fun waitUntil(condition: () -> Boolean): Boolean {
+    private suspend fun waitUntil(condition: suspend () -> Boolean): Boolean {
         repeat(500) {
             if (condition()) return true
             delay(10)
@@ -122,7 +122,8 @@ class StartupSyncTest {
     @Test
     fun `R3 - a POST to api sync right after the startup sync starts no new job`() =
         app(RICARDO_KEY, null) { ricardoDb, _ ->
-            assertTrue(waitUntil { synced(ricardoDb) })
+            // The sync is stored a moment before its job ends, so wait for the job too.
+            assertTrue(waitUntil { synced(ricardoDb) && "\"syncing\"" !in client.get("/api/sync").bodyAsText() })
             val listCalls = requests.count { it.url.encodedPath == GARMIN_LIST_PATH }
 
             val body = browser().startSync().bodyAsText()

@@ -4,8 +4,6 @@ import app.stravadashboard.config.WithingsSettings
 import app.stravadashboard.domain.weight.WithingsTokens
 import app.stravadashboard.domain.wellness.WellnessPolicy
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.HttpClientEngine
-import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.header
 import io.ktor.client.statement.HttpResponse
@@ -24,22 +22,6 @@ import org.slf4j.LoggerFactory
 import java.io.IOException
 import java.time.Clock
 import java.time.Instant
-
-private const val CONNECT_TIMEOUT_MS = 5_000L
-private const val REQUEST_TIMEOUT_MS = 15_000L
-
-/**
- * The one HTTP client for Withings (feature 033). The Ktor `Logging` plugin is deliberately not installed: it would
- * log the client secret, the tokens and the weights. Bodies are read as text and decoded here, whatever their
- * content type.
- */
-fun withingsHttpClient(engine: HttpClientEngine): HttpClient =
-    HttpClient(engine) {
-        install(HttpTimeout) {
-            connectTimeoutMillis = CONNECT_TIMEOUT_MS
-            requestTimeoutMillis = REQUEST_TIMEOUT_MS
-        }
-    }
 
 /** One Withings call: its decoded body, or why it failed. */
 internal sealed interface WithingsCall<out T> {

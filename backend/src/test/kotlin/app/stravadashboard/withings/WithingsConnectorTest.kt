@@ -3,6 +3,7 @@ package app.stravadashboard.withings
 import app.stravadashboard.domain.weight.WeightSync
 import app.stravadashboard.domain.weight.WithingsLink
 import app.stravadashboard.domain.weight.WithingsTokens
+import app.stravadashboard.httpClient
 import app.stravadashboard.persistence.DatabaseFactory
 import app.stravadashboard.persistence.ExposedWeightRepository
 import app.stravadashboard.persistence.ExposedWithingsLinkRepository
@@ -42,7 +43,7 @@ class WithingsConnectorTest {
     private val links = ExposedWithingsLinkRepository(database)
     private val fake = WithingsFake()
     private val garmin = FakeWeightSource()
-    private val client = WithingsClient(withingsHttpClient(fake.engine), WITHINGS_SETTINGS, clock)
+    private val client = WithingsClient(httpClient(fake.engine, decodesJson = false), WITHINGS_SETTINGS, clock)
     private val sync =
         WeightSync(WithingsWeightSource(client, links, garmin, clock, TEST_ZONE), weights, clock, TEST_ZONE)
     private val connector = WithingsConnector(client, links, sync, clock, TEST_ZONE)

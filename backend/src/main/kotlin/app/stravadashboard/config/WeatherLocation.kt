@@ -9,19 +9,21 @@ data class WeatherLocation(
         private const val MAX_LATITUDE = 90.0
         private const val MAX_LONGITUDE = 180.0
 
-        /** Null when both are unset (the feature is off); a partial or invalid pair stops the app at startup. */
+        /**
+         * `<prefix>_LATITUDE` and `<prefix>_LONGITUDE`. Null when both are unset; a partial or invalid pair stops the
+         * app at startup.
+         */
         fun parse(
-            latitude: String?,
-            longitude: String?,
-        ): WeatherLocation? =
-            if (latitude.isNullOrBlank() && longitude.isNullOrBlank()) {
-                null
-            } else {
-                WeatherLocation(
-                    coordinate("WEATHER_LATITUDE", latitude, MAX_LATITUDE),
-                    coordinate("WEATHER_LONGITUDE", longitude, MAX_LONGITUDE),
-                )
-            }
+            env: Map<String, String>,
+            prefix: String,
+        ): WeatherLocation? {
+            val (latitudeKey, longitudeKey) = "${prefix}_LATITUDE" to "${prefix}_LONGITUDE"
+            if (env[latitudeKey].isNullOrBlank() && env[longitudeKey].isNullOrBlank()) return null
+            return WeatherLocation(
+                coordinate(latitudeKey, env[latitudeKey], MAX_LATITUDE),
+                coordinate(longitudeKey, env[longitudeKey], MAX_LONGITUDE),
+            )
+        }
 
         private fun coordinate(
             key: String,

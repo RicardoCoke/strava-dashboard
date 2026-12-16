@@ -9,10 +9,10 @@ import { PersonStore } from '../../core/person/person.store';
 import { SyncStore } from '../../core/sync/sync.store';
 import { stubCharts } from '../../testing/dashboard-fixtures';
 import { HISTORY_DAYS, historyDay } from '../../testing/rings-history-fixtures';
+import { openInApp } from '../../testing/open-in-app';
 import { SyncStoreStub } from '../../testing/sync-store-stub';
 import { WeeklySummaryBell } from '../weekly-summary/weekly-summary-bell';
 import { RecoveryPage } from './recovery-page';
-import { RecoveryShell } from './recovery-shell';
 
 @Component({ selector: 'app-weekly-summary-bell', template: '' })
 class BellStub {}
@@ -289,9 +289,8 @@ describe('RecoveryPage', () => {
     });
   });
 
-  it('R10 - flip recreates recovery page with new person', () => {
-    const fixture = TestBed.createComponent(RecoveryShell);
-    fixture.detectChanges();
+  it('R10 - flip recreates recovery page with new person', async () => {
+    const fixture = await openInApp(RecoveryPage);
     http.expectOne((r) => r.url === HISTORY).flush(body);
     fixture.detectChanges();
     (fixture.nativeElement.querySelectorAll('.range button')[0] as HTMLButtonElement).click();

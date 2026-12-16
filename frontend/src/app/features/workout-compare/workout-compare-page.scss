@@ -150,32 +150,8 @@ tbody th {
   padding-left: 1.25rem;
 }
 
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
 .loading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
   padding: 3rem 1rem;
-  text-align: center;
-}
-
-.loading-text {
-  margin: 1rem 0 0;
-  font-weight: 600;
-  color: var(--color-text);
-}
-
-.status-card {
-  text-align: center;
 }
 
 @media (min-width: 900px) {

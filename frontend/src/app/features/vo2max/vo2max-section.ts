@@ -12,7 +12,7 @@ import { isVo2maxResponse } from '../../core/api/vo2max.models';
 import { Vo2maxService } from '../../core/api/vo2max.service';
 import { sectionLoader } from '../../core/sync/section-loader';
 import { GraphRange, rangeSpan } from '../../shared/chart/graph-range';
-import { formatOneDecimal } from '../../shared/format/numbers';
+import { formatOneDecimal, formatRuns } from '../../shared/format/numbers';
 import { NormalizedVo2maxPanel } from './normalized-vo2max-panel/normalized-vo2max-panel';
 import { RacePredictionTiles } from './race-prediction-tiles/race-prediction-tiles';
 import { Vo2maxChart } from './vo2max-chart/vo2max-chart';
@@ -23,7 +23,6 @@ import {
   emptyKind,
   footnoteText,
   normalizedStateFromError,
-  runs,
   vo2maxStateFromError,
 } from './vo2max.view';
 
@@ -80,7 +79,7 @@ export class Vo2maxSection implements OnInit {
   protected readonly pendingText = computed(() => {
     const data = this.data();
     return data
-      ? `Lap heart-rate data is still importing: ${runs(data.runsPendingDetail)} to go.`
+      ? `Lap heart-rate data is still importing: ${formatRuns(data.runsPendingDetail)} to go.`
       : '';
   });
   protected readonly invalidMessage = computed(() => {
