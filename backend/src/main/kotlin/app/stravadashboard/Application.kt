@@ -47,6 +47,8 @@ import java.time.ZoneId
 private val log = LoggerFactory.getLogger("app.stravadashboard.Application")
 
 private const val HASHED_ASSET_MAX_AGE_S = 365 * 24 * 60 * 60
+private val HASHED_ASSET_TYPES =
+    setOf(ContentType.Text.JavaScript, ContentType.Application.JavaScript, ContentType.Text.CSS)
 
 fun main() {
     val config = AppConfig.fromEnvironment()
@@ -115,13 +117,15 @@ private fun Application.installServerPlugins() {
         format { call -> "${call.response.status()}: ${call.request.httpMethod.value} - ${call.request.path()}" }
     }
     install(Compression)
-    // Built JS and CSS have a content hash in their name, so they never change; index.html is always re-checked.
+    // Built JS and CSS have a content hash in their name, so they never change; index.html is always re-checked. So is
+    // main: when only the build tools changed, Angular keeps its name, and an old copy asks for pages that are gone.
     install(CachingHeaders) {
-        options { _, content ->
-            when (content.contentType?.withoutParameters()) {
-                ContentType.Text.JavaScript, ContentType.Application.JavaScript, ContentType.Text.CSS ->
-                    CachingOptions(CacheControl.MaxAge(maxAgeSeconds = HASHED_ASSET_MAX_AGE_S))
-                ContentType.Text.Html -> CachingOptions(CacheControl.NoCache(null))
+        options { call, content ->
+            val type = content.contentType?.withoutParameters()
+            when {
+                type == ContentType.Text.Html || call.request.path().startsWith("/main-") ->
+                    CachingOptions(CacheControl.NoCache(null))
+                type in HASHED_ASSET_TYPES -> CachingOptions(CacheControl.MaxAge(HASHED_ASSET_MAX_AGE_S))
                 else -> null
             }
         }
