@@ -17,7 +17,7 @@ import kotlin.test.assertEquals
 // All forecast values here are invented. The sixteen-week fixture has its marathon on 2026-12-06.
 class RunWeatherServiceTest {
     private val home = WeatherLocation(10.5, 20.5)
-    private val valencia = WeatherLocation(39.47, -0.38)
+    private val raceCity = WeatherLocation(39.47, -0.38)
     private val marathon = LocalDate.of(2026, 12, 6)
     private val planSource = FakePlanSource()
     private val calls = mutableListOf<WeatherLocation>()
@@ -43,10 +43,11 @@ class RunWeatherServiceTest {
     private fun get(
         today: LocalDate,
         time: String = "10:00:00",
+        race: WeatherLocation? = raceCity,
     ): RunWeatherResult {
         val clock = Clock.fixed(Instant.parse("${today}T${time}Z"), TEST_ZONE)
         val plan = TrainingPlanService(planSource, AppConfig.DEFAULT_TRAINING_PLAN_START, clock, TEST_ZONE)
-        return runBlocking { RunWeatherService(home, source, plan, clock, TEST_ZONE).get() }
+        return runBlocking { RunWeatherService(home, race, source, plan, clock, TEST_ZONE).get() }
     }
 
     private fun days(result: RunWeatherResult): List<DayWeather> = (result as RunWeatherResult.Ready).days
@@ -61,7 +62,7 @@ class RunWeatherServiceTest {
     }
 
     @Test
-    fun `R5 - Valencia fetched only when marathon is in range`() {
+    fun `R5 - the race city is fetched only when the marathon is in range`() {
         results[home] = forecast(LocalDate.of(2026, 11, 4), cloud = 0.0)
         get(LocalDate.of(2026, 11, 4))
         assertEquals(listOf(home), calls)
@@ -80,12 +81,12 @@ class RunWeatherServiceTest {
     }
 
     @Test
-    fun `R5 - marathon entry comes from Valencia`() {
+    fun `R5 - marathon entry comes from the race city`() {
         results[home] = forecast(inRange, cloud = 0.0)
-        results[valencia] = forecast(inRange, cloud = 100.0)
+        results[raceCity] = forecast(inRange, cloud = 100.0)
         val days = days(get(inRange))
 
-        assertEquals(listOf(home, valencia), calls)
+        assertEquals(listOf(home, raceCity), calls)
         assertEquals(FORECAST_DAYS, days.size)
         assertEquals(days.map { it.date }.sorted(), days.map { it.date })
         assertEquals(WeatherCondition.CLOUD, days.single { it.date == marathon }.condition)
@@ -93,7 +94,7 @@ class RunWeatherServiceTest {
     }
 
     @Test
-    fun `031 R10 - marathon temperature and wind come from Valencia too`() {
+    fun `031 R10 - marathon temperature and wind come from the race city too`() {
         fun withDaily(
             result: WeatherFetchResult,
             tempMax: Double,
@@ -101,7 +102,7 @@ class RunWeatherServiceTest {
             days = (0L until FORECAST_DAYS).map { DailyWeather(inRange.plusDays(it), 1.0, tempMax, 10.0, 90.0) },
         )
         results[home] = withDaily(forecast(inRange, cloud = 0.0), tempMax = 12.0)
-        results[valencia] = withDaily(forecast(inRange, cloud = 100.0), tempMax = 20.0)
+        results[raceCity] = withDaily(forecast(inRange, cloud = 100.0), tempMax = 20.0)
         val days = days(get(inRange))
 
         assertEquals(20.0, days.single { it.date == marathon }.daily?.tempMaxC)
@@ -109,14 +110,23 @@ class RunWeatherServiceTest {
     }
 
     @Test
-    fun `R5 - no Valencia data leaves the marathon blank`() {
+    fun `R5 - no data for the race city leaves the marathon blank`() {
         results[home] = forecast(inRange, cloud = 0.0)
         listOf(WeatherFetchResult.Unavailable, forecast(inRange, cloud = 100.0, days = 15)).forEach {
-            results[valencia] = it
+            results[raceCity] = it
             val days = days(get(inRange))
             assertEquals(FORECAST_DAYS - 1, days.size)
             assertEquals(false, days.any { day -> day.date == marathon })
         }
+    }
+
+    @Test
+    fun `without a race city the marathon is blank, not the weather at home`() {
+        results[home] = forecast(inRange, cloud = 0.0)
+        val days = days(get(inRange, race = null))
+        assertEquals(FORECAST_DAYS - 1, days.size)
+        assertEquals(false, days.any { it.date == marathon })
+        assertEquals(listOf(home), calls)
     }
 
     @Test
@@ -131,7 +141,7 @@ class RunWeatherServiceTest {
     }
 
     @Test
-    fun `R6 - home failure is unavailable and skips Valencia`() {
+    fun `R6 - home failure is unavailable and skips the race city`() {
         results[home] = WeatherFetchResult.Unavailable
         assertEquals(RunWeatherResult.Unavailable, get(inRange))
         assertEquals(listOf(home), calls)

@@ -81,7 +81,6 @@ class PersonIsolationTest {
             marathonPace = MarathonPaceSetting.NotConfigured,
             garminApiKey = MARINA_KEY,
             garminActivitiesFrom = LocalDate.of(2000, 1, 1),
-            buildWeeks = 18,
         )
     private val config = testConfig().copy(lthr = LthrSetting.Valid(Bpm(175)), marina = marina)
     private val ricardoDb = DatabaseFactory.connect(config.dbPath)
@@ -459,6 +458,7 @@ class PersonIsolationTest {
         val withPlan =
             config.copy(
                 weatherHome = WeatherLocation(10.5, 20.5),
+                raceLocation = WeatherLocation(39.47, -0.38),
                 marina =
                     marina.copy(
                         trainingPlanCsvPath = plan.toString(),

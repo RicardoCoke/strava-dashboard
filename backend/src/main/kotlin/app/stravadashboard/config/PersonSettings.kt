@@ -13,14 +13,11 @@ data class PersonSettings(
     val marathonPace: MarathonPaceSetting,
     val garminApiKey: String?,
     val garminActivitiesFrom: LocalDate,
-    val buildWeeks: Int,
     /** Withings as the weight source (feature 033): Ricardo's only, so Marina's is always null. */
     val withings: WithingsSettings? = null,
 ) {
     override fun toString(): String = "PersonSettings(<redacted>)"
 }
-
-private const val MARINA_BUILD_WEEKS = 18
 
 /** Marina's settings, or null when MARINA_DB_PATH isn't set (feature 021: no Strava app of her own any more). */
 internal fun marinaSettings(
@@ -49,7 +46,6 @@ internal fun marinaSettings(
         marathonPace = MarathonPaceSetting.parse(goalPace),
         garminApiKey = env.optional("MARINA_GARMIN_API_KEY"),
         garminActivitiesFrom = garminActivitiesFrom(env, "MARINA_GARMIN_ACTIVITIES_FROM"),
-        buildWeeks = MARINA_BUILD_WEEKS,
     )
 }
 

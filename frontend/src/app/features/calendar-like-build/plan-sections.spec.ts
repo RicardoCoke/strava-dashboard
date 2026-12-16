@@ -119,21 +119,6 @@ describe('BuildCalendar', () => {
     expect(squash(tuesday.querySelector('.numbers'))).toBe('8.50 km');
   });
 
-  it('marks the key workouts with the plan text', () => {
-    const element = calendar();
-    expect(element.querySelectorAll('.day.key-workout').length).toBe(2);
-
-    const thursday = element.querySelectorAll('.week')[13].querySelectorAll('.day')[3];
-    expect(squash(thursday.querySelector('.date'))).toBe('Thu 19 Nov');
-    expect(thursday.classList).toContain('key-workout');
-    expect(squash(thursday.querySelector('.session'))).toBe("50' E");
-
-    const tuesday = element.querySelectorAll('.week')[14].querySelectorAll('.day')[1];
-    expect(squash(tuesday.querySelector('.date'))).toBe('Tue 24 Nov');
-    expect(tuesday.classList).toContain('key-workout');
-    expect(squash(tuesday.querySelector('.session'))).toBe("50' E");
-  });
-
   describe('018 weather', () => {
     const withWeather = (weather: RunWeatherDay[], weeks = plan.weeks) =>
       render(BuildCalendar, { weeks, progress: plan.progress, weather });

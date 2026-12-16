@@ -53,7 +53,6 @@ class StartupSyncTest {
             marathonPace = MarathonPaceSetting.NotConfigured,
             garminApiKey = key,
             garminActivitiesFrom = LocalDate.of(2000, 1, 1),
-            buildWeeks = 18,
         )
 
     private val requests = CopyOnWriteArrayList<HttpRequestData>()

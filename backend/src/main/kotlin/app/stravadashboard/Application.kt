@@ -74,16 +74,21 @@ fun Application.module(
 
     val weatherSource = if (config.weatherHome == null) null else openMeteoSource(weatherEngine)
     val deps =
-        SharedDeps(config.weatherHome, weatherSource, backgroundSyncScope(), garminEngine, clock, zone, withingsEngine)
+        SharedDeps(
+            config.weatherHome,
+            config.raceLocation,
+            weatherSource,
+            backgroundSyncScope(),
+            garminEngine,
+            clock,
+            zone,
+            withingsEngine,
+        )
 
-    val ricardoStores = PersonStores(config.dbPath)
-    val marinaSettings = config.marina
-    val marinaStores = marinaSettings?.let { PersonStores(it.dbPath) }
-    val ricardo = personStack(config.ricardo, ricardoStores, trainingPlanSource, deps)
+    val ricardo = personStack(config.ricardo, PersonStores(config.dbPath), trainingPlanSource, deps)
     val marina =
-        marinaSettings?.let {
-            val planSource = TrainingPlanFileSource(it.trainingPlanCsvPath)
-            personStack(it, requireNotNull(marinaStores), planSource, deps)
+        config.marina?.let {
+            personStack(it, PersonStores(it.dbPath), TrainingPlanFileSource(it.trainingPlanCsvPath), deps)
         }
     // Fresh data as soon as the Pi boots, without waiting for a page to open (feature 022).
     if (syncAtStartup) launch { listOfNotNull(ricardo, marina).forEach { it.otherSync.startIfConfigured() } }

@@ -166,20 +166,6 @@
   }
 }
 
-// Biggest workouts of the build: light orange with dark text. Past and today keep their own look.
-.day.key-workout:not(.past, .today) {
-  border-color: #ffc48a;
-  background-color: #ffc48a;
-
-  .date,
-  .session,
-  .day-note,
-  .numbers,
-  .weather {
-    color: var(--color-bg);
-  }
-}
-
 // Brick runs: blue border and badge, so they stand out in the last weeks of the block.
 .day.brick {
   border-color: var(--color-strain);

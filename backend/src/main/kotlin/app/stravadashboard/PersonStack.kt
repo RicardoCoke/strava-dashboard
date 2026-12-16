@@ -91,6 +91,7 @@ internal class PersonStores(
 @Suppress("LongParameterList")
 internal class SharedDeps(
     val weatherHome: WeatherLocation?,
+    val raceLocation: WeatherLocation?,
     val weatherSource: OpenMeteoClient?,
     val scope: CoroutineScope,
     val garminEngine: HttpClientEngine?,
@@ -138,14 +139,7 @@ internal fun Application.personStack(
     val plan = TrainingPlanService(planSource, settings.trainingPlanStartDate, clock, zone)
     val load = TrainingLoadService(settings.lthr, runs, clock, zone)
     val marathonPace =
-        MarathonPaceService(
-            settings.marathonPace,
-            settings.trainingPlanStartDate,
-            settings.buildWeeks,
-            runs,
-            clock,
-            zone,
-        )
+        MarathonPaceService(settings.marathonPace, settings.trainingPlanStartDate, plan, runs, clock, zone)
     return PersonStack(OtherPersonSync(sync)) { other ->
         runningDashboardRoutes(RunningDashboardService(runs, settings.lthr, clock, zone))
         syncRoutes(sync, other)
@@ -161,7 +155,9 @@ internal fun Application.personStack(
         wellnessRoutes(WellnessService(garmin != null, stores.wellness, load, clock, zone))
         ringsRoutes(RingsService(garmin != null, stores.wellness, stores.ringDays, stores.sickDays, clock, zone))
         weeklySummaryRoutes(WeeklySummaryService(settings.lthr, runs, stores.wellness, clock, zone))
-        runWeatherRoutes(RunWeatherService(deps.weatherHome, deps.weatherSource, plan, clock, zone))
+        runWeatherRoutes(
+            RunWeatherService(deps.weatherHome, deps.raceLocation, deps.weatherSource, plan, clock, zone),
+        )
         workoutCompareRoutes(compare)
         weightRoutes(WeightService(stores.weight, clock, zone, withings?.let { stores.withingsLink }))
         if (withings != null && weightSync != null) {

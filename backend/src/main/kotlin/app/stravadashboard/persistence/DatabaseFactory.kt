@@ -46,7 +46,7 @@ object DatabaseFactory {
             addColumnIfMissing(RunLapsTable.tableName, RunLapsTable.averageHeartrate.name, "REAL")
             addColumnIfMissing(RunsTable.tableName, RunsTable.splitsSaved.name, "BOOLEAN")
             addColumnIfMissing(WellnessStateTable.tableName, WellnessStateTable.historyDays.name, "INTEGER")
-            refetchGarminSplitsOnce()
+            refetchGarminRunsOnce()
         }
         return database
     }
@@ -71,10 +71,11 @@ object DatabaseFactory {
     }
 
     /**
-     * Splits from Garmin files saved before 2026-12-15 counted pauses as running time. Clearing the flag once makes the
-     * next syncs fetch those runs again. Strava's splits, which can't be fetched any more, have a grade-adjusted speed.
+     * Before 2026-12-15 splits from Garmin files counted pauses as running time, and some run types were left out.
+     * This makes the next syncs list all Garmin activities and fetch those splits again, once. Splits from Strava
+     * can't be fetched any more; they are the ones with a grade-adjusted speed.
      */
-    private fun Transaction.refetchGarminSplitsOnce() {
+    private fun Transaction.refetchGarminRunsOnce() {
         var version = 0
         exec("PRAGMA user_version") { rows -> if (rows.next()) version = rows.getInt(1) }
         if (version > 0) return
@@ -83,6 +84,7 @@ object DatabaseFactory {
                 "AND average_heartrate IS NOT NULL " +
                 "AND id NOT IN (SELECT run_id FROM run_splits WHERE grade_adjusted_speed_mps IS NOT NULL)",
         )
+        exec("UPDATE sync_state SET history_start = NULL")
         exec("PRAGMA user_version = 1", explicitStatementType = StatementType.OTHER)
     }
 }

@@ -4,13 +4,11 @@ import {
   ElementRef,
   afterNextRender,
   computed,
-  inject,
   input,
   viewChild,
 } from '@angular/core';
 import { RunWeatherDay } from '../../../core/api/run-weather.models';
 import { BuildProgress, PlanWeek } from '../../../core/api/training-plan.models';
-import { PersonStore } from '../../../core/person/person.store';
 import { WeatherIcon } from '../../../shared/weather-icon/weather-icon';
 import { scrollTargetWeekIndex, weekRows } from '../plan-view';
 
@@ -40,7 +38,6 @@ import { scrollTargetWeekIndex, weekRows } from '../plan-view';
           @for (day of week.days; track day.date) {
             <div
               class="day"
-              [class.key-workout]="day.isKeyWorkout"
               [class.brick]="day.isBrick"
               [class.rest]="day.isRest"
               [class.race]="day.raceLabel !== null"
@@ -124,8 +121,7 @@ export class BuildCalendar {
   readonly progress = input.required<BuildProgress>();
   readonly weather = input<RunWeatherDay[]>([]);
 
-  private readonly person = inject(PersonStore).person;
-  protected readonly rows = computed(() => weekRows(this.weeks(), this.weather(), this.person()));
+  protected readonly rows = computed(() => weekRows(this.weeks(), this.weather()));
   private readonly scroller = viewChild.required<ElementRef<HTMLElement>>('scroller');
 
   constructor() {

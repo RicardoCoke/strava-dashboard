@@ -100,8 +100,9 @@ class GarminActivitySource(
         const val FIT_PATH = "/download-service/files/activity"
         const val FIT_CACHE_SIZE = 8
         const val LOAD_FACTOR = 0.75f
-        const val TREADMILL = "treadmill_running"
-        val RUNNING_TYPES = setOf("running", TREADMILL, "trail_running")
+
+        /** Run without GPS, so their distances come from the watch or a machine. */
+        val INDOOR_TYPES = setOf("treadmill_running", "indoor_running", "virtual_run")
     }
 
     /** Null when a start time isn't in Garmin's documented format; that activity is skipped, not the whole page. */
@@ -113,12 +114,13 @@ class GarminActivitySource(
         return ActivitySummary(
             id = ActivityId(activityId),
             name = activityName.orEmpty(),
-            sportType = if (typeKey in RUNNING_TYPES) RUN_SPORT_TYPE else typeKey,
+            // All of Garmin's run types: running, trail_running, track_running, virtual_run, ultra_run and so on.
+            sportType = if (typeKey.endsWith("running") || typeKey.endsWith("_run")) RUN_SPORT_TYPE else typeKey,
             startUtc = utc.toInstant(ZoneOffset.UTC),
             startLocal = local,
             distance = Meters(distance ?: 0.0),
             averageHeartRateBpm = averageHR,
-            trainer = typeKey == TREADMILL,
+            trainer = typeKey in INDOOR_TYPES,
         )
     }
 }

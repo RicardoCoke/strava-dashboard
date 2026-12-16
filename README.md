@@ -16,6 +16,8 @@ cp .env.example .env              # fill in DB_PATH and GARMIN_API_KEY
 cd backend && ./gradlew test      # downloads dependencies and runs the backend tests
 ```
 
+`RACE_LATITUDE` and `RACE_LONGITUDE` in `.env` say where the marathon in the plan is run, for its weather. Leave both out and race day shows no weather.
+
 ## Run locally
 ```bash
 # terminal 1
@@ -26,7 +28,7 @@ cd frontend && npm start          # http://localhost:4200 (proxies /api to the b
 ```
 
 ## Deploy to the Raspberry Pi
-The app runs at http://rcoke.local:8080 as the `strava-dashboard` systemd service, from `~/strava-dashboard` on the Pi. It is only reachable on the home network, over plain HTTP.
+The app runs at http://rcoke.local:8080 as the `strava-dashboard` systemd service, from `~/strava-dashboard` on the Pi. It is only reachable on the home network, over plain HTTP. It answers to an IP address, `localhost`, a name without a dot and names ending in `.local`; any other name gets a 403, so a website can't reach it through your browser.
 
 The Pi's `.env` differs from the local one: `HOST=0.0.0.0` and Linux paths. `FRONTEND_DIR` is set in the service file.
 

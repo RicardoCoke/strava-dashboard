@@ -107,6 +107,29 @@ class GarminActivitySourceTest {
     }
 
     @Test
+    fun `every Garmin run type is a Run, and the ones without GPS count as treadmill runs`() {
+        val types = listOf("track_running", "ultra_run", "indoor_running", "virtual_run", "walking")
+        val activities =
+            types.mapIndexed { id, type ->
+                """{"activityId":$id,"startTimeLocal":"2026-11-10 07:30:00","startTimeGMT":"2026-11-10 07:30:00",""" +
+                    """"activityType":{"typeKey":"$type"}}"""
+            }
+        val source =
+            source {
+                if (it.url.encodedPath == GARMIN_LIST_PATH) {
+                    respond(activities.toString(), HttpStatusCode.OK, json)
+                } else {
+                    garmin(it)
+                }
+            }
+
+        val listed = runBlocking { source.listActivities(now, 1, 200) } as SourceResult.Success
+
+        assertEquals(List(4) { RUN_SPORT_TYPE } + "walking", listed.value.map { it.sportType })
+        assertEquals(listOf(false, false, true, true, false), listed.value.map { it.trainer })
+    }
+
+    @Test
     fun `R3 - list query uses start limit and dates, and filters types itself`() {
         runBlocking { source().listActivities(Instant.parse("2026-11-10T00:00:00Z"), 3, 200) }
 

@@ -288,7 +288,8 @@ class ExposedRunRepositoryTest {
     }
 
     @Test
-    fun `Garmin splits saved before pauses were skipped are fetched again once, Strava splits are kept`() {
+    fun `Garmin runs saved before 2026-12-15 are listed and fetched again once, Strava splits are kept`() {
+        val syncState = ExposedSyncStateRepository(database)
         val garmin = listOf(Split(1, Meters(1000.0), Seconds(360), Meters(2.0), 150.0))
         runBlocking {
             runs.upsertSummaries(
@@ -301,6 +302,7 @@ class ExposedRunRepositoryTest {
             runs.saveDetail(ActivityId(1), ActivityDetail(null, emptyList(), Seconds(3000), garmin), NOW)
             runs.saveDetail(ActivityId(2), ActivityDetail(null, emptyList(), Seconds(3000), splits), NOW)
             runs.saveDetail(ActivityId(3), ActivityDetail(null, emptyList(), Seconds(3000), garmin), NOW)
+            syncState.save(SyncState(historyStart = NOW))
         }
 
         fun splitsAfterRestart() =
@@ -310,11 +312,14 @@ class ExposedRunRepositoryTest {
         // Back to how a file from before this version looks.
         jdbc { it.execute("PRAGMA user_version = 0") }
         assertEquals(mapOf(1L to garmin, 2L to splits, 3L to null), splitsAfterRestart())
+        assertNull(runBlocking { syncState.get() }.historyStart)
 
         runBlocking {
             runs.saveDetail(ActivityId(3), ActivityDetail(null, emptyList(), Seconds(3000), garmin), NOW)
+            syncState.save(SyncState(historyStart = NOW))
         }
         assertEquals(garmin, splitsAfterRestart()[3L])
+        assertEquals(NOW, runBlocking { syncState.get() }.historyStart)
     }
 
     private fun jdbc(block: (Statement) -> Unit) =

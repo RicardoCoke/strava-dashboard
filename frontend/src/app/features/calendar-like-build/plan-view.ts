@@ -6,7 +6,6 @@ import {
   TargetPace,
   TrainingPlanResponse,
 } from '../../core/api/training-plan.models';
-import { Person } from '../../core/person/person.store';
 import { formatWeekdayDayMonth } from '../../shared/format/dates';
 import { formatTwoDecimals } from '../../shared/format/numbers';
 import { formatPace } from '../../shared/format/pace';
@@ -113,12 +112,6 @@ export function paceRows(paces: TargetPace[]): PaceRow[] {
   });
 }
 
-// shortcut: pinned to calendar dates because the plan CSV can't mark a day, move to the CSV if the plan's start date changes.
-const KEY_WORKOUTS = new Map<string, { session?: string }>([
-  ['2026-11-19', {}],
-  ['2026-11-24', {}],
-]);
-
 /** A two-a-day ("AM 8k easy | PM gym") as [AM, PM] without the labels; otherwise the session alone. */
 function sessionSlots(session: string): string[] {
   const twoADay = /^AM\s+(.*?)\s*(?:\|\s*PM\s+(.*))?$/.exec(session);
@@ -140,7 +133,6 @@ export interface DayCell {
   /** Null for a plan without minutes (feature 019). */
   minutesText: string | null;
   kmText: string;
-  isKeyWorkout: boolean;
   /** The plan's session text mentions a brick run (a run straight off the bike). */
   isBrick: boolean;
   weather: WeatherCell | null;
@@ -161,13 +153,8 @@ export interface WeekRow {
   days: DayCell[];
 }
 
-export function weekRows(
-  weeks: PlanWeek[],
-  weather: RunWeatherDay[] = [],
-  person: Person = 'ricardo',
-): WeekRow[] {
+export function weekRows(weeks: PlanWeek[], weather: RunWeatherDay[] = []): WeekRow[] {
   const weatherByDate = new Map(weather.map((day) => [day.date, weatherCell(day)]));
-  const keyWorkouts = person === 'ricardo' ? KEY_WORKOUTS : new Map<string, { session?: string }>();
   return weeks.map((week) => {
     const hasSplit = week.easyPercent !== 0 || week.subtPercent !== 0;
     return {
@@ -179,17 +166,15 @@ export function weekRows(
         : null,
       isCurrentWeek: week.isCurrentWeek,
       days: week.days.map((day) => {
-        const session = keyWorkouts.get(day.date)?.session ?? day.session;
         return {
           date: day.date,
           dateText: formatWeekdayDayMonth(day.date, day.dayOfWeek),
-          sessionParts: sessionSlots(session).map((slot) =>
+          sessionParts: sessionSlots(day.session).map((slot) =>
             slot.replace(/\beasy\b/gi, 'E').split(/\b(bike)\b/i),
           ),
           note: day.note,
           minutesText: hasSplit ? `${day.totalMinutes} min` : null,
           kmText: `${formatTwoDecimals(day.distanceKm)} km`,
-          isKeyWorkout: keyWorkouts.has(day.date),
           isBrick: /\bbrick\b/i.test(day.session),
           weather: weatherByDate.get(day.date) ?? null,
           isRest: day.isRest,
