@@ -5,6 +5,7 @@ import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.DatabaseConfig
 import org.jetbrains.exposed.sql.SchemaUtils
 import org.jetbrains.exposed.sql.Transaction
+import org.jetbrains.exposed.sql.statements.StatementType
 import org.jetbrains.exposed.sql.transactions.experimental.newSuspendedTransaction
 import org.jetbrains.exposed.sql.transactions.transaction
 import java.nio.file.Path
@@ -49,6 +50,7 @@ object DatabaseFactory {
             addColumnIfMissing(RunLapsTable.tableName, RunLapsTable.averageHeartrate.name, "REAL")
             addColumnIfMissing(RunsTable.tableName, RunsTable.splitsSaved.name, "BOOLEAN")
             addColumnIfMissing(WellnessStateTable.tableName, WellnessStateTable.historyDays.name, "INTEGER")
+            refetchGarminSplitsOnce()
         }
         return database
     }
@@ -70,6 +72,22 @@ object DatabaseFactory {
         val existing = mutableListOf<String>()
         exec("PRAGMA table_info($table)") { rows -> while (rows.next()) existing += rows.getString("name") }
         if (column !in existing) exec("ALTER TABLE $table ADD COLUMN $column $sqlType")
+    }
+
+    /**
+     * Splits from Garmin files saved before 2026-12-15 counted pauses as running time. Clearing the flag once makes the
+     * next syncs fetch those runs again. Strava's splits, which can't be fetched any more, have a grade-adjusted speed.
+     */
+    private fun Transaction.refetchGarminSplitsOnce() {
+        var version = 0
+        exec("PRAGMA user_version") { rows -> if (rows.next()) version = rows.getInt(1) }
+        if (version > 0) return
+        exec(
+            "UPDATE runs SET splits_saved = NULL WHERE start_date_local >= '2026-11-10' AND trainer = 0 " +
+                "AND average_heartrate IS NOT NULL " +
+                "AND id NOT IN (SELECT run_id FROM run_splits WHERE grade_adjusted_speed_mps IS NOT NULL)",
+        )
+        exec("PRAGMA user_version = 1", explicitStatementType = StatementType.OTHER)
     }
 }
 

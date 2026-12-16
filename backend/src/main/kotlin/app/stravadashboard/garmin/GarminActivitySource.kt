@@ -55,7 +55,8 @@ class GarminActivitySource(
                 url(GarminConnect.BASE_URL + LIST_PATH)
                 parameter("start", (page - 1) * perPage)
                 parameter("limit", perPage)
-                parameter("startDate", LocalDate.ofInstant(after, zone).toString())
+                // A day early: the local date of a run far west of home can be the day before ours.
+                parameter("startDate", LocalDate.ofInstant(after, zone).minusDays(1).toString())
                 parameter("endDate", LocalDate.now(clock.withZone(zone)).plusDays(1).toString())
                 parameter("sortOrder", "asc")
             }.toSource { dtos -> dtos.mapNotNull { it.toSummary() } }

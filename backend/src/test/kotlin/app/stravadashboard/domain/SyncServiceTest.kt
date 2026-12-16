@@ -30,8 +30,6 @@ import app.stravadashboard.testsupport.tempDbPath
 import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.transactions.transaction
 import org.slf4j.LoggerFactory
@@ -251,24 +249,6 @@ class SyncServiceTest {
         clock.advance(Duration.ofMinutes(20))
         sync()
         assertTrue(runBlocking { runs.findAll() }.isEmpty())
-    }
-
-    @Test
-    fun `R4 - concurrent requests trigger one sync`() {
-        source.activities = listOf(summary(1, daysAgo(2)))
-        runBlocking { List(2) { async { service.syncIfDue() } }.awaitAll() }
-        assertEquals(1, source.calls.count { it.startsWith("list") })
-    }
-
-    @Test
-    fun `R4 - concurrent requests during a partial import share one sync`() {
-        source.activities = (1..100L).map { summary(it, daysAgo(20).plus(Duration.ofHours(it))) }
-
-        val outcomes = runBlocking { List(2) { async { service.syncIfDue() } }.awaitAll() }
-
-        assertEquals(1, source.calls.count { it.startsWith("list") })
-        assertEquals(80, source.calls.size)
-        assertEquals(outcomes.first(), outcomes.last())
     }
 
     @Test
@@ -609,8 +589,34 @@ class SyncServiceTest {
         source.failFromCall = 3
         source.failure = SourceResult.Unavailable
 
-        assertEquals(SyncStatus.SOURCE_UNAVAILABLE, sync().status)
+        assertEquals(SyncStatus.PARTIAL, sync().status)
         assertNull(runBlocking { runs.findAll() }.single().hrHistogram)
+    }
+
+    @Test
+    fun `one run the source can't deliver doesn't hold up the others`() {
+        source.activities = (1..3L).map { summary(it, daysAgo(it + 10)) }
+        source.failingCalls = setOf("detail:2", "hrstream:2")
+
+        assertEquals(SyncStatus.PARTIAL, sync().status)
+
+        val withHeartRate = runBlocking { runs.findAll() }.filter { it.hrHistogram != null }.map { it.id.value }
+        assertEquals(setOf(1L, 3L), withHeartRate.toSet())
+        // Only that run is left: the next sync tries it once and then waits, instead of using up the call budget.
+        source.calls.clear()
+        assertEquals(SyncStatus.SOURCE_UNAVAILABLE, sync().status)
+        sync()
+        assertEquals(listOf("list:1", "detail:2"), source.calls)
+    }
+
+    @Test
+    fun `a second failing run ends the sync`() {
+        source.activities = (1..5L).map { summary(it, daysAgo(it)) }
+        source.failFromCall = 2
+
+        assertEquals(SyncStatus.SOURCE_UNAVAILABLE, sync().status)
+
+        assertEquals(listOf("list:1", "detail:1", "detail:2"), source.calls)
     }
 
     @Test

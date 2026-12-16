@@ -119,7 +119,8 @@ class GarminActivitySourceTest {
             mapOf(
                 "start" to "400",
                 "limit" to "200",
-                "startDate" to "2026-11-10",
+                // A day before the instant asked for, so a run far west of home is never missing from the list.
+                "startDate" to "2026-11-09",
                 "endDate" to "2026-11-13",
                 "sortOrder" to "asc",
             ),

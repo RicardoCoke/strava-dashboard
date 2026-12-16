@@ -20,8 +20,6 @@ import app.stravadashboard.domain.ports.SyncStateRepository
 import app.stravadashboard.domain.ports.SyncStatus
 import app.stravadashboard.domain.trainingload.HrHistogramBuilder
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.time.Instant
@@ -50,8 +48,8 @@ private sealed interface ListPass {
  * Keeps the local run store in step with the activity source (Garmin Connect since feature 021): a one-time import
  * from the history start (6 months + 41 days), then incremental list passes, detail calls, speed-stream calls for
  * outdoor workouts, heart-rate stream calls for runs with heart rate, and pruning. Runs before [activitiesFrom] (the
- * Strava history) are never listed, fetched or changed by a sync, apart from pruning. Only one sync runs at a time,
- * and every source call is taken from [budget].
+ * Strava history) are never listed, fetched or changed by a sync, apart from pruning. Every source call is taken from
+ * [budget]. [BackgroundSync] makes sure only one sync runs at a time.
  * The rules for when and what to call live in [SyncPolicy].
  */
 @Suppress("LongParameterList")
@@ -64,34 +62,14 @@ class SyncService(
     private val activitiesFrom: LocalDate,
     private val budget: CallBudget = CallBudget(clock),
 ) {
-    private val mutex = Mutex()
-
-    // Guarded by [mutex]: how many sync attempts have finished, and the outcome of the last one.
-    @Volatile private var finishedAttempts = 0L
-    private var lastOutcome: SyncInfo? = null
-
-    /**
-     * Syncs if due. A request that had to wait for another request's sync reuses that outcome instead of starting a
-     * second sync straight after it (which, while an import is partial or the source is down, would still be "due").
-     */
     suspend fun syncIfDue(): SyncInfo {
-        val attemptsBeforeWaiting = finishedAttempts
-        return mutex.withLock {
-            lastOutcome.takeIf { finishedAttempts != attemptsBeforeWaiting } ?: syncNowIfDue()
-        }
-    }
-
-    private suspend fun syncNowIfDue(): SyncInfo {
         val now = clock.instant()
         val state = syncState.get()
         val pending = pendingCount(runs.findAll(), activitiesFrom)
         if (!SyncSchedule.isDue(state, pending, budget.view(), now)) {
             return SyncSchedule.idleInfo(state, pending, now)
         }
-        return sync(now).also {
-            lastOutcome = it
-            finishedAttempts++
-        }
+        return sync(now)
     }
 
     /** An unexpected error counts as the source being down; only its class name is logged (feature 009, AC5.4). */
@@ -194,13 +172,17 @@ class SyncService(
 
     /**
      * Detail and stream calls in priority order, sharing one cap. Each takes one unit of the budget first; when it
-     * runs out the batch ends, and the pending runs carry on in the next window.
+     * runs out the batch ends, and the pending runs carry on in the next window. One run the source can't deliver is
+     * skipped until the next sync, so it doesn't hold up the others; a second failure, or a rate limit, ends the batch.
      */
     private suspend fun activityCalls(now: Instant): SourceResult<Nothing>? {
         var remaining = MAX_ACTIVITY_CALLS_PER_SYNC
         var failure: SourceResult<Nothing>? = null
+        var skipped: ActivityId? = null
+        var succeeded = false
         for (phase in SyncPhase.entries) {
-            for (call in SyncPolicy.plan(phase, runs.findAll(), now, activitiesFrom).take(remaining)) {
+            val calls = SyncPolicy.plan(phase, runs.findAll(), now, activitiesFrom).filter { it.run.id != skipped }
+            for (call in calls.take(remaining)) {
                 if (failure != null || !budget.tryConsume()) {
                     remaining = 0
                     break
@@ -214,9 +196,15 @@ class SyncService(
                         workout != null -> fetchStream(call.run, workout, now)
                         else -> fetchDetail(call.run, now)
                     }
+                if (failure == null) succeeded = true
+                if (failure == SourceResult.Unavailable && skipped == null) {
+                    skipped = call.run.id
+                    failure = null
+                }
             }
         }
-        return failure
+        // With only the skipped run left to fetch, the failure is reported, which also waits 15 minutes before a retry.
+        return failure ?: SourceResult.Unavailable.takeIf { skipped != null && !succeeded }
     }
 
     /** A 404 means the activity was deleted at the source, so it is removed locally too. */

@@ -41,6 +41,9 @@ class FakeActivitySource : ActivitySource {
     var failFromCall: Int? = null
     var failure: SourceResult<Nothing> = SourceResult.Unavailable
 
+    /** Calls that always return [failure], written as they are recorded in [calls]. */
+    var failingCalls: Set<String> = emptySet()
+
     /** When set, every call throws it, like an unexpected bug or a driver error. */
     var exception: RuntimeException? = null
 
@@ -80,6 +83,6 @@ class FakeActivitySource : ActivitySource {
         calls += call
         exception?.let { throw it }
         val limit = failFromCall
-        return if (limit != null && calls.size >= limit) failure else block()
+        return if (call in failingCalls || (limit != null && calls.size >= limit)) failure else block()
     }
 }

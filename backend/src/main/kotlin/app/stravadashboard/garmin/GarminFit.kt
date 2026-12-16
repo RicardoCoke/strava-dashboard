@@ -10,6 +10,7 @@ import app.stravadashboard.domain.model.Seconds
 import app.stravadashboard.domain.model.SpeedStream
 import app.stravadashboard.domain.model.Split
 import app.stravadashboard.domain.model.roundHalfUpToInt
+import app.stravadashboard.domain.trainingload.HrHistogramBuilder
 import com.garmin.fit.FitDecoder
 import com.garmin.fit.LapMesg
 import com.garmin.fit.RecordMesg
@@ -140,9 +141,9 @@ private class SplitPoint(
 /**
  * Per-km splits from the records' cumulative distance (feature 021, AC4.4). A split closes at the first record at or
  * past the next whole kilometre; the remainder becomes a last, shorter split. Moving time counts the intervals in
- * which distance grew, and heart rate is time-weighted over them using each interval's later record. FIT has no
- * grade-adjusted speed, so the split carries the elevation difference instead and feature 016's hill adjustment
- * applies.
+ * which distance grew, except long gaps, which are pauses (the first record after one is often a few metres on). Heart
+ * rate is time-weighted over the same intervals using each one's later record. FIT has no grade-adjusted speed, so the
+ * split carries the elevation difference instead and feature 016's hill adjustment applies.
  */
 internal fun kmSplits(samples: List<FitSample>): List<Split> {
     val points = samples.mapNotNull { s -> s.distance?.let { SplitPoint(s.seconds, it, s.heartRate, s.altitude) } }
@@ -174,7 +175,7 @@ private class SplitAccumulator(
         current: SplitPoint,
     ) {
         val dt = current.seconds - previous.seconds
-        if (dt <= 0 || current.distance <= previous.distance) return
+        if (dt !in 1..HrHistogramBuilder.MAX_SAMPLE_GAP_SECONDS || current.distance <= previous.distance) return
         movingSeconds += dt
         current.heartRate?.let {
             hrWeighted += it.toDouble() * dt
