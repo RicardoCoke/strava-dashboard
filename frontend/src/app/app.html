@@ -1,3 +1,6 @@
 <main>
-  <router-outlet />
+  <!-- Keyed on the person: a flip destroys the page with its stores, timers and requests, so no old data stays (019). -->
+  @for (person of [store.person()]; track person) {
+    <router-outlet />
+  }
 </main>

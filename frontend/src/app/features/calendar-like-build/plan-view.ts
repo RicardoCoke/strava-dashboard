@@ -11,12 +11,10 @@ import { formatTwoDecimals } from '../../shared/format/numbers';
 import { formatPace } from '../../shared/format/pace';
 import { WeatherCell, weatherCell } from '../../shared/weather-icon/weather-icon';
 
-export type PlanErrorReason = 'unavailable' | 'invalid' | 'other';
-
 export type PlanState =
   | { kind: 'loading' }
   | { kind: 'notConfigured' }
-  | { kind: 'error'; reason: PlanErrorReason; message: string | null }
+  | { kind: 'error'; text?: string }
   | { kind: 'loaded'; data: TrainingPlanResponse };
 
 function stringField(body: unknown, key: string): string | null {
@@ -46,7 +44,7 @@ export function isTrainingPlanResponse(body: unknown): body is TrainingPlanRespo
 /** The section state for a failed request. */
 export function planErrorState(error: unknown): PlanState {
   if (!(error instanceof HttpErrorResponse)) {
-    return { kind: 'error', reason: 'other', message: null };
+    return { kind: 'error' };
   }
   const code = stringField(error.error, 'error');
   const message = stringField(error.error, 'message');
@@ -54,23 +52,12 @@ export function planErrorState(error: unknown): PlanState {
     return { kind: 'notConfigured' };
   }
   if (error.status === 503 && code === 'training_plan_unavailable') {
-    return { kind: 'error', reason: 'unavailable', message: null };
+    return { kind: 'error', text: "Couldn't read your training plan file." };
   }
   if (error.status === 422 && code === 'training_plan_invalid' && message !== null) {
-    return { kind: 'error', reason: 'invalid', message };
+    return { kind: 'error', text: `Your training plan file has a problem: ${message}` };
   }
-  return { kind: 'error', reason: 'other', message: null };
-}
-
-export function planErrorText(reason: PlanErrorReason, message: string | null): string {
-  switch (reason) {
-    case 'unavailable':
-      return "Couldn't read your training plan file.";
-    case 'invalid':
-      return `Your training plan file has a problem: ${message ?? ''}`;
-    case 'other':
-      return "Couldn't load your training plan.";
-  }
+  return { kind: 'error' };
 }
 
 /** The week row the calendar opens on: the current week, week 1 before the build, the last week after it. */

@@ -20,10 +20,10 @@ import {
   weatherDay,
 } from '../../testing/calendar-fixtures';
 import { formatShortDate } from '../../shared/format/dates';
+import { openInApp } from '../../testing/open-in-app';
 import { SyncStoreStub } from '../../testing/sync-store-stub';
 import { WeeklySummaryBell } from '../weekly-summary/weekly-summary-bell';
 import { CalendarPage } from './calendar-page';
-import { CalendarShell } from './calendar-shell';
 
 @Component({ selector: 'app-weekly-summary-bell', template: '' })
 class BellStub {}
@@ -462,9 +462,8 @@ describe('CalendarPage', () => {
     });
   });
 
-  it('R13 - flip recreates the calendar for the new person', () => {
-    const fixture = TestBed.createComponent(CalendarShell);
-    fixture.detectChanges();
+  it('R13 - flip recreates the calendar for the new person', async () => {
+    const fixture = await openInApp(CalendarPage);
     http.expectOne(WEATHER).flush({ days: [] });
     http.expectOne((r) => r.url === CALENDAR).flush(calendarResponse());
     fixture.detectChanges();

@@ -105,6 +105,7 @@ describe('RunningDashboardPage with the VO2max card', () => {
       http.expectOne('/api/dashboard/running'),
       http.expectOne('/api/training-load'),
       http.expectOne('/api/vo2max'),
+      http.expectOne('/api/training-plan'),
     ];
     expect(element().querySelector('[role="status"] app-ring-spinner, .loading')).toBeNull();
     expect(text()).not.toContain('Loading VO2max…');
@@ -112,6 +113,7 @@ describe('RunningDashboardPage with the VO2max card', () => {
     reloads[0].flush(dashboard());
     reloads[1].flush(trainingLoad());
     reloads[2].flush(vo2max());
+    reloads[3].flush(trainingPlan());
     fixture.detectChanges();
     // The first normalized load (cancelled by the refresh) and its reload.
     expect(http.match('/api/vo2max/normalized').length).toBe(2);

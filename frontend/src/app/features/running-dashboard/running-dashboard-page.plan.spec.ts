@@ -14,13 +14,14 @@ import {
   stubWellnessSection,
   stubWeeklySummaryBell,
 } from '../../testing/section-stubs';
-import { stubSyncStore } from '../../testing/sync-store-stub';
+import { SyncStoreStub, stubSyncStore } from '../../testing/sync-store-stub';
 import { stubRunWeather } from '../../testing/run-weather-stub';
 import { RunningDashboardPage } from './running-dashboard-page';
 
 describe('RunningDashboardPage with the marathon build section', () => {
   let fixture: ComponentFixture<RunningDashboardPage>;
   let http: HttpTestingController;
+  let sync: SyncStoreStub;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -33,7 +34,7 @@ describe('RunningDashboardPage with the marathon build section', () => {
     stubLongRunDriftSection();
     stubWellnessSection();
     stubRingsSection();
-    stubSyncStore();
+    sync = stubSyncStore();
     stubWeeklySummaryBell();
     stubTrainingLoadSection();
     stubMarathonPaceSection();
@@ -124,6 +125,29 @@ describe('RunningDashboardPage with the marathon build section', () => {
     fixture.detectChanges();
     expect(bottom()?.children.length).toBe(0);
     expect(element().querySelectorAll('button.retry').length).toBe(1);
+  });
+
+  it('moves today on after a sync, in a tab that stayed open overnight', () => {
+    const planWithToday = (today: string) => {
+      const plan = trainingPlan();
+      const weeks = plan.weeks.map((week) => ({
+        ...week,
+        days: week.days.map((day) => ({ ...day, isToday: day.date === today })),
+      }));
+      return { ...plan, weeks };
+    };
+    const today = () => element().querySelector('.day.today .date')?.textContent;
+    http.expectOne('/api/training-plan').flush(planWithToday('2026-10-31'));
+    fixture.detectChanges();
+    expect(today()).toBe('Sat 31 Oct');
+
+    sync.finish();
+    fixture.detectChanges();
+    const reload = http.expectOne('/api/training-plan');
+    expect(today()).toBe('Sat 31 Oct');
+    reload.flush(planWithToday('2026-11-01'));
+    fixture.detectChanges();
+    expect(today()).toBe('Sun 1 Nov');
   });
 
   it('004 R16 - a new visit loads the plan again', () => {

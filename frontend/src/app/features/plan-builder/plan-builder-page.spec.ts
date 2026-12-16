@@ -16,10 +16,10 @@ import {
 } from '../../core/api/plan-builder.models';
 import { personInterceptor } from '../../core/interceptors/person.interceptor';
 import { PersonStore } from '../../core/person/person.store';
+import { openInApp } from '../../testing/open-in-app';
 import { trainingPlan } from '../../testing/training-plan-fixtures';
 import { WeeklySummaryBell } from '../weekly-summary/weekly-summary-bell';
 import { PlanBuilderPage } from './plan-builder-page';
-import { PlanBuilderShell } from './plan-builder-shell';
 import { PREVIEW_DEBOUNCE_MS, emptyWeek, initialPaces } from './plan-draft';
 
 @Component({ selector: 'app-weekly-summary-bell', template: '' })
@@ -113,10 +113,8 @@ describe('PlanBuilderPage', () => {
     fixture.detectChanges();
   }
 
-  function create(shell = false): void {
-    fixture = shell
-      ? TestBed.createComponent(PlanBuilderShell)
-      : TestBed.createComponent(PlanBuilderPage);
+  function create(): void {
+    fixture = TestBed.createComponent(PlanBuilderPage);
     render();
   }
 
@@ -871,8 +869,9 @@ describe('PlanBuilderPage', () => {
     answer(nextPreview(), previewResponse({}, 1));
   });
 
-  it('R13 - flip starts a fresh builder', () => {
-    create(true);
+  it('R13 - flip starts a fresh builder', async () => {
+    fixture = await openInApp(PlanBuilderPage);
+    render();
     answerPlan();
     type(input('Typical week Monday note'), 'hilly');
     TestBed.inject(PersonStore).select('marina');

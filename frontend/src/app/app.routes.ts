@@ -5,29 +5,31 @@ export const routes: Routes = [
     path: '',
     pathMatch: 'full',
     loadComponent: () =>
-      import('./features/running-dashboard/dashboard-shell').then((m) => m.DashboardShell),
+      import('./features/running-dashboard/running-dashboard-page').then(
+        (m) => m.RunningDashboardPage,
+      ),
   },
   {
     path: 'recovery',
-    loadComponent: () => import('./features/recovery/recovery-shell').then((m) => m.RecoveryShell),
+    loadComponent: () => import('./features/recovery/recovery-page').then((m) => m.RecoveryPage),
   },
   {
     path: 'calendar',
-    loadComponent: () => import('./features/calendar/calendar-shell').then((m) => m.CalendarShell),
+    loadComponent: () => import('./features/calendar/calendar-page').then((m) => m.CalendarPage),
   },
   {
     path: 'compare',
     loadComponent: () =>
-      import('./features/workout-compare/workout-compare-shell').then((m) => m.WorkoutCompareShell),
+      import('./features/workout-compare/workout-compare-page').then((m) => m.WorkoutComparePage),
   },
   {
     path: 'plan-builder',
     loadComponent: () =>
-      import('./features/plan-builder/plan-builder-shell').then((m) => m.PlanBuilderShell),
+      import('./features/plan-builder/plan-builder-page').then((m) => m.PlanBuilderPage),
   },
   {
     path: 'weight',
-    loadComponent: () => import('./features/weight/weight-shell').then((m) => m.WeightShell),
+    loadComponent: () => import('./features/weight/weight-page').then((m) => m.WeightPage),
   },
   { path: '**', redirectTo: '' },
 ];

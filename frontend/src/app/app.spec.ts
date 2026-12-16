@@ -1,9 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { Router, provideRouter, withNavigationErrorHandler } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { App } from './app';
+import { openAfresh } from './app.config';
 import { routes } from './app.routes';
 import { stubCharts } from './testing/dashboard-fixtures';
 
@@ -86,5 +87,37 @@ describe('App', () => {
     expect(router.url).toBe('/');
     expect((fixture.nativeElement as HTMLElement).querySelector('footer')).toBeNull();
     TestBed.inject(HttpTestingController).match('/api/dashboard/running');
+  });
+});
+
+describe('a page that fails to load', () => {
+  const assign = vi.fn();
+  let router: Router;
+
+  beforeEach(() => {
+    assign.mockClear();
+    vi.stubGlobal('location', { assign });
+    const gone = () => Promise.reject(new Error('Failed to fetch dynamically imported module'));
+    const pages = [
+      { path: '', children: [] },
+      { path: 'gone', loadComponent: gone },
+    ];
+    TestBed.configureTestingModule({
+      providers: [provideRouter(pages, withNavigationErrorHandler(openAfresh))],
+    });
+    router = TestBed.inject(Router);
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('is opened afresh after a click in an open tab', async () => {
+    await router.navigateByUrl('/');
+    await expect(router.navigateByUrl('/gone')).rejects.toThrow();
+    expect(assign).toHaveBeenCalledExactlyOnceWith('/gone');
+  });
+
+  it('is not opened again when it is the first page', async () => {
+    await expect(router.navigateByUrl('/gone')).rejects.toThrow();
+    expect(assign).not.toHaveBeenCalled();
   });
 });

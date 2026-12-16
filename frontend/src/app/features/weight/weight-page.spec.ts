@@ -8,11 +8,11 @@ import { personInterceptor } from '../../core/interceptors/person.interceptor';
 import { PersonStore } from '../../core/person/person.store';
 import { SyncStore } from '../../core/sync/sync.store';
 import { stubCharts } from '../../testing/dashboard-fixtures';
+import { openInApp } from '../../testing/open-in-app';
 import { SyncStoreStub } from '../../testing/sync-store-stub';
 import { WEIGHT_BODY, weightDay, weightWeek } from '../../testing/weight-fixtures';
 import { WeeklySummaryBell } from '../weekly-summary/weekly-summary-bell';
 import { WeightPage } from './weight-page';
-import { WeightShell } from './weight-shell';
 
 @Component({ selector: 'app-weekly-summary-bell', template: '' })
 class BellStub {}
@@ -403,9 +403,8 @@ describe('WeightPage', () => {
     });
   });
 
-  it('R7 - flip recreates weight page with new person', () => {
-    const fixture = TestBed.createComponent(WeightShell);
-    fixture.detectChanges();
+  it('R7 - flip recreates weight page with new person', async () => {
+    const fixture = await openInApp(WeightPage);
     http.expectOne((r) => r.url === WEIGHT).flush(WEIGHT_BODY);
     fixture.detectChanges();
     (fixture.nativeElement.querySelectorAll('.range button')[0] as HTMLButtonElement).click();
