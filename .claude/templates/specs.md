@@ -22,12 +22,11 @@
 
 ## Design
 
-### Data from Strava
-- Endpoints: <e.g. `GET /athlete/activities` (page, per_page, after)>
-- Scopes: <minimum needed>
+### Data from Garmin (or Withings, Open-Meteo)
+- Endpoints: <path and parameters, or "none: only stored data">
 - Fields used: <list>
-- Sync & caching: <incremental by `after`, refresh trigger>
-- Errors: 401 → <behaviour> · 429 → <behaviour> · network failure → <behaviour>
+- Sync & storage: <when it is fetched, what is stored>
+- Errors: rejected key → <behaviour> · 429 → <behaviour> · network failure → <behaviour>
 
 ### Domain model & logic
 <New/changed models and pure functions. Units, rounding, time-zone rules.>
@@ -37,7 +36,7 @@
 
 ### Backend API
 For each endpoint:
-- `GET /api/...`: query params, auth required
+- `GET /api/...`: query params (the person comes from the `X-Person` header)
 - Response (JSON, exact):
 ```json
 { }
@@ -66,7 +65,6 @@ For each endpoint:
 ## Privacy
 - Data fields & sensitivity:
 - Storage & retention:
-- Scopes:
 - Applicable privacy-check items: <#s and how they're satisfied>
 
 ## Test plan
