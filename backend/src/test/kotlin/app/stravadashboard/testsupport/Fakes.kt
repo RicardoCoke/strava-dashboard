@@ -3,6 +3,7 @@ package app.stravadashboard.testsupport
 import app.stravadashboard.domain.model.ActivityId
 import app.stravadashboard.domain.model.DriftStream
 import app.stravadashboard.domain.model.HeartRateStream
+import app.stravadashboard.domain.model.RunStream
 import app.stravadashboard.domain.model.SpeedStream
 import app.stravadashboard.domain.ports.ActivityDetail
 import app.stravadashboard.domain.ports.ActivitySource
@@ -34,6 +35,7 @@ class FakeActivitySource : ActivitySource {
     val streams = mutableMapOf<Long, SpeedStream>()
     val hrStreams = mutableMapOf<Long, HeartRateStream>()
     val driftStreams = mutableMapOf<Long, DriftStream>()
+    val runStreams = mutableMapOf<Long, RunStream>()
     val calls = mutableListOf<String>()
     val listAfters = mutableListOf<Instant>()
 
@@ -74,6 +76,11 @@ class FakeActivitySource : ActivitySource {
     override suspend fun driftStream(id: ActivityId): SourceResult<DriftStream> =
         record("driftstream:${id.value}") {
             driftStreams[id.value]?.let { SourceResult.Success(it) } ?: SourceResult.NotFound
+        }
+
+    override suspend fun runStream(id: ActivityId): SourceResult<RunStream> =
+        record("runstream:${id.value}") {
+            runStreams[id.value]?.let { SourceResult.Success(it) } ?: SourceResult.NotFound
         }
 
     private fun <T> record(

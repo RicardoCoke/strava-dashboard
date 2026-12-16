@@ -3,7 +3,6 @@ package app.stravadashboard.domain
 import app.stravadashboard.domain.model.Meters
 import app.stravadashboard.domain.model.RunActivity
 import app.stravadashboard.domain.model.toKmOneDecimal
-import app.stravadashboard.domain.trainingload.HrZones
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
@@ -30,7 +29,7 @@ object WeeklyDistance {
     fun compute(
         runs: List<RunActivity>,
         today: LocalDate,
-        zones: HrZones? = null,
+        zones: HeartRateZones? = null,
     ): List<WeekTotal> {
         val currentWeekStart = weekStartOf(today)
         val runsByWeek =

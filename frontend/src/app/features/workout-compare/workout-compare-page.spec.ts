@@ -16,7 +16,12 @@ import { ChartComponent } from '../../shared/chart/chart';
 import { stubCharts } from '../../testing/dashboard-fixtures';
 import { openInApp } from '../../testing/open-in-app';
 import { SyncStoreStub } from '../../testing/sync-store-stub';
-import { COMPARE_RUNS, PIECES, comparison } from '../../testing/workout-compare-fixtures';
+import {
+  COMPARE_RUNS,
+  PIECES,
+  comparison,
+  kmComparison,
+} from '../../testing/workout-compare-fixtures';
 import { WeeklySummaryBell } from '../weekly-summary/weekly-summary-bell';
 import { WorkoutComparePage } from './workout-compare-page';
 import { DRIFT_FOOTNOTE, PIECES_CAVEAT } from './workout-compare.view';
@@ -70,8 +75,15 @@ describe('WorkoutComparePage', () => {
       root?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
     const filterButtons = () =>
       Array.from(el().querySelectorAll<HTMLButtonElement>('[aria-label="Run type"] button'));
-    const axisButtons = () =>
-      Array.from(el().querySelectorAll<HTMLButtonElement>('[aria-label="Chart x-axis"] button'));
+    const buttons = (group: string) =>
+      Array.from(el().querySelectorAll<HTMLButtonElement>(`[aria-label="${group}"] button`));
+    const pressed = (group: string) =>
+      buttons(group).map((button) => [text(button), button.getAttribute('aria-pressed')]);
+    const press = (group: string, index: number) => {
+      buttons(group)[index].click();
+      fixture.detectChanges();
+    };
+    const chartLabel = () => el().querySelector('.chart-stub')?.getAttribute('aria-label');
     const boxes = () => Array.from(el().querySelectorAll<HTMLInputElement>('.row input'));
     const compareArea = () => el().querySelector('.compare');
     const texts = (root: Element | null, selector: string) =>
@@ -102,6 +114,14 @@ describe('WorkoutComparePage', () => {
       check(0);
       check(1);
       compareRequest().flush(body);
+      fixture.detectChanges();
+    }
+
+    /** Picks the second run again, so the pair is compared anew. */
+    function reselect(data: WorkoutCompareResponse): void {
+      check(1);
+      check(1);
+      compareRequest().flush(data);
       fixture.detectChanges();
     }
 
@@ -260,108 +280,149 @@ describe('WorkoutComparePage', () => {
       const retry = compareRequest();
       expect(retry.request.urlWithParams).toBe('/api/workout-compare?a=2&b=1');
       retry.flush(
-        comparison({
+        kmComparison({
           resolution: 'splits',
-          coarse: { reason: 'treadmill', runId: 2, retryAfter: null },
+          coarse: { reason: 'noDetailFile', runId: 2, retryAfter: null },
         }),
       );
       fixture.detectChanges();
       expect(text(compareArea()?.querySelector('.coarse') ?? null)).toBe(
-        'Showing per-km splits, which are coarser than second-by-second data: the Later · 24 Nov run is a treadmill run.',
+        'Showing per-km splits, which are coarser than second-by-second data: Garmin Connect has no detailed data for the Later · 24 Nov run.',
       );
       expect(el().querySelector('.chart-stub')).not.toBeNull();
     });
 
-    it('R7 - x axis switches between distance and time without a request', () => {
+    it('035 R10 - opens on intervals only when available', () => {
       loadComparison();
-      expect(axisButtons().map((b) => [text(b), b.getAttribute('aria-pressed')])).toEqual([
-        ['Distance', 'true'],
-        ['Time', 'false'],
+      expect(pressed('Chart view')).toEqual([
+        ['Whole run', 'false'],
+        ['Intervals only', 'true'],
       ]);
-      const chart = () => el().querySelector('.chart-stub')?.getAttribute('aria-label');
-      expect(chart()).toBe('Pace and heart rate of two runs by distance');
+      expect(pressed('Chart x-axis')).toEqual([
+        ['Distance', 'false'],
+        ['Time', 'true'],
+      ]);
+      expect(chartLabel()).toBe(
+        'Pace, power, heart rate and cadence of two runs by time, intervals only',
+      );
 
-      axisButtons()[1].click();
-      fixture.detectChanges();
-      expect(chart()).toBe('Pace and heart rate of two runs by time');
-      expect(axisButtons()[1].getAttribute('aria-pressed')).toBe('true');
+      press('Chart view', 0);
+      press('Chart x-axis', 0);
+      expect(chartLabel()).toBe('Pace, power, heart rate and cadence of two runs by distance');
+      expect(el().querySelectorAll('.table-card tbody tr').length).toBe(3);
       http.expectNone(() => true);
+
+      // Decided again for the next pair.
+      reselect(comparison());
+      expect(chartLabel()).toContain('by time, intervals only');
     });
 
-    it('R7 - a legend click survives an axis switch', () => {
-      loadComparison();
-      const chart = () =>
-        fixture.debugElement.query(By.directive(ChartComponent))
-          .componentInstance as ChartComponent;
-      const selected = () =>
-        (chart().options() as { legend: { selected: object } }).legend.selected;
-
-      const before = chart().options();
-      chart().legendChange.emit({ 'Earlier · 10 Nov': false, 'Later · 24 Nov': true });
-      fixture.detectChanges();
-      // ECharts hides the run itself; rebuilding would also reset the scroll bar.
-      expect(chart().options()).toBe(before);
-      axisButtons()[1].click();
-      fixture.detectChanges();
-
-      expect(selected()).toEqual({ 'Earlier · 10 Nov': false, 'Later · 24 Nov': true });
+    it('035 R10 - disabled switch says why', () => {
+      loadComparison(kmComparison());
+      expect(buttons('Chart view')[1].disabled).toBe(true);
+      expect(pressed('Chart view')[0]).toEqual(['Whole run', 'true']);
+      expect(pressed('Chart x-axis')[0]).toEqual(['Distance', 'true']);
+      expect(text(el().querySelector('.view-note'))).toBe(
+        'Intervals only needs two interval workouts.',
+      );
     });
+
+    const chart = () =>
+      fixture.debugElement.query(By.directive(ChartComponent)).componentInstance as ChartComponent;
+    const dataZoom = () => chart().options()['dataZoom'] as { start: number; end: number }[];
 
     it('R7 - zoom buttons pick 1x, 2x or 4x without a request', () => {
       loadComparison();
-      const zoomButtons = () =>
-        Array.from(el().querySelectorAll<HTMLButtonElement>('[aria-label="Chart zoom"] button'));
-      const dataZoom = () =>
-        (
-          fixture.debugElement.query(By.directive(ChartComponent))
-            .componentInstance as ChartComponent
-        ).options()['dataZoom'] as { end: number }[] | undefined;
-
-      expect(zoomButtons().map((b) => [text(b), b.getAttribute('aria-pressed')])).toEqual([
+      expect(pressed('Chart zoom')).toEqual([
         ['1x', 'true'],
         ['2x', 'false'],
         ['4x', 'false'],
       ]);
-      expect(dataZoom()).toBeUndefined();
-
-      zoomButtons()[2].click();
-      fixture.detectChanges();
-      expect(zoomButtons()[2].getAttribute('aria-pressed')).toBe('true');
-      expect(dataZoom()?.[0].end).toBe(25);
-
-      axisButtons()[1].click();
-      fixture.detectChanges();
-      expect(dataZoom()?.[0].end).toBe(25);
+      expect(dataZoom()[0].end).toBe(100);
+      press('Chart zoom', 2);
+      expect(buttons('Chart zoom')[2].getAttribute('aria-pressed')).toBe('true');
+      expect(dataZoom()[0].end).toBe(25);
       http.expectNone(() => true);
     });
 
-    it('R7 - missing points notes and caption', () => {
-      const data = comparison();
-      loadComparison(comparison({ runs: [{ ...data.runs[0], points: [] }, data.runs[1]] }));
-      const card = () => el().querySelector('.chart-card');
-      expect(texts(card(), '.note')).toEqual([
-        'No per-km data for the Earlier · 10 Nov run.',
-        'Solid line: pace · dashed line: heart rate',
+    it('035 R6 - a run and all its parts switch off together', () => {
+      loadComparison();
+      const headers = () =>
+        ['.stats-card', '.table-card', 'app-zone-table'].map(
+          (card) => el().querySelectorAll(`${card} thead th`).length,
+        );
+      expect(pressed('Runs shown')).toEqual([
+        ['Earlier · 10 Nov', 'true'],
+        ['Later · 24 Nov', 'true'],
       ]);
+      expect(headers()).toEqual([3, 4, 3]);
+
+      press('Runs shown', 0);
+      expect(pressed('Runs shown')[0]).toEqual(['Earlier · 10 Nov', 'false']);
+      expect(headers()).toEqual([2, 2, 2]); // the Difference column is gone too
+      const areas = ['app-compare-graphs', '.stats-card', '.table-card', 'app-zone-table'];
+      for (const area of areas) {
+        expect(text(el().querySelector(area)), area).toContain('Later · 24 Nov');
+        expect(text(el().querySelector(area)), area).not.toContain('Earlier · 10 Nov');
+      }
+
+      press('Runs shown', 1);
+      expect(text(el().querySelector('.prompt'))).toBe('Both runs are switched off.');
+      expect(el().querySelector('table, app-compare-graphs')).toBeNull();
+      http.expectNone(() => true);
+    });
+
+    it('035 R6 - the visible part stays when both runs were off, and resets with the x axis', () => {
+      loadComparison();
+      press('Chart zoom', 2);
+      chart().zoomChange.emit({ start: 50, end: 75 });
+      fixture.detectChanges();
+
+      press('Runs shown', 0);
+      press('Runs shown', 1);
+      press('Runs shown', 0);
+      expect(dataZoom()[0]).toMatchObject({ start: 50, end: 75 });
+
+      for (const [group, index] of [
+        ['Chart x-axis', 0],
+        ['Chart view', 0],
+        ['Chart zoom', 1],
+      ] as const) {
+        chart().zoomChange.emit({ start: 50, end: 75 });
+        press(group, index);
+        expect(dataZoom()[0].start, group).toBe(0);
+      }
+    });
+
+    it('035 R6 - a new pair starts with both runs on', () => {
+      loadComparison();
+      press('Runs shown', 0);
+      reselect(comparison());
+      expect(pressed('Runs shown').map(([, on]) => on)).toEqual(['true', 'true']);
+    });
+
+    it('R7 - missing points notes', () => {
+      const data = kmComparison();
+      loadComparison(kmComparison({ runs: [{ ...data.runs[0], points: [] }, data.runs[1]] }));
+      const card = () => el().querySelector('.chart-card');
+      expect(texts(card(), '.note')).toEqual(['No per-km data for the Earlier · 10 Nov run.']);
       expect(el().querySelector('.chart-stub')).not.toBeNull();
 
-      filterButtons()[0].click();
-      fixture.detectChanges();
-      respondRuns();
-      check(0);
-      check(1);
-      compareRequest().flush(
-        comparison({
+      reselect(
+        kmComparison({
           runs: [
             { ...data.runs[0], points: [] },
             { ...data.runs[1], points: [] },
           ],
+          table: { ...data.table, average: null, rows: [] },
         }),
       );
-      fixture.detectChanges();
       expect(text(card())).toBe('No pace data for these runs.');
       expect(el().querySelector('.chart-stub')).toBeNull();
       expect(el().querySelector('.stats-card')).not.toBeNull();
+      expect(text(el().querySelector('.table-card'))).toBe(
+        'KilometresNo per-km data for these runs.',
+      );
     });
 
     it('R8 - stats table formats and drift footnote', () => {
@@ -370,60 +431,38 @@ describe('WorkoutComparePage', () => {
       const headers = Array.from(card?.querySelectorAll('thead th') ?? []).map((th) => text(th));
       expect(headers).toEqual([
         'Stat',
-        'Earlier · 10 Nov5x6min threshold',
-        'Later · 24 Nov8x3min hills',
+        'Earlier · 10 Nov 5x6min threshold',
+        'Later · 24 Nov 8x3min hills',
       ]);
       expect(card?.querySelectorAll('tbody tr').length).toBe(7);
       expect(texts(card, 'tbody tr:last-child > *')).toEqual(['HR drift', '—', '+3.8%']);
       expect(text(card)).toContain(DRIFT_FOOTNOTE);
     });
 
-    it('R12 - pieces caveat shown only in pieces mode', () => {
+    it('035 R11 - table cells, differences and notes', () => {
       loadComparison();
-      const card = () => el().querySelector('.reps-card');
-      expect(card()?.querySelectorAll('tbody tr').length).toBe(4);
+      const card = () => el().querySelector('.table-card');
+      expect(text(card()?.querySelector('h2') ?? null)).toBe('Reps');
       expect(texts(card(), 'tbody tr:first-child > *')).toEqual([
         'All',
-        '4:12 /km · 166 bpm',
-        '4:04 /km · 163 bpm',
-        '8 s/km faster · −3.0 bpm',
+        '4:12 /km166 bpm285 W178 spm',
+        '4:04 /km163 bpm290 W178 spm',
+        '8 s/km faster−3 bpm+5 W0 spm',
       ]);
       expect(text(card())).toContain('5x6min as 3-min pieces');
       expect(text(card())).toContain(PIECES_CAVEAT);
 
-      const reselect = (data: WorkoutCompareResponse) => {
-        check(1);
-        check(1);
-        compareRequest().flush(data);
-        fixture.detectChanges();
-      };
       reselect(
-        comparison({ reps: { ...PIECES, mode: 'reps', pieceMinutes: null, piecesRunId: null } }),
+        comparison({ table: { ...PIECES, mode: 'reps', pieceMinutes: null, piecesRunId: null } }),
       );
-      expect(card()).not.toBeNull();
-      expect(text(card())).not.toContain(PIECES_CAVEAT);
+      expect(texts(card(), '.note')).toEqual([]);
 
-      reselect(
-        comparison({
-          reps: {
-            ...PIECES,
-            mode: 'unavailable',
-            unavailableReason: 'noDetailedData',
-            average: null,
-            pairs: [],
-          },
-        }),
-      );
-      expect(texts(card(), 'p, li')).toEqual([
-        "Reps can't be compared without detailed data for both runs.",
-        'Whole-session averages:',
-        'Earlier · 10 Nov: 5:11 /km · 149 bpm',
-        'Later · 24 Nov: 5:06 /km · 147 bpm',
+      reselect(kmComparison({ intervalsUnavailable: { reason: 'repsNotFound', runId: 1 } }));
+      expect(text(card()?.querySelector('h2') ?? null)).toBe('Kilometres');
+      expect(texts(card(), '.note')).toEqual([
+        "Showing kilometres: couldn't find the 5x6min reps in the Earlier · 10 Nov run.",
+        'The last row can be shorter than 1 km.',
       ]);
-      expect(card()?.querySelector('table')).toBeNull();
-
-      reselect(comparison({ reps: null }));
-      expect(card()).toBeNull();
     });
   });
 

@@ -44,7 +44,17 @@ describe('dark theme palette', () => {
       weighIn: '#9aa3ad',
       weightTrend: '#00f19f',
       weightBand: 'rgba(0, 241, 159, 0.12)',
+      hrZones: ['#3db49d', '#3db43d', '#fcd548', '#fc9c48', '#e34072', '#8a63d6', '#797386'],
     });
+  });
+
+  it('035 R13 - seven zone colours reach 3 to 1 on the card surfaces', () => {
+    expect(palette.hrZones.length).toBe(7);
+    palette.hrZones.forEach((zone) =>
+      [palette.surface, palette.surfaceRaised].forEach((bg) =>
+        expect(contrast(zone, bg), `${zone} on ${bg}`).toBeGreaterThanOrEqual(3),
+      ),
+    );
   });
 
   it('032 R12 - weight colours reuse existing values', () => {

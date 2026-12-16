@@ -1,19 +1,29 @@
 import { formatDate } from '@angular/common';
 import { CoarseReason } from '../../core/api/workout-compare.models';
-import { COMPARE_RUNS, PIECES, comparison } from '../../testing/workout-compare-fixtures';
+import {
+  COMPARE_RUNS,
+  PIECES,
+  comparison,
+  kmComparison,
+  lap,
+} from '../../testing/workout-compare-fixtures';
 import {
   coarseNote,
   hasNoPoints,
+  lapLines,
+  lapTitle,
   listRowText,
   missingPointsNote,
   promptText,
-  repHeaders,
-  repRows,
-  repsNote,
   showDriftFootnote,
   statsHeaders,
   statsRows,
+  tableHeaders,
+  tableNote,
+  tableRows,
+  tableTitle,
   typeLabel,
+  viewNote,
 } from './workout-compare.view';
 
 describe('workout compare view', () => {
@@ -45,7 +55,6 @@ describe('workout compare view', () => {
     expect(note('beforeGarmin', 1)).toBe(
       `${prefix}the Earlier · 10 Nov run was synced from Strava, which kept no detailed data.`,
     );
-    expect(note('treadmill', 2)).toBe(`${prefix}the Later · 24 Nov run is a treadmill run.`);
     expect(note('noDetailFile', 2)).toBe(
       `${prefix}Garmin Connect has no detailed data for the Later · 24 Nov run.`,
     );
@@ -86,67 +95,82 @@ describe('workout compare view', () => {
       { label: 'Later · 24 Nov', detail: '8x3min hills' },
     ]);
     expect(statsRows(data)).toEqual([
-      { label: 'Distance', earlier: '11.2 km', later: '10.1 km' },
-      { label: 'Moving time', earlier: '58:00', later: '51:30' },
-      { label: 'Avg pace', earlier: '5:11 /km', later: '5:06 /km' },
-      { label: 'Avg HR', earlier: '149 bpm', later: '147 bpm' },
-      { label: 'Elevation gain', earlier: '38 m', later: '25 m' },
-      { label: 'Efficiency factor', earlier: '1.30', later: '1.33' },
-      { label: 'HR drift', earlier: '—', later: '+3.8%' },
+      { label: 'Distance', values: ['11.2 km', '10.1 km'] },
+      { label: 'Moving time', values: ['58:00', '51:30'] },
+      { label: 'Avg pace', values: ['5:11 /km', '5:06 /km'] },
+      { label: 'Avg HR', values: ['149 bpm', '147 bpm'] },
+      { label: 'Elevation gain', values: ['38 m', '25 m'] },
+      { label: 'Efficiency factor', values: ['1.30', '1.33'] },
+      { label: 'HR drift', values: ['—', '+3.8%'] },
     ]);
     expect(showDriftFootnote(data)).toBe(true);
   });
 
-  it('R12 - rep table rows, all row and differences', () => {
+  it('035 R11 - table cells and differences', () => {
     const data = comparison();
 
-    expect(repHeaders(data)).toEqual([
+    expect(tableTitle(data)).toBe('Reps');
+    expect(tableHeaders(data)).toEqual([
       { label: 'Earlier · 10 Nov', detail: '5x6min as 3-min pieces' },
       { label: 'Later · 24 Nov', detail: '8x3min' },
     ]);
-    expect(repRows(data)).toEqual([
+    expect(tableRows(data)).toEqual([
       {
         number: 'All',
-        earlier: '4:12 /km · 166 bpm',
-        later: '4:04 /km · 163 bpm',
-        difference: '8 s/km faster · −3.0 bpm',
+        values: [
+          ['4:12 /km', '166 bpm', '285 W', '178 spm'],
+          ['4:04 /km', '163 bpm', '290 W', '178 spm'],
+        ],
+        difference: ['8 s/km faster', '−3 bpm', '+5 W', '0 spm'],
       },
       {
         number: '1',
-        earlier: '4:15 /km · 160 bpm',
-        later: '4:06 /km · 158 bpm',
-        difference: '9 s/km faster · −2.0 bpm',
+        values: [['4:11 /km', '168 bpm', '285 W'], ['4:13 /km']],
+        difference: ['2 s/km slower'],
       },
-      {
-        number: '2',
-        earlier: '4:11 /km · 168 bpm',
-        later: '4:03 /km',
-        difference: '8 s/km faster',
-      },
-      { number: '3', earlier: '4:10 /km · 171 bpm', later: '—', difference: '' },
+      { number: '2', values: [['4:10 /km', '171 bpm'], ['—']], difference: [] },
     ]);
-    expect(
-      repHeaders(
-        comparison({ reps: { ...PIECES, mode: 'reps', pieceMinutes: null, piecesRunId: null } }),
-      )[0].detail,
-    ).toBe('5x6min');
+    expect(tableRows(comparison({ table: { ...PIECES, average: null, rows: [] } }))).toEqual([]);
   });
 
-  it('R12 - unavailable note with whole-session averages', () => {
-    const unavailable = { ...PIECES, mode: 'unavailable' as const, average: null, pairs: [] };
-    const noData = comparison({ reps: { ...unavailable, unavailableReason: 'noDetailedData' } });
-    const notFound = comparison({
-      reps: { ...unavailable, unavailableReason: 'repsNotFound', unavailableRunId: 2 },
-    });
+  it('035 R11 - kilometres, and why two workouts are not compared per rep', () => {
+    expect(tableTitle(kmComparison())).toBe('Kilometres');
+    expect(tableHeaders(kmComparison())[0].detail).toBe('5x6min');
+    expect([tableNote(comparison()), tableNote(kmComparison())]).toEqual([null, null]);
+    expect(
+      tableNote(kmComparison({ intervalsUnavailable: { reason: 'noDetailedData', runId: null } })),
+    ).toBe("Showing kilometres: these reps can't be compared without second-by-second data.");
+    expect(
+      tableNote(kmComparison({ intervalsUnavailable: { reason: 'repsNotFound', runId: 1 } })),
+    ).toBe("Showing kilometres: couldn't find the 5x6min reps in the Earlier · 10 Nov run.");
+  });
 
-    expect(repsNote(noData)).toEqual({
-      message: "Reps can't be compared without detailed data for both runs.",
-      averages: ['Earlier · 10 Nov: 5:11 /km · 149 bpm', 'Later · 24 Nov: 5:06 /km · 147 bpm'],
-    });
-    expect(repsNote(notFound)?.message).toBe(
+  it('035 R10 - disabled switch says why', () => {
+    const note = (reason: 'notBothWorkouts' | 'noDetailedData' | 'repsNotFound', runId = 1) =>
+      viewNote(kmComparison({ intervalsUnavailable: { reason, runId } }));
+    expect(viewNote(comparison())).toBeNull();
+    expect(note('notBothWorkouts')).toBe('Intervals only needs two interval workouts.');
+    expect(note('noDetailedData')).toBe(
+      'Intervals only needs second-by-second data for both runs.',
+    );
+    expect(note('repsNotFound', 2)).toBe(
       "Couldn't find the 8x3min reps in the Later · 24 Nov run.",
     );
-    expect(repRows(noData)).toEqual([]);
-    expect(repsNote(comparison())).toBeNull();
+  });
+
+  it('035 R7 - lap text leaves out what is missing', () => {
+    const zones = comparison().zones;
+    expect(lapLines(lap())).toEqual(['6:00', '4:10', '285 W', '165', 'Z4', '94%']);
+    expect(lapTitle(lap(), zones)).toBe(
+      '6:00 · 4:10 /km · 285 W · 165 bpm · Z4 SubThreshold · 94% of LTHR',
+    );
+    const bare = lap({
+      paceSecondsPerKm: null,
+      powerWatts: null,
+      heartRateBpm: null,
+      zone: null,
+      lthrPercent: null,
+    });
+    expect([lapLines(bare), lapTitle(bare, null)]).toEqual([['6:00'], '6:00']);
   });
 });

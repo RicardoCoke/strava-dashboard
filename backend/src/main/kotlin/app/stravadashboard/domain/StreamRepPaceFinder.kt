@@ -1,7 +1,9 @@
 package app.stravadashboard.domain
 
+import app.stravadashboard.domain.model.Meters
 import app.stravadashboard.domain.model.RunType
 import app.stravadashboard.domain.model.SECONDS_PER_MINUTE
+import app.stravadashboard.domain.model.Seconds
 import app.stravadashboard.domain.model.SecondsPerKm
 import app.stravadashboard.domain.model.SpeedStream
 import app.stravadashboard.domain.model.paceOf
@@ -13,17 +15,32 @@ internal data class RepWindow(
     val distanceMeters: Double,
 )
 
-/** Distance since the first sample: `D[k] = D[k-1] + (v[k-1] + v[k]) / 2 * (t[k] - t[k-1])`, linear in between. */
+/** Cumulative distance at each time, linear in between. */
 internal class DistanceCurve(
-    stream: SpeedStream,
+    val times: List<Double>,
+    val distance: DoubleArray,
 ) {
-    val times: List<Double> = stream.times.map { it.value.toDouble() }
-    val distance: DoubleArray = DoubleArray(times.size)
+    constructor(times: List<Seconds>, distance: List<Meters>) :
+        this(times.map { it.value.toDouble() }, DoubleArray(distance.size) { distance[it].value })
 
-    init {
+    /** Distance since the first sample: `D[k] = D[k-1] + (v[k-1] + v[k]) / 2 * (t[k] - t[k-1])`. */
+    constructor(stream: SpeedStream) : this(stream.times.map { it.value.toDouble() }, DoubleArray(stream.times.size)) {
         val speeds = stream.speeds.map { it.value }
         for (k in 1 until times.size) {
             distance[k] = distance[k - 1] + (speeds[k - 1] + speeds[k]) / 2 * (times[k] - times[k - 1])
+        }
+    }
+
+    /** The first time [meters] is reached; the last time when it never is. */
+    fun timeAt(meters: Double): Double {
+        val next = distance.indexOfFirst { it >= meters }
+        return when {
+            next < 0 -> times.last()
+            next == 0 -> times.first()
+            else -> {
+                val fraction = (meters - distance[next - 1]) / (distance[next] - distance[next - 1])
+                times[next - 1] + fraction * (times[next] - times[next - 1])
+            }
         }
     }
 

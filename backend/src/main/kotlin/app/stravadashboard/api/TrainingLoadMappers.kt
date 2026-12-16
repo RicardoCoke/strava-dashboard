@@ -35,8 +35,8 @@ private fun DailyLoad.toDto(): LoadDayDto =
         form = roundOneDecimal(form),
     )
 
-/** Also sent with the weekly distance bars (030), so both show the same zones text. */
-internal fun HrZones.toDto(): LoadZonesDto =
+/** The three zones of the load formula, not the seven the other pages show (035). */
+private fun HrZones.toDto(): LoadZonesDto =
     LoadZonesDto(
         lthrBpm = lthrBpm,
         easyBelowBpm = easyBelowBpm,

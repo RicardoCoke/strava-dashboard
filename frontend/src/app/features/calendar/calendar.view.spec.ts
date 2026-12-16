@@ -42,16 +42,16 @@ describe('calendar view', () => {
     expect(empty.name).toBe('Run');
   });
 
-  it('R6 - zone bar segments and label', () => {
-    expect(zoneBar({ easy: 1800, subt: 1100, hard: 110 })).toEqual({
+  it('035 R16 - zone bar segments and label', () => {
+    expect(zoneBar([1800, 0, 1100, 0, 0, 110, 0])).toEqual({
       segments: [
-        { zone: 'easy', seconds: 1800 },
-        { zone: 'subt', seconds: 1100 },
-        { zone: 'hard', seconds: 110 },
+        { zone: 1, seconds: 1800 },
+        { zone: 3, seconds: 1100 },
+        { zone: 6, seconds: 110 },
       ],
-      label: 'Time in zones: easy 30 min, subT 18 min, hard 2 min',
+      label: 'Time in zones: Z1 30 min, Z3 18 min, Z6 2 min',
     });
-    expect(zoneBar({ easy: 0, subt: 0, hard: 0 })).toBeNull();
+    expect(zoneBar([0, 0, 0, 0, 0, 0, 0])).toBeNull();
     expect(zoneBar(null)).toBeNull();
   });
 

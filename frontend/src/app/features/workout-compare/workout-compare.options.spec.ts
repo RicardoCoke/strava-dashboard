@@ -1,161 +1,224 @@
 import { palette } from '../../shared/chart/palette';
-import { comparison } from '../../testing/workout-compare-fixtures';
+import { comparison, withoutPower } from '../../testing/workout-compare-fixtures';
 import {
+  GraphsInput,
+  METRICS,
+  MetricKey,
   buildCompareOptions,
   compareChartLabel,
-  compareTooltipLines,
+  graphLayout,
+  valueAt,
+  xMax,
+  xText,
 } from './workout-compare.options';
 
-interface Series {
+interface Axis {
+  gridIndex: number;
+  min: number;
+  max: number;
+  interval: number;
+  inverse: boolean;
   name: string;
+  axisLabel: { show: boolean; formatter: (value: number) => string };
+}
+interface Series {
+  xAxisIndex: number;
   yAxisIndex: number;
   showSymbol: boolean;
   connectNulls: boolean;
-  lineStyle: { color: string; width: number; type: string };
+  lineStyle: { color: string };
+  areaStyle: { origin: string; opacity: number };
   data: [number, number | null][];
+  markLine: { data: { xAxis: number }[]; lineStyle: { color: string; opacity: number } };
 }
 
-const seriesOf = (options: ReturnType<typeof buildCompareOptions>) =>
-  options.series as unknown as Series[];
+const runs = comparison().runs;
 
-describe('workout compare chart options', () => {
-  it('R7 - four series, two legend entries, run colours and styles', () => {
-    const options = buildCompareOptions(comparison(), 'distance');
-    const series = seriesOf(options);
-
-    expect(
-      series.map((s) => [
-        s.name,
-        s.yAxisIndex,
-        s.lineStyle.color,
-        s.lineStyle.type,
-        s.lineStyle.width,
-      ]),
-    ).toEqual([
-      ['Earlier · 10 Nov', 0, palette.secondary, 'solid', 2],
-      ['Later · 24 Nov', 0, palette.accent, 'solid', 2],
-      ['Earlier · 10 Nov', 1, palette.secondary, 'dashed', 1.5],
-      ['Later · 24 Nov', 1, palette.accent, 'dashed', 1.5],
-    ]);
-    expect((options.legend as { data: string[] }).data).toEqual([
-      'Earlier · 10 Nov',
-      'Later · 24 Nov',
-    ]);
-    expect(series.every((s) => !s.connectNulls && !s.showSymbol)).toBe(true);
-    expect(
-      seriesOf(buildCompareOptions(comparison({ resolution: 'splits' }), 'distance'))[0].showSymbol,
-    ).toBe(true);
-    const [pace, heartRate] = options.yAxis as {
-      name: string;
-      inverse?: boolean;
-      scale: boolean;
-    }[];
-    expect([pace.name, pace.inverse, pace.scale]).toEqual(['Pace (/km)', true, true]);
-    expect([heartRate.name, heartRate.scale]).toEqual(['HR (bpm)', true]);
+function build(overrides: Partial<GraphsInput> = {}, collapsed: MetricKey[] = []) {
+  const zoom = overrides.zoom ?? 1;
+  const options = buildCompareOptions({
+    charts: runs,
+    shown: [true, true],
+    layout: graphLayout(METRICS, collapsed, zoom),
+    axis: 'distance',
+    zoom,
+    window: { start: 0, end: 100 / zoom },
+    symbols: false,
+    ...overrides,
   });
+  return {
+    grids: options.grid as { left: number; right: number; top: number; height: number }[],
+    x: options.xAxis as unknown as Axis[],
+    y: options.yAxis as unknown as Axis[],
+    series: options.series as unknown as Series[],
+    dataZoom: options.dataZoom as Record<string, unknown>[],
+    options,
+  };
+}
 
-  it('R7 - x axis switches between distance and time', () => {
-    const byDistance = buildCompareOptions(comparison(), 'distance');
-    const byTime = buildCompareOptions(comparison(), 'time');
+describe('compare graphs options (035)', () => {
+  it('R3 - one grid per metric on one x range', () => {
+    const { grids, x, series } = build();
 
-    expect((byDistance.xAxis as { name: string; min: number }).name).toBe('Distance (km)');
-    expect((byDistance.xAxis as { min: number }).min).toBe(0);
-    expect(seriesOf(byDistance)[0].data).toEqual([
-      [0.027, 370],
-      [0.055, 357],
+    expect(grids.length).toBe(4);
+    expect(new Set(grids.map((grid) => `${grid.left} ${grid.right}`)).size).toBe(1);
+    expect(x.map((axis) => [axis.gridIndex, axis.min, axis.max])).toEqual([
+      [0, 0, 2],
+      [1, 0, 2],
+      [2, 0, 2],
+      [3, 0, 2],
     ]);
-    expect((byTime.xAxis as { name: string }).name).toBe('Time (min)');
-    expect(seriesOf(byTime)[3].data).toEqual([
-      [10 / 60, 98],
-      [20 / 60, 103],
+    expect(x.map((axis) => [axis.axisLabel.show, axis.name])).toEqual([
+      [false, ''],
+      [false, ''],
+      [false, ''],
+      [true, 'Distance (km)'],
     ]);
-  });
-
-  it('R7 - tooltip lines use labels and numbers only', () => {
-    const data = comparison();
-
-    // Each run at its own nearest point: earlier 0.027 km, later 0.029 km.
-    expect(compareTooltipLines(0.03, data, 'distance')).toEqual([
-      '0.03 km',
-      'Earlier · 10 Nov: 6:10 /km · 101 bpm',
-      'Later · 24 Nov: 5:45 /km · 98 bpm',
-    ]);
-    expect(compareTooltipLines(20 / 60, data, 'time')).toEqual([
-      '0:20',
-      'Earlier · 10 Nov: 5:57 /km',
-      'Later · 24 Nov: — /km · 103 bpm',
-    ]);
-    // The earlier run hidden from the legend: only the later run's line.
-    expect(compareTooltipLines(10 / 60, data, 'time', { 'Earlier · 10 Nov': false })).toEqual([
-      '0:10',
-      'Later · 24 Nov: 5:45 /km · 98 bpm',
-    ]);
-    // Past the earlier run's last point (0.055 km), only the later run has a value.
-    expect(compareTooltipLines(0.057, data, 'distance')).toEqual([
-      '0.06 km',
-      'Later · 24 Nov: — /km · 103 bpm',
-    ]);
-    expect(compareTooltipLines(0.03, data, 'distance').join(' ')).not.toContain('threshold');
-  });
-
-  it('R7 - tooltip shows both runs when ECharts passes only the nearest series', () => {
-    // On a value x-axis ECharts keeps only the series whose x is closest to the pointer: here the earlier run's.
-    const options = buildCompareOptions(comparison(), 'distance');
-    const formatter = (options.tooltip as { formatter: (params: unknown) => string }).formatter;
-    const params = [0, 2].map((seriesIndex) => ({ seriesIndex, dataIndex: 1, axisValue: 0.055 }));
-
-    expect(formatter(params).split('<br/>').slice(1)).toEqual([
-      'Earlier · 10 Nov: 5:57 /km',
-      'Later · 24 Nov: — /km · 103 bpm',
+    // Pace, power, heart rate, cadence; the earlier run, then the later one.
+    expect(series.map((s) => [s.yAxisIndex, s.data[0][1]])).toEqual([
+      [0, 360],
+      [0, 300],
+      [1, 200],
+      [1, 240],
+      [2, 139],
+      [2, 150],
+      [3, 170],
+      [3, 172],
     ]);
   });
 
-  it('R7 - legend selection is kept in rebuilt options', () => {
-    const shown = { 'Later · 24 Nov': false };
-    expect(
-      (buildCompareOptions(comparison(), 'time', shown).legend as { selected: object }).selected,
-    ).toEqual(shown);
+  it('R3 - lines in the run colours, filled down to the bottom', () => {
+    const { series, y } = build();
+    expect(series.slice(0, 2).map((s) => s.lineStyle.color)).toEqual([
+      palette.secondary,
+      palette.accent,
+    ]);
+    expect(series.every((s) => !s.connectNulls && s.areaStyle.opacity === 0.12)).toBe(true);
+    // Faster is higher, so the bottom of the pace graph is its largest value.
+    expect(y.map((axis) => axis.inverse)).toEqual([true, false, false, false]);
+    expect(series.map((s) => s.areaStyle.origin)).toEqual([
+      'end',
+      'end',
+      ...Array(6).fill('start'),
+    ]);
+    expect(series[0].showSymbol).toBe(false);
+    expect(build({ symbols: true }).series[0].showSymbol).toBe(true);
   });
 
-  it('R7 - tooltip reads the legend selection on each hover', () => {
-    const shown: Record<string, boolean> = {};
-    const options = buildCompareOptions(comparison(), 'distance', shown);
-    const formatter = (options.tooltip as { formatter: (params: unknown) => string }).formatter;
-    const lines = () =>
-      formatter([{ seriesIndex: 0, dataIndex: 0, axisValue: 0.03 }]).split('<br/>');
+  it('R3 - y axis shows min and max', () => {
+    const { y } = build();
+    expect(y.map((axis) => [axis.min, axis.max, axis.interval])).toEqual([
+      [238, 360, 122],
+      [200, 286, 86],
+      [139, 165, 26],
+      [170, 179, 9],
+    ]);
+    expect(y[0].axisLabel.formatter(238)).toBe('3:58');
+    expect(y[2].axisLabel.formatter(139)).toBe('139');
 
-    expect(lines().length).toBe(3);
-    shown['Earlier · 10 Nov'] = false; // a legend click, without new options
-    expect(lines()).toEqual(['0.03 km', 'Later · 24 Nov: 5:45 /km · 98 bpm']);
+    // Only the runs switched on count, and equal values get room around them.
+    expect(build({ shown: [false, true] }).y.map((axis) => [axis.min, axis.max])).toEqual([
+      [299, 301],
+      [240, 250],
+      [150, 152],
+      [172, 174],
+    ]);
   });
 
-  it('R7 - 2x and 4x show part of the x axis with a scroll bar', () => {
-    const zoomed = (zoom: 1 | 2 | 4) => buildCompareOptions(comparison(), 'distance', {}, zoom);
-    const bar = (zoom: 2 | 4) => (zoomed(zoom).dataZoom as Record<string, unknown>[])[0];
+  it('R12 - a metric the run on screen lacks has an empty graph', () => {
+    const charts: GraphsInput['charts'] = [
+      { ...runs[0], points: withoutPower(runs[0].points) },
+      runs[1],
+    ];
+    const { y, series } = build({ charts, shown: [true, false] });
+    expect(y[1].axisLabel.show).toBe(false);
+    expect(series[1].data.every(([, value]) => value === null)).toBe(true);
+  });
 
-    expect(zoomed(1).dataZoom).toBeUndefined();
-    expect((zoomed(1).grid as { bottom: number }).bottom).toBe(40);
-    expect(bar(2)).toEqual(
+  it('R3 - time axis in minutes, and the x range covers both runs whatever is switched on', () => {
+    const { x, series } = build({ axis: 'time', shown: [false, true] });
+    expect(x[3]).toMatchObject({ max: 10, name: 'Time (min)' });
+    expect(series[0].data.map(([minutes]) => minutes)).toEqual([2.5, 5]);
+    expect(xMax([{ ...runs[0], laps: [] }, runs[1]], 'distance')).toBe(2);
+  });
+
+  it('R3 - chart label names the shown metrics', () => {
+    expect(compareChartLabel(METRICS, 'distance', false)).toBe(
+      'Pace, power, heart rate and cadence of two runs by distance',
+    );
+    expect(compareChartLabel([METRICS[0], METRICS[2]], 'time', true)).toBe(
+      'Pace and heart rate of two runs by time, intervals only',
+    );
+  });
+
+  it('R4 - linked cursor', () => {
+    const { options } = build();
+    expect(options.axisPointer).toEqual({ link: [{ xAxisIndex: 'all' }] });
+    expect(options.tooltip).toEqual({ trigger: 'axis', showContent: false });
+    expect([xText(2.4, 'distance'), xText(12.5, 'time')]).toEqual(['2.40 km', '12:30']);
+  });
+
+  it('R4 - the value of the first point at or after the cursor', () => {
+    const [pace, , heartRate] = METRICS;
+    const at = (x: number | null) => valueAt(runs[0].points, pace, 'distance', x);
+    expect([at(0), at(0.5), at(1.01), at(2)]).toEqual([360, 360, 240, 238]);
+    expect([at(null), at(2.01)]).toEqual([null, null]);
+    expect(valueAt(runs[0].points, heartRate, 'time', 9)).toBeNull();
+
+    // Between the end of the later run's rep (2:00) and the start of the next (3:20) there is a gap.
+    const later = comparison().intervals?.[1].points ?? [];
+    const gap = [2, 3, 3.5].map((minutes) => valueAt(later, pace, 'time', minutes));
+    expect(gap).toEqual([236, null, 235]);
+  });
+
+  it('R5 - open graphs share the height', () => {
+    const all = graphLayout(METRICS, [], 1);
+    expect(all.rows.map((row) => row.height)).toEqual([90, 90, 90, 90]);
+    expect(all.rows.map((row) => row.labelTop)).toEqual([0, 134, 268, 402]);
+
+    // The x axis follows the lowest open graph; the collapsed label rows come after it.
+    const two = graphLayout(METRICS, ['power', 'cadence'], 1);
+    expect(two.rows.map((row) => row.height)).toEqual([180, 0, 180, 0]);
+    expect(two.rows.map((row) => row.labelTop)).toEqual([0, 224, 268, 536]);
+    expect(two.height).toBe(580);
+    expect(graphLayout(METRICS, ['power', 'cadence'], 2).height).toBe(620);
+
+    const none = graphLayout(METRICS, ['pace', 'power', 'heartRate', 'cadence'], 4);
+    expect(none.height).toBe(4 * 44);
+
+    const { grids, series } = build({}, ['power', 'cadence']);
+    expect(grids.length).toBe(2);
+    expect(series.length).toBe(4);
+  });
+
+  it('R7 - boundary lines per run', () => {
+    const lines = (axis: 'distance' | 'time') =>
+      build({ axis }).series.map((s) => s.markLine.data.map(({ xAxis }) => xAxis));
+    expect(lines('distance').slice(0, 2)).toEqual([
+      [0, 1, 2],
+      [0, 1],
+    ]);
+    expect(lines('time').slice(0, 2)).toEqual([
+      [0, 6, 10],
+      [0, 5],
+    ]);
+    const { markLine } = build({ shown: [false, true] }).series[0];
+    expect(markLine.lineStyle).toMatchObject({ color: palette.accent, opacity: 0.25 });
+  });
+
+  it('R18 - pinch at 1x, scroll bar at 2x and 4x, for all graphs from the given window', () => {
+    expect(build().dataZoom).toEqual([
+      expect.objectContaining({ type: 'inside', start: 0, end: 100, xAxisIndex: [0, 1, 2, 3] }),
+    ]);
+    const { dataZoom } = build({ zoom: 4, window: { start: 25, end: 50 } }, ['cadence']);
+    expect(dataZoom).toEqual([
       expect.objectContaining({
         type: 'slider',
-        xAxisIndex: 0,
-        start: 0,
-        end: 50,
         zoomLock: true,
-        // 'none' keeps both y-axes still while scrolling; the slider default 'filter' rescales them.
-        filterMode: 'none',
+        start: 25,
+        end: 50,
+        xAxisIndex: [0, 1, 2],
       }),
-    );
-    expect(bar(4)).toEqual(expect.objectContaining({ start: 0, end: 25, filterMode: 'none' }));
-    expect((zoomed(4).grid as { bottom: number }).bottom).toBe(80);
-  });
-
-  it('R7 - single x axis so touch zoom applies', () => {
-    expect(Array.isArray(buildCompareOptions(comparison(), 'distance').xAxis)).toBe(false);
-  });
-
-  it('R7 - chart label follows the axis', () => {
-    expect(compareChartLabel('distance')).toBe('Pace and heart rate of two runs by distance');
-    expect(compareChartLabel('time')).toBe('Pace and heart rate of two runs by time');
+    ]);
   });
 });

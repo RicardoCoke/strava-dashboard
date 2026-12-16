@@ -44,13 +44,17 @@ enum class ZoneMix(
     }
 }
 
-/** [load] and [zoneTime] are null when the run doesn't count for 005 or no LTHR is set. */
+/**
+ * [zoneTime] is in the load formula's three zones, for the week's [ZoneMix]; [zoneSeconds] in the seven the page shows
+ * (035). Both and [load] are null when the run doesn't count for 005 or no LTHR is set.
+ */
 data class CalendarRun(
     val run: RunActivity,
     val pace: SecondsPerKm?,
     val gap: SecondsPerKm?,
     val load: Double?,
     val zoneTime: ZoneTime?,
+    val zoneSeconds: List<Int>?,
 )
 
 data class CalendarDay(

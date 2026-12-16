@@ -58,14 +58,8 @@ data class CalendarRunDto(
     val paceSecondsPerKm: Int?,
     val gapSecondsPerKm: Int?,
     val load: Double?,
-    val zoneSeconds: ZoneSecondsDto?,
-)
-
-@Serializable
-data class ZoneSecondsDto(
-    val easy: Int,
-    val subt: Int,
-    val hard: Int,
+    /** Z1 to Z7 (035). */
+    val zoneSeconds: List<Int>?,
 )
 
 internal const val DAYS_TO_SUNDAY = 6L
@@ -111,5 +105,5 @@ private fun CalendarRun.toDto(): CalendarRunDto =
         paceSecondsPerKm = pace?.value,
         gapSecondsPerKm = gap?.value,
         load = load?.let(::roundOneDecimal),
-        zoneSeconds = zoneTime?.let { ZoneSecondsDto(it.easy, it.subt, it.hard) },
+        zoneSeconds = zoneSeconds,
     )

@@ -41,4 +41,6 @@ export const palette = {
   weighIn: '#9aa3ad',
   weightTrend: '#00f19f',
   weightBand: 'rgba(0, 241, 159, 0.12)',
+  // Heart-rate zones Z1 to Z7 (feature 035).
+  hrZones: ['#3db49d', '#3db43d', '#fcd548', '#fc9c48', '#e34072', '#8a63d6', '#797386'],
 } as const;

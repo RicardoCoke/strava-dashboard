@@ -1,6 +1,8 @@
 package app.stravadashboard.api
 
 import app.stravadashboard.config.AppConfig
+import app.stravadashboard.config.LthrSetting
+import app.stravadashboard.domain.model.Bpm
 import app.stravadashboard.domain.model.Meters
 import app.stravadashboard.domain.model.Seconds
 import app.stravadashboard.domain.model.Split
@@ -9,9 +11,12 @@ import app.stravadashboard.domain.ports.ActivitySummary
 import app.stravadashboard.module
 import app.stravadashboard.persistence.DatabaseFactory
 import app.stravadashboard.persistence.ExposedRunRepository
+import app.stravadashboard.testsupport.FitLap
+import app.stravadashboard.testsupport.FitRecord
 import app.stravadashboard.testsupport.GarminFake
 import app.stravadashboard.testsupport.TEST_ZONE
 import app.stravadashboard.testsupport.browser
+import app.stravadashboard.testsupport.fitZip
 import app.stravadashboard.testsupport.summary
 import app.stravadashboard.testsupport.testConfig
 import io.ktor.client.HttpClient
@@ -22,6 +27,7 @@ import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -39,7 +45,7 @@ class WorkoutCompareRoutesTest {
     private val now = Instant.parse("2026-11-26T10:00:00Z")
     private val clock = Clock.fixed(now, TEST_ZONE)
     private val garmin = GarminFake()
-    private val config = testConfig()
+    private val config = testConfig().copy(lthr = LthrSetting.Valid(Bpm(175)))
 
     private fun app(block: suspend ApplicationTestBuilder.(HttpClient) -> Unit) =
         testApplication {
@@ -193,25 +199,90 @@ class WorkoutCompareRoutesTest {
             val body = browser.json("/api/workout-compare?a=10&b=20")
             val earlier = body.getValue("runs").jsonArray[0].jsonObject
 
-            assertEquals(setOf("resolution", "coarse", "runs", "reps"), body.keys)
+            assertEquals(
+                setOf("resolution", "coarse", "zones", "runs", "intervals", "intervalsUnavailable", "table"),
+                body.keys,
+            )
             // Garmin has no file for the earlier run (the fake answers 404), so both use splits.
             assertEquals(""""splits"""", body["resolution"].toString())
             assertEquals("""{"reason":"noDetailFile","runId":10,"retryAfter":null}""", body["coarse"].toString())
-            assertEquals(setOf("id", "date", "name", "typeKey", "treadmill", "stats", "points"), earlier.keys)
+            assertEquals(
+                setOf("id", "date", "name", "typeKey", "treadmill", "stats", "points", "laps", "zoneTime"),
+                earlier.keys,
+            )
             assertEquals(
                 """{"distanceKm":10.0,"movingTimeSeconds":3000,"averagePaceSecondsPerKm":300,""" +
                     """"averageHeartRateBpm":150,"elevationGainMeters":4,"efficiencyFactor":1.333,"hrDriftPct":null}""",
                 earlier["stats"].toString(),
             )
             assertEquals(
-                """[{"distanceKm":1.0,"timeSeconds":300,"paceSecondsPerKm":300,"heartRateBpm":150}]""",
+                """[{"distanceKm":1.0,"timeSeconds":300,"paceSecondsPerKm":300,"heartRateBpm":150,""" +
+                    """"powerWatts":null,"cadenceSpm":null}]""",
                 earlier["points"].toString(),
             )
             assertEquals(
-                """{"mode":"unavailable","unavailableReason":"noDetailedData","unavailableRunId":null,""" +
-                    """"pieceMinutes":null,"piecesRunId":null,"average":null,"pairs":[]}""",
-                body["reps"].toString(),
+                """{"reason":"noDetailedData","runId":null}""",
+                body["intervalsUnavailable"].toString(),
             )
             assertTrue(garmin.dataCalls.any { it.url.encodedPath.startsWith("/download-service/") })
+        }
+
+    @Test
+    fun `035 R11 - table shape`() =
+        app { browser ->
+            seed(config, summary(10, daysAgo(16)) to 3000, summary(20, daysAgo(2)) to 3000)
+
+            val table = browser.json("/api/workout-compare?a=10&b=20").getValue("table").jsonObject
+
+            assertEquals(setOf("mode", "pieceMinutes", "piecesRunId", "average", "rows"), table.keys)
+            assertEquals(""""km"""", table["mode"].toString())
+            val cell = """{"paceSecondsPerKm":300,"heartRateBpm":150,"powerWatts":null,"cadenceSpm":null}"""
+            assertEquals(
+                """[{"earlier":$cell,"later":$cell,"paceDiffSecondsPerKm":0,"heartRateDiffBpm":0,""" +
+                    """"powerDiffWatts":null,"cadenceDiffSpm":null}]""",
+                table["rows"].toString(),
+            )
+        }
+
+    @Test
+    fun `035 - compare response shape`() =
+        app { browser ->
+            // 1x10min in the middle of a run; the same invented file for a treadmill run and an outdoor one.
+            val speeds = List(300) { 2.5f } + List(600) { 4f } + List(101) { 2.5f }
+            val distances = speeds.runningFold(0f, Float::plus)
+            val records =
+                speeds.indices.map {
+                    FitRecord(it, distances[it], speeds[it], heartRate = 165, strydPower = 280, cadence = 88)
+                }
+            val warmUp = FitLap(300f, 750f, 140, 0)
+            val laps = listOf(warmUp, FitLap(600f, 2400f, 165, 300), FitLap(100f, 250f, 140, 900))
+            garmin.fitZips[10] = fitZip(records, laps)
+            garmin.fitZips[20] = fitZip(records, laps)
+            seed(
+                config,
+                summary(10, daysAgo(16), name = "1x10min", trainer = true) to 1000,
+                summary(20, daysAgo(2), name = "1x10min") to 1000,
+            )
+
+            val body = browser.json("/api/workout-compare?a=10&b=20")
+
+            assertEquals(""""stream"""", body["resolution"].toString())
+            assertEquals(JsonNull, body["intervalsUnavailable"])
+            val intervals = body.getValue("intervals").jsonArray.map { it.jsonObject }
+            assertEquals(2, intervals.size)
+            assertEquals(setOf("points", "laps"), intervals[0].keys)
+            assertEquals(60, intervals[0].getValue("points").jsonArray.size)
+            assertEquals(
+                """[{"startKm":0.0,"endKm":2.4,"startSeconds":0,"endSeconds":600,"durationSeconds":600,""" +
+                    """"paceSecondsPerKm":250,"powerWatts":280,"heartRateBpm":165,"zone":4,"lthrPercent":94}]""",
+                intervals[0]["laps"].toString(),
+            )
+            assertEquals(""""reps"""", body.getValue("table").jsonObject["mode"].toString())
+            val zones = body.getValue("zones").jsonObject
+            assertEquals(setOf("lthrBpm", "label", "zones"), zones.keys)
+            assertEquals(
+                """{"name":"Recovery","percentRange":"0–84%","bpmRange":"0–146"}""",
+                zones.getValue("zones").jsonArray[0].toString(),
+            )
         }
 }

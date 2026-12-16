@@ -1,21 +1,15 @@
 package app.stravadashboard.domain
 
 import app.stravadashboard.domain.model.RunActivity
-import app.stravadashboard.domain.trainingload.HrZone
-import app.stravadashboard.domain.trainingload.HrZones
 import app.stravadashboard.domain.trainingload.TrainingLoadCalculator
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
-/** Km and share of the week's km per heart-rate zone (030). Km add up to the week's distanceKm. */
+/** Km and share of the week's km per heart-rate zone, Z1 first (030, 035). Km add up to the week's distanceKm. */
 data class WeekZoneSplit(
-    val easyKm: Double,
-    val subtKm: Double,
-    val hardKm: Double,
+    val zoneKm: List<Double>,
     val noHrKm: Double,
-    val easyPercent: Int,
-    val subtPercent: Int,
-    val hardPercent: Int,
+    val zonePercents: List<Int>,
     val noHrPercent: Int,
 )
 
@@ -25,23 +19,22 @@ object WeeklyZoneSplit {
     private const val TENTHS_PER_KM = 10.0
     private const val PERCENT = 100
 
-    /** Slots are the [HrZone] ordinals (easy, subT, hard) followed by no HR. */
-    private val NO_HR = HrZone.entries.size
-
     fun of(
         runs: List<RunActivity>,
         distanceKm: Double,
-        zones: HrZones,
+        zones: HeartRateZones,
     ): WeekZoneSplit {
-        val meters = DoubleArray(NO_HR + 1)
+        // One slot per zone, then no HR.
+        val noHr = zones.zones.size
+        val meters = DoubleArray(noHr + 1)
         for (run in runs) {
             val secondsByBpm = TrainingLoadCalculator.countedHistogram(run)?.secondsByBpm.orEmpty()
             val totalSeconds = secondsByBpm.values.sum()
             if (totalSeconds == 0) {
-                meters[NO_HR] += run.distance.value
+                meters[noHr] += run.distance.value
             } else {
                 secondsByBpm.forEach { (bpm, seconds) ->
-                    meters[zones.zoneOf(bpm).ordinal] += run.distance.value * seconds / totalSeconds
+                    meters[zones.indexOf(bpm)] += run.distance.value * seconds / totalSeconds
                 }
             }
         }
@@ -55,16 +48,7 @@ object WeeklyZoneSplit {
                 apportion(tenths.map { it * PERCENT.toDouble() / totalTenths }, PERCENT)
             }
         val km = tenths.map { it / TENTHS_PER_KM }
-        return WeekZoneSplit(
-            easyKm = km[HrZone.EASY.ordinal],
-            subtKm = km[HrZone.SUBT.ordinal],
-            hardKm = km[HrZone.HARD.ordinal],
-            noHrKm = km[NO_HR],
-            easyPercent = percents[HrZone.EASY.ordinal],
-            subtPercent = percents[HrZone.SUBT.ordinal],
-            hardPercent = percents[HrZone.HARD.ordinal],
-            noHrPercent = percents[NO_HR],
-        )
+        return WeekZoneSplit(km.take(noHr), km[noHr], percents.take(noHr), percents[noHr])
     }
 
     /** Largest remainder: whole numbers adding up to [total]; ties go to the earlier index. */

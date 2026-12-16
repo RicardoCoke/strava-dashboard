@@ -65,8 +65,8 @@ data class WeekPaceStatDto(
 @Serializable
 data class WeeklyDistanceDto(
     val weeks: List<WeekTotalDto>,
-    /** Feature 030: the Training load zones; null when the LTHR isn't set or is invalid. */
-    val zones: LoadZonesDto?,
+    /** Null when the LTHR isn't set or is invalid. */
+    val zones: HeartRateZonesDto?,
 )
 
 @Serializable
@@ -80,16 +80,12 @@ data class WeekTotalDto(
     val zoneSplit: WeekZoneSplitDto?,
 )
 
-/** Feature 030: km add up to the week's distanceKm; percents of the week's km add up to 100 (all 0 for 0 km). */
+/** Z1 to Z7 (030, 035). Km add up to the week's distanceKm, and percents to 100 (all 0 for 0 km). */
 @Serializable
 data class WeekZoneSplitDto(
-    val easyKm: Double,
-    val subtKm: Double,
-    val hardKm: Double,
+    val zoneKm: List<Double>,
     val noHrKm: Double,
-    val easyPercent: Int,
-    val subtPercent: Int,
-    val hardPercent: Int,
+    val zonePercents: List<Int>,
     val noHrPercent: Int,
 )
 

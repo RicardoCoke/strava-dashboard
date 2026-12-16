@@ -5,6 +5,7 @@ import app.stravadashboard.domain.model.DriftStream
 import app.stravadashboard.domain.model.HeartRateStream
 import app.stravadashboard.domain.model.Lap
 import app.stravadashboard.domain.model.Meters
+import app.stravadashboard.domain.model.RunStream
 import app.stravadashboard.domain.model.Seconds
 import app.stravadashboard.domain.model.SpeedStream
 import app.stravadashboard.domain.model.Split
@@ -61,4 +62,7 @@ interface ActivitySource {
 
     /** Time, speed, heart rate and, when known, moving (feature 013); no speed or HR is [SourceResult.NotFound]. */
     suspend fun driftStream(id: ActivityId): SourceResult<DriftStream>
+
+    /** Everything the compare page shows, in one call (feature 035); no speed is [SourceResult.NotFound]. */
+    suspend fun runStream(id: ActivityId): SourceResult<RunStream>
 }

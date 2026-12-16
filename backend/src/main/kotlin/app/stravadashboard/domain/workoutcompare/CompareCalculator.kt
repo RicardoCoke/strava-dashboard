@@ -1,60 +1,45 @@
 package app.stravadashboard.domain.workoutcompare
 
+import app.stravadashboard.domain.DistanceCurve
+import app.stravadashboard.domain.HeartRateZones
+import app.stravadashboard.domain.WeeklyZoneSplit
 import app.stravadashboard.domain.longrundrift.HrDriftCalculator
 import app.stravadashboard.domain.model.DriftStream
 import app.stravadashboard.domain.model.HrDriftStatus
+import app.stravadashboard.domain.model.Lap
 import app.stravadashboard.domain.model.Meters
 import app.stravadashboard.domain.model.RunActivity
+import app.stravadashboard.domain.model.RunStream
 import app.stravadashboard.domain.model.SECONDS_PER_MINUTE
 import app.stravadashboard.domain.model.Seconds
 import app.stravadashboard.domain.model.SecondsPerKm
 import app.stravadashboard.domain.model.Split
 import app.stravadashboard.domain.model.paceOf
-import app.stravadashboard.domain.trainingload.HrHistogramBuilder
+import app.stravadashboard.domain.model.roundHalfUpToInt
+import app.stravadashboard.domain.trainingload.TrainingLoadCalculator
 
-/** Time-weighted heart-rate sums over one window: bpm × seconds and the seconds counted. */
-internal data class BpmSums(
-    val bpmSeconds: Double,
-    val seconds: Double,
-) {
-    operator fun plus(other: BpmSums): BpmSums = BpmSums(bpmSeconds + other.bpmSeconds, seconds + other.seconds)
-
-    val mean: Double? get() = if (seconds > 0.0) bpmSeconds / seconds else null
-}
-
-/** Chart points and stats for one run of a comparison (feature 025, R6 and R8). Pure. */
+/** Chart points, laps, time in zones and stats of one compared run (features 025 and 035). Pure. */
 object CompareCalculator {
     const val CHART_BUCKET_SECONDS = 10
     const val SLOWEST_PLOTTED_PACE_SECONDS_PER_KM = 600
+    private const val PERCENT = 100
 
-    /** One point per 10-second bucket from the first sample; a bucket without a sample is a gap. */
-    fun streamPoints(stream: RunStream): List<ComparePoint> {
-        val times = stream.speed.times.map { it.value }
-        if (times.size < 2 || times.size != stream.speed.speeds.size) return emptyList()
-        val first = times.first()
-        val last = times.last() - first
+    /** One point per 10-second bucket of the window, counted from its start; a bucket without a sample is a gap. */
+    internal fun streamPoints(
+        stream: RunStream,
+        window: Span = Span(stream.start, stream.end),
+    ): List<ComparePoint> {
+        val times = stream.speed.times
+        val origin = stream.curve.at(window.start.toDouble())
         var sample = 0
-        return (0 until (last + CHART_BUCKET_SECONDS - 1) / CHART_BUCKET_SECONDS).map { k ->
-            val start = k * CHART_BUCKET_SECONDS
-            val end = minOf(start + CHART_BUCKET_SECONDS, last)
-            while (sample < times.size && times[sample] - first < start) sample++
-            val hasSample = sample < times.size && times[sample] - first < start + CHART_BUCKET_SECONDS
-            val from = stream.curve.at((first + start).toDouble())
-            val to = stream.curve.at((first + end).toDouble())
+        return (window.start until window.end step CHART_BUCKET_SECONDS).map { start ->
+            val end = minOf(start + CHART_BUCKET_SECONDS, window.end)
+            while (sample < times.size && times[sample].value < start) sample++
+            val hasSample = sample < times.size && times[sample].value < start + CHART_BUCKET_SECONDS
             ComparePoint(
-                distance = Meters(to),
-                time = Seconds(end),
-                pace = if (hasSample && to > from) plotted(paceOf((end - start).toDouble(), to - from)) else null,
-                heartRate =
-                    if (hasSample) {
-                        averageBpm(
-                            stream.drift,
-                            (first + start).toDouble(),
-                            (first + end).toDouble(),
-                        )
-                    } else {
-                        null
-                    },
+                distance = Meters(stream.curve.at(end.toDouble()) - origin),
+                time = Seconds(end - window.start),
+                metrics = if (hasSample) plotted(Effort.of(stream, start.toDouble(), end.toDouble())) else Metrics(),
             )
         }
     }
@@ -66,14 +51,58 @@ object CompareCalculator {
         return splits.orEmpty().sortedBy { it.index }.map { split ->
             meters += split.distance.value
             seconds += split.movingTime.value
-            val hasPace = split.distance.value > 0 && split.movingTime.value > 0
-            ComparePoint(
-                distance = Meters(meters),
-                time = Seconds(seconds),
-                pace = if (hasPace) plotted(paceOf(split.movingTime.value.toDouble(), split.distance.value)) else null,
-                heartRate = split.averageHeartRateBpm,
+            ComparePoint(Meters(meters), Seconds(seconds), plotted(Effort.of(split)))
+        }
+    }
+
+    /** The file's laps on the whole run's axis, clipped to its samples. */
+    internal fun streamLaps(stream: RunStream): List<LapBlock> =
+        stream.laps.map { it to stream.span(it) }.filter { (_, span) -> span.end > span.start }.map { (timed, span) ->
+            LapBlock(
+                startDistance = Meters(stream.curve.at(span.start.toDouble())),
+                endDistance = Meters(stream.curve.at(span.end.toDouble())),
+                start = Seconds(span.start - stream.start),
+                end = Seconds(span.end - stream.start),
+                duration = timed.lap.elapsed,
+                metrics = Effort.of(stream, span.start.toDouble(), span.end.toDouble()).metrics,
             )
         }
+
+    /** The stored laps on the axis of the per-km [points]. They have no start time, so it is read off the points. */
+    internal fun storedLaps(
+        laps: List<Lap>?,
+        points: List<ComparePoint>,
+    ): List<LapBlock> {
+        if (points.isEmpty()) return emptyList()
+        val curve =
+            DistanceCurve(listOf(Seconds(0)) + points.map { it.time }, listOf(Meters(0.0)) + points.map { it.distance })
+        val total = points.last().distance.value
+        val edges = laps.orEmpty().runningFold(0.0) { meters, lap -> meters + lap.distance.value }
+        return laps
+            .orEmpty()
+            .mapIndexed { i, lap -> Triple(lap, edges[i], minOf(edges[i + 1], total)) }
+            .filter { (lap, from, to) -> lap.elapsed.value > 0 && to > from }
+            .map { (lap, from, to) ->
+                LapBlock(
+                    startDistance = Meters(from),
+                    endDistance = Meters(to),
+                    start = Seconds(roundHalfUpToInt(curve.timeAt(from))),
+                    end = Seconds(roundHalfUpToInt(curve.timeAt(to))),
+                    duration = lap.elapsed,
+                    metrics = Effort.of(lap).metrics,
+                )
+            }
+    }
+
+    /** Time per zone over the whole run, from the stored histogram; the percentages add up to 100. */
+    fun zoneTime(
+        run: RunActivity,
+        zones: HeartRateZones?,
+    ): List<ZoneShare>? {
+        val seconds = TrainingLoadCalculator.countedHistogram(run)?.let { zones?.seconds(it) }
+        val total = seconds?.sum()?.takeIf { it > 0 } ?: return null
+        val percents = WeeklyZoneSplit.apportion(seconds.map { it * PERCENT.toDouble() / total }, PERCENT)
+        return seconds.zip(percents, ::ZoneShare)
     }
 
     /** Moving time over distance; null when either is missing or 0 (list rows and stats share it). */
@@ -112,41 +141,7 @@ object CompareCalculator {
         )
     }
 
-    /** Null without HR samples or when the window holds no usable ones. */
-    internal fun averageBpm(
-        drift: DriftStream?,
-        from: Double,
-        to: Double,
-    ): Double? = drift?.let { bpmSums(it, from, to).mean }
-
-    /**
-     * Each sample's bpm holds until the next sample, clipped to the window; intervals over 30 s and samples at or
-     * below 0 bpm are left out.
-     */
-    internal fun bpmSums(
-        drift: DriftStream,
-        from: Double,
-        to: Double,
-    ): BpmSums {
-        val times = drift.times
-        val found = times.binarySearchBy(from) { it.value.toDouble() }
-        var i = (if (found >= 0) found else -found - 2).coerceAtLeast(0)
-        var bpmSeconds = 0.0
-        var seconds = 0.0
-        while (i < times.lastIndex && times[i].value < to) {
-            val start = times[i].value.toDouble()
-            val end = times[i + 1].value.toDouble()
-            val bpm = drift.bpm[i].value
-            val overlap = minOf(end, to) - maxOf(start, from)
-            if (end - start <= HrHistogramBuilder.MAX_SAMPLE_GAP_SECONDS && bpm > 0 && overlap > 0) {
-                bpmSeconds += bpm * overlap
-                seconds += overlap
-            }
-            i++
-        }
-        return BpmSums(bpmSeconds, seconds)
-    }
-
-    private fun plotted(pace: SecondsPerKm): SecondsPerKm? =
-        pace.takeIf { it.value <= SLOWEST_PLOTTED_PACE_SECONDS_PER_KM }
+    /** Walking and standing would squeeze the pace graph, so they are gaps in it. */
+    private fun plotted(effort: Effort): Metrics =
+        effort.metrics.let { m -> m.copy(pace = m.pace?.takeIf { it.value <= SLOWEST_PLOTTED_PACE_SECONDS_PER_KM }) }
 }

@@ -1,11 +1,13 @@
 package app.stravadashboard.domain.workoutcompare
 
+import app.stravadashboard.config.LthrSetting
 import app.stravadashboard.domain.CallBudget
+import app.stravadashboard.domain.HeartRateZones
 import app.stravadashboard.domain.RunClassifier
 import app.stravadashboard.domain.model.ActivityId
 import app.stravadashboard.domain.model.RunActivity
+import app.stravadashboard.domain.model.RunStream
 import app.stravadashboard.domain.model.RunType
-import app.stravadashboard.domain.model.SpeedStream
 import app.stravadashboard.domain.ports.ActivitySource
 import app.stravadashboard.domain.ports.RunRepository
 import app.stravadashboard.domain.ports.SourceResult
@@ -45,12 +47,14 @@ private fun CompareFilter.matches(type: RunType): Boolean =
  * Feature 025. Reads the person's store; per-second data comes from [source] on demand, charged to the [budget] the
  * sync uses, and is never stored. [source] is null when the person has no Garmin key.
  */
+@Suppress("LongParameterList")
 class WorkoutCompareService(
     private val runs: RunRepository,
     private val source: ActivitySource?,
     private val budget: CallBudget,
     private val syncState: SyncStateRepository,
     private val activitiesFrom: LocalDate,
+    private val lthr: LthrSetting,
     private val clock: Clock,
 ) {
     suspend fun list(filter: CompareFilter): List<RunActivity> =
@@ -83,24 +87,38 @@ class WorkoutCompareService(
         val fetched = upFront(earlier, later)?.let { listOf(Fetch.Fallback(it)) } ?: fetchEach(listOf(earlier, later))
         val streams = fetched.filterIsInstance<Fetch.Got>().map { it.stream }.takeIf { it.size == 2 }
         val coarse = fetched.filterIsInstance<Fetch.Fallback>().firstOrNull()?.coarse
+        val zones = (lthr as? LthrSetting.Valid)?.let { HeartRateZones(it.lthr) }
+        val a = ComparedRun(earlier, streams?.get(0))
+        val b = ComparedRun(later, streams?.get(1))
         return WorkoutComparison(
             resolution = if (streams != null) Resolution.STREAM else Resolution.SPLITS,
             coarse = coarse,
-            earlier = side(earlier, streams?.get(0)),
-            later = side(later, streams?.get(1)),
-            reps = RepComparer.compare(earlier, later, streams?.get(0), streams?.get(1)),
+            zones = zones,
+            earlier = side(a, zones),
+            later = side(b, zones),
+            intervals = IntervalLayout.of(a, b),
+            table = RepComparer.compare(a, b),
         )
     }
 
     private fun side(
-        run: RunActivity,
-        stream: RunStream?,
+        compared: ComparedRun,
+        zones: HeartRateZones?,
     ): CompareSide =
         CompareSide(
-            run = run,
-            stats = CompareCalculator.stats(run, stream?.drift),
-            points = stream?.let(CompareCalculator::streamPoints) ?: CompareCalculator.splitPoints(run.splits),
+            run = compared.run,
+            stats = CompareCalculator.stats(compared.run, compared.stream?.drift),
+            chart = compared.stream?.let(::streamChart) ?: splitChart(compared.run),
+            zoneTime = CompareCalculator.zoneTime(compared.run, zones),
         )
+
+    private fun streamChart(stream: RunStream): ChartData =
+        ChartData(CompareCalculator.streamPoints(stream), CompareCalculator.streamLaps(stream))
+
+    private fun splitChart(run: RunActivity): ChartData {
+        val points = CompareCalculator.splitPoints(run.splits)
+        return ChartData(points, CompareCalculator.storedLaps(run.laps, points))
+    }
 
     /** The first reason, found before any Garmin call, why per-second data can't be fetched. */
     private suspend fun upFront(
@@ -108,17 +126,10 @@ class WorkoutCompareService(
         later: RunActivity,
     ): Coarse? {
         val limitedUntil = syncState.get().rateLimitedUntil?.takeIf { it.isAfter(clock.instant()) }
-        val runCheck =
-            listOf(earlier, later).firstNotNullOfOrNull { run ->
-                when {
-                    run.localDate.isBefore(activitiesFrom) -> Coarse(CoarseReason.BEFORE_GARMIN, run.id)
-                    run.trainer -> Coarse(CoarseReason.TREADMILL, run.id)
-                    else -> null
-                }
-            }
+        val beforeGarmin = listOf(earlier, later).firstOrNull { it.localDate.isBefore(activitiesFrom) }
         return when {
             source == null -> Coarse(CoarseReason.NOT_CONFIGURED)
-            runCheck != null -> runCheck
+            beforeGarmin != null -> Coarse(CoarseReason.BEFORE_GARMIN, beforeGarmin.id)
             else -> limitedUntil?.let { Coarse(CoarseReason.RATE_LIMITED, retryAfter = it) }
         }
     }
@@ -134,37 +145,20 @@ class WorkoutCompareService(
         return fetched
     }
 
-    /** The drift stream when the run has HR (a NotFound then tries speed only), else the speed stream. */
+    /** Takes one budget unit first; none left in this window is a fallback too. */
     private suspend fun fetch(
         garmin: ActivitySource,
         run: RunActivity,
     ): Fetch =
-        if (run.averageHeartRateBpm == null) {
-            speed(garmin, run)
+        if (!budget.tryConsume()) {
+            callLimit()
         } else {
-            when (val drift = charged { garmin.driftStream(run.id) }) {
-                null -> callLimit()
-                is SourceResult.Success ->
-                    Fetch.Got(RunStream(SpeedStream(drift.value.times, drift.value.speeds), drift.value))
-                SourceResult.NotFound -> speed(garmin, run)
-                else -> failure(drift)
+            when (val stream = garmin.runStream(run.id)) {
+                is SourceResult.Success -> Fetch.Got(stream.value)
+                SourceResult.NotFound -> Fetch.Fallback(Coarse(CoarseReason.NO_DETAIL_FILE, run.id))
+                else -> failure(stream)
             }
         }
-
-    private suspend fun speed(
-        garmin: ActivitySource,
-        run: RunActivity,
-    ): Fetch =
-        when (val speed = charged { garmin.speedStream(run.id) }) {
-            null -> callLimit()
-            is SourceResult.Success -> Fetch.Got(RunStream(speed.value, null))
-            SourceResult.NotFound -> Fetch.Fallback(Coarse(CoarseReason.NO_DETAIL_FILE, run.id))
-            else -> failure(speed)
-        }
-
-    /** Takes one budget unit first; null when the window has none left. */
-    private suspend fun <T> charged(call: suspend () -> SourceResult<T>): SourceResult<T>? =
-        if (budget.tryConsume()) call() else null
 
     private fun callLimit(): Fetch = Fetch.Fallback(Coarse(CoarseReason.CALL_LIMIT, retryAfter = budget.windowEnd()))
 

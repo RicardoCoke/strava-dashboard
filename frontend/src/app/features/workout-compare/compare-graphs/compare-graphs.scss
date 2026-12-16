@@ -1,0 +1,102 @@
+:host {
+  display: block;
+}
+
+.strip-row {
+  margin-bottom: 0.5rem;
+}
+
+.strip-label {
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.25rem;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
+.strip {
+  position: relative;
+  height: 5.25rem;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--color-bg);
+}
+
+.strip-frame {
+  position: absolute;
+  inset-block: 0;
+}
+
+// The block's own width decides whether its text fits.
+.lap {
+  position: absolute;
+  inset-block: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  container-type: inline-size;
+  border-left: 1px solid var(--color-bg);
+  background: color-mix(in srgb, var(--color-secondary) 35%, transparent);
+}
+
+.lap.later {
+  background: color-mix(in srgb, var(--color-accent) 25%, transparent);
+}
+
+.lap-text {
+  display: flex;
+  flex-direction: column;
+  padding: 0.125rem 0.1875rem;
+  color: var(--color-text);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+@container (max-width: 2rem) {
+  .lap-text {
+    display: none;
+  }
+}
+
+.graphs {
+  position: relative;
+}
+
+.graph-label {
+  position: absolute;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.metric {
+  font-weight: 600;
+}
+
+.unit {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.value {
+  display: inline-flex;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.chevron {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.graph-label[aria-expanded='false'] .chevron {
+  transform: rotate(-90deg);
+}

@@ -30,10 +30,7 @@ private fun WeekTotal.toDto(): WeekTotalDto =
         distanceKm = distanceKm,
         runCount = runCount,
         isCurrentWeek = isCurrentWeek,
-        zoneSplit =
-            zoneSplit?.run {
-                WeekZoneSplitDto(easyKm, subtKm, hardKm, noHrKm, easyPercent, subtPercent, hardPercent, noHrPercent)
-            },
+        zoneSplit = zoneSplit?.run { WeekZoneSplitDto(zoneKm, noHrKm, zonePercents, noHrPercent) },
     )
 
 private fun HrTrendResult.toDto(): HeartRateTrendDto =

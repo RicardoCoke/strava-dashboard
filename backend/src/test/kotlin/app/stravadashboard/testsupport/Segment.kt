@@ -2,10 +2,14 @@ package app.stravadashboard.testsupport
 
 import app.stravadashboard.domain.model.Bpm
 import app.stravadashboard.domain.model.DriftStream
+import app.stravadashboard.domain.model.Lap
+import app.stravadashboard.domain.model.Meters
 import app.stravadashboard.domain.model.MetersPerSecond
+import app.stravadashboard.domain.model.RunStream
 import app.stravadashboard.domain.model.Seconds
 import app.stravadashboard.domain.model.SpeedStream
-import app.stravadashboard.domain.workoutcompare.RunStream
+import app.stravadashboard.domain.model.TimedLap
+import app.stravadashboard.domain.model.ValueStream
 
 // All streams here are invented.
 
@@ -14,6 +18,8 @@ data class Segment(
     val seconds: Int,
     val speed: Double,
     val bpm: Int,
+    val watts: Int = 280,
+    val spm: Int = 176,
 )
 
 fun driftStream(vararg segments: Segment): DriftStream {
@@ -42,3 +48,27 @@ fun intervalStream(
 
 fun DriftStream.toRunStream(withHr: Boolean = true): RunStream =
     RunStream(SpeedStream(times, speeds), this.takeIf { withHr })
+
+/** One lap per segment, with the exact distance, power and cadence a Garmin file would have. */
+fun lappedStream(segments: List<Segment>): RunStream {
+    val samples = segments.flatMap { s -> List(s.seconds) { s } }.let { it + it.last() }
+    val drift = driftStream(*segments.toTypedArray(), segments.last().copy(seconds = 1))
+    return RunStream(
+        speed = SpeedStream(drift.times, drift.speeds),
+        drift = drift,
+        distance = samples.dropLast(1).runningFold(0.0) { meters, s -> meters + s.speed }.map(::Meters),
+        power = ValueStream(drift.times, samples.map { it.watts.toDouble() }),
+        cadence = ValueStream(drift.times, samples.map { it.spm.toDouble() }),
+        laps =
+            segments.zip(segments.runningFold(0) { start, s -> start + s.seconds }) { s, start ->
+                TimedLap(lapOf(segments.indexOfFirst { it === s } + 1, s), Seconds(start))
+            },
+    )
+}
+
+fun laps(segments: List<Segment>): List<Lap> = segments.mapIndexed { i, s -> lapOf(i + 1, s) }
+
+private fun lapOf(
+    index: Int,
+    segment: Segment,
+): Lap = Lap(index, Seconds(segment.seconds), Meters(segment.seconds * segment.speed), segment.bpm.toDouble())

@@ -1,6 +1,7 @@
-// GET /api/workout-compare/runs and GET /api/workout-compare (docs/features/025-workout-compare/specs.md).
+// GET /api/workout-compare/runs and GET /api/workout-compare (docs/features/035-compare-stacked-graphs/specs.md).
 // Mirrors backend/src/main/kotlin/app/stravadashboard/api/WorkoutCompareDtos.kt.
 
+import { HeartRateZones } from './heart-rate-zones.models';
 import { isObject } from './json';
 
 export type CompareFilter = 'all' | 'workouts' | 'long' | 'easy';
@@ -22,7 +23,6 @@ export interface CompareRunsResponse {
 export type CoarseReason =
   | 'notConfigured'
   | 'beforeGarmin'
-  | 'treadmill'
   | 'noDetailFile'
   | 'callLimit'
   | 'rateLimited'
@@ -34,11 +34,35 @@ export interface CoarseInfo {
   retryAfter: string | null;
 }
 
+/** Stands for the 10 seconds (or the kilometre) that ends at its position. All four null is a gap in the line. */
 export interface ComparePoint {
   distanceKm: number;
   timeSeconds: number;
   paceSecondsPerKm: number | null;
   heartRateBpm: number | null;
+  powerWatts: number | null;
+  cadenceSpm: number | null;
+}
+
+/** One lap, or one rep or recovery in the intervals-only view, on the same axis as the points. */
+export interface LapBlock {
+  startKm: number;
+  endKm: number;
+  startSeconds: number;
+  endSeconds: number;
+  durationSeconds: number;
+  paceSecondsPerKm: number | null;
+  powerWatts: number | null;
+  heartRateBpm: number | null;
+  /** 1 to 7. */
+  zone: number | null;
+  lthrPercent: number | null;
+}
+
+/** What one run draws in the graphs. */
+export interface CompareChart {
+  points: ComparePoint[];
+  laps: LapBlock[];
 }
 
 export interface CompareStats {
@@ -51,44 +75,64 @@ export interface CompareStats {
   hrDriftPct: number | null;
 }
 
-export interface CompareRun {
+export interface ZoneShare {
+  seconds: number;
+  percent: number;
+}
+
+export interface CompareRun extends CompareChart {
   id: number;
   date: string;
   name: string;
   typeKey: string;
   treadmill: boolean;
   stats: CompareStats;
-  points: ComparePoint[];
+  /** Z1 to Z7 over the whole run. */
+  zoneTime: ZoneShare[] | null;
 }
 
-export interface RepCell {
-  paceSecondsPerKm: number;
+export interface IntervalsUnavailable {
+  reason: 'notBothWorkouts' | 'noDetailedData' | 'repsNotFound';
+  runId: number | null;
+}
+
+export interface CompareCell {
+  paceSecondsPerKm: number | null;
   heartRateBpm: number | null;
+  powerWatts: number | null;
+  cadenceSpm: number | null;
 }
 
-/** Differences are later − earlier: negative means the later run was faster or had a lower HR. */
-export interface RepRow {
-  earlier: RepCell | null;
-  later: RepCell | null;
+/** Differences are later − earlier: negative means the later run was faster, or had a lower HR, power or cadence. */
+export interface CompareRow {
+  earlier: CompareCell | null;
+  later: CompareCell | null;
   paceDiffSecondsPerKm: number | null;
   heartRateDiffBpm: number | null;
+  powerDiffWatts: number | null;
+  cadenceDiffSpm: number | null;
 }
 
-export interface RepComparison {
-  mode: 'reps' | 'pieces' | 'unavailable';
-  unavailableReason: 'noDetailedData' | 'repsNotFound' | null;
-  unavailableRunId: number | null;
+export interface CompareTable {
+  mode: 'reps' | 'pieces' | 'km';
   pieceMinutes: number | null;
   piecesRunId: number | null;
-  average: RepRow | null;
-  pairs: RepRow[];
+  /** Null only when there are no rows. */
+  average: CompareRow | null;
+  rows: CompareRow[];
 }
 
+/** Every pair is [earlier, later]. */
 export interface WorkoutCompareResponse {
   resolution: 'stream' | 'splits';
   coarse: CoarseInfo | null;
+  /** Null when the LTHR isn't set or is invalid. */
+  zones: HeartRateZones | null;
   runs: [CompareRun, CompareRun];
-  reps: RepComparison | null;
+  /** Rep N of both runs starts at the same position. Null exactly when intervalsUnavailable isn't. */
+  intervals: [CompareChart, CompareChart] | null;
+  intervalsUnavailable: IntervalsUnavailable | null;
+  table: CompareTable;
 }
 
 /** Light shape checks, so an unexpected 200 body shows the error state instead of a broken page. */
@@ -109,6 +153,14 @@ export function isWorkoutCompareResponse(value: unknown): value is WorkoutCompar
     typeof value['resolution'] === 'string' &&
     Array.isArray(runs) &&
     runs.length === 2 &&
-    runs.every((run) => isObject(run) && isObject(run['stats']) && Array.isArray(run['points']))
+    runs.every(
+      (run) =>
+        isObject(run) &&
+        isObject(run['stats']) &&
+        Array.isArray(run['points']) &&
+        Array.isArray(run['laps']),
+    ) &&
+    isObject(value['table']) &&
+    Array.isArray(value['table']['rows'])
   );
 }

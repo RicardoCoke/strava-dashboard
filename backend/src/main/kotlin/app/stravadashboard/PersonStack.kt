@@ -134,7 +134,15 @@ internal fun Application.personStack(
             source to backgroundSync(it, source, budget, settings, stores, deps, requireNotNull(weightSync))
         } ?: (null to null)
     val compare =
-        WorkoutCompareService(runs, activities, budget, stores.syncState, settings.garminActivitiesFrom, clock)
+        WorkoutCompareService(
+            runs,
+            activities,
+            budget,
+            stores.syncState,
+            settings.garminActivitiesFrom,
+            settings.lthr,
+            clock,
+        )
     val plan = TrainingPlanService(planSource, settings.trainingPlanStartDate, clock, zone)
     val load = TrainingLoadService(settings.lthr, runs, clock, zone)
     val marathonPace =

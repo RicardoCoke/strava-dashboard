@@ -6,9 +6,12 @@ import app.stravadashboard.domain.model.HeartRateStream
 import app.stravadashboard.domain.model.Lap
 import app.stravadashboard.domain.model.Meters
 import app.stravadashboard.domain.model.MetersPerSecond
+import app.stravadashboard.domain.model.RunStream
 import app.stravadashboard.domain.model.Seconds
 import app.stravadashboard.domain.model.SpeedStream
 import app.stravadashboard.domain.model.Split
+import app.stravadashboard.domain.model.TimedLap
+import app.stravadashboard.domain.model.ValueStream
 import app.stravadashboard.domain.model.roundHalfUpToInt
 import app.stravadashboard.domain.trainingload.HrHistogramBuilder
 import com.garmin.fit.FitDecoder
@@ -20,11 +23,17 @@ import java.util.zip.ZipInputStream
 
 private const val MIN_STREAM_SAMPLES = 2
 private const val METERS_PER_KM = 1000.0
+
+/** A running watch counts one foot; the app shows steps per minute. */
+private const val STEPS_PER_STRIDE = 2
+
+/** A Stryd pod writes its power to a developer field, not to the standard one. */
+private const val STRYD_POWER = "Power"
 private const val MAX_FIT_BYTES = 32 * 1024 * 1024
 
 /**
  * One FIT `record` message, reduced to what the app uses. There is deliberately no position field: GPS is never
- * read from the file (feature 021, R5). [seconds] counts from the first record.
+ * read from the file (feature 021, R5). [seconds] counts from the first record; [cadence] is in steps per minute.
  */
 internal data class FitSample(
     val seconds: Int,
@@ -32,13 +41,16 @@ internal data class FitSample(
     val speed: Double?,
     val heartRate: Int?,
     val altitude: Double?,
+    val power: Int? = null,
+    val cadence: Double? = null,
 )
 
 /** What the app keeps of one activity's FIT file: its laps and its per-second samples. */
 internal data class FitData(
-    val laps: List<Lap>,
+    val timedLaps: List<TimedLap>,
     val samples: List<FitSample>,
 ) {
+    val laps: List<Lap> get() = timedLaps.map { it.lap }
     val splits: List<Split> get() = kmSplits(samples)
 
     fun speedStream(): SpeedStream? =
@@ -66,6 +78,30 @@ internal data class FitData(
                     null,
                 )
             }
+
+    /** Everything the compare page shows (feature 035); null without usable speed. */
+    fun runStream(): RunStream? =
+        speedStream()?.let { speed ->
+            val distances = samples.filter { it.speed != null }.mapNotNull { it.distance }
+            RunStream(
+                speed = speed,
+                drift = driftStream(),
+                distance =
+                    distances.takeIf { it.size == speed.times.size }?.let { d ->
+                        d.map { Meters(it - d.first()) }
+                    },
+                power = values { it.power?.toDouble() },
+                cadence = values { it.cadence },
+                laps = timedLaps,
+            )
+        }
+
+    /** Only zeros means the sensor never sent anything, e.g. a power pod that was not connected. */
+    private fun values(of: (FitSample) -> Double?): ValueStream? =
+        samples
+            .mapNotNull { sample -> of(sample)?.let { Seconds(sample.seconds) to it } }
+            .takeIf { s -> s.size >= MIN_STREAM_SAMPLES && s.any { it.second > 0 } }
+            ?.let { s -> ValueStream(s.map { it.first }, s.map { it.second }) }
 }
 
 /** Reads the activity file Garmin's download endpoint returns: a zip holding the original `.fit` file. */
@@ -96,18 +132,32 @@ internal object GarminFit {
 
     private fun decode(fit: ByteArray): FitData {
         val messages = FitDecoder().decode(fit.inputStream())
-        return FitData(laps(messages.lapMesgs), samples(messages.recordMesgs))
+        val first = messages.recordMesgs.firstNotNullOfOrNull { it.timestamp?.timestamp }
+        return FitData(laps(messages.lapMesgs, first), samples(messages.recordMesgs))
     }
 
-    private fun laps(mesgs: List<LapMesg>): List<Lap> =
-        mesgs.mapIndexed { i, lap ->
-            Lap(
-                index = i + 1,
-                elapsed = Seconds(roundHalfUpToInt(lap.totalElapsedTime?.toDouble() ?: 0.0)),
-                distance = Meters(lap.totalDistance?.toDouble() ?: 0.0),
-                averageHeartRateBpm = lap.avgHeartRate?.toDouble(),
+    /** A lap without a start time starts where the one before it ended. [first] is the first record's timestamp. */
+    private fun laps(
+        mesgs: List<LapMesg>,
+        first: Long?,
+    ): List<TimedLap> {
+        var previousEnd = 0
+        return mesgs.mapIndexed { i, lap ->
+            val elapsed = roundHalfUpToInt(lap.totalElapsedTime?.toDouble() ?: 0.0)
+            val started = lap.startTime?.timestamp
+            val start = if (started != null && first != null) maxOf((started - first).toInt(), 0) else previousEnd
+            previousEnd = start + elapsed
+            TimedLap(
+                Lap(
+                    index = i + 1,
+                    elapsed = Seconds(elapsed),
+                    distance = Meters(lap.totalDistance?.toDouble() ?: 0.0),
+                    averageHeartRateBpm = lap.avgHeartRate?.toDouble(),
+                ),
+                Seconds(start),
             )
         }
+    }
 
     /** Position fields are never read; a record without a timestamp is skipped. */
     private fun samples(mesgs: List<RecordMesg>): List<FitSample> {
@@ -120,6 +170,12 @@ internal object GarminFit {
                 speed = (record.enhancedSpeed ?: record.speed)?.toDouble(),
                 heartRate = record.heartRate?.toInt(),
                 altitude = (record.enhancedAltitude ?: record.altitude)?.toDouble(),
+                power = record.power ?: record.developerFields.firstOrNull { it.name == STRYD_POWER }?.integerValue,
+                cadence =
+                    record.cadence?.let {
+                        (it.toInt() + (record.fractionalCadence?.toDouble() ?: 0.0)) *
+                            STEPS_PER_STRIDE
+                    },
             )
         }
     }

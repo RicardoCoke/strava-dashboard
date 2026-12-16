@@ -1,6 +1,8 @@
 package app.stravadashboard.domain.calendar
 
+import app.stravadashboard.domain.HeartRateZones
 import app.stravadashboard.domain.WeeklyDistance
+import app.stravadashboard.domain.model.Bpm
 import app.stravadashboard.domain.model.HrHistogram
 import app.stravadashboard.domain.model.Meters
 import app.stravadashboard.domain.model.RunActivity
@@ -61,16 +63,14 @@ object CalendarBuilder {
         run: RunActivity,
         zones: HrZones?,
     ): CalendarRun {
-        val counted =
-            zones?.let { z ->
-                TrainingLoadCalculator.countedHistogram(run)?.let { TrimpCalculator.load(it, z) to zoneTime(it, z) }
-            }
+        val histogram = zones?.let { TrainingLoadCalculator.countedHistogram(run) }
         return CalendarRun(
             run = run,
             pace = CompareCalculator.averagePace(run),
             gap = gradeAdjustedPace(run.splits),
-            load = counted?.first,
-            zoneTime = counted?.second,
+            load = histogram?.let { TrimpCalculator.load(it, zones) },
+            zoneTime = histogram?.let { zoneTime(it, zones) },
+            zoneSeconds = histogram?.let { HeartRateZones(Bpm(zones.lthrBpm)).seconds(it) },
         )
     }
 
