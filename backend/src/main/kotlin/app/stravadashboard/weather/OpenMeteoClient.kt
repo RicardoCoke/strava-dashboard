@@ -9,18 +9,13 @@ import app.stravadashboard.domain.weather.WeatherFetchResult
 import io.ktor.client.HttpClient
 import io.ktor.client.call.NoTransformationFoundException
 import io.ktor.client.call.body
-import io.ktor.client.engine.HttpClientEngine
-import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.http.isSuccess
 import io.ktor.serialization.ContentConvertException
-import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
 import java.io.IOException
 import java.nio.channels.UnresolvedAddressException
@@ -28,21 +23,9 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeParseException
 
-private const val CONNECT_TIMEOUT_MS = 5_000L
-private const val REQUEST_TIMEOUT_MS = 15_000L
 private const val FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 private const val DAILY_FIELDS =
     "temperature_2m_min,temperature_2m_max,wind_speed_10m_max,wind_direction_10m_dominant"
-
-/** The Ktor `Logging` plugin is deliberately not installed: it would log the coordinates in the URL. */
-fun openMeteoHttpClient(engine: HttpClientEngine): HttpClient =
-    HttpClient(engine) {
-        install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
-        install(HttpTimeout) {
-            connectTimeoutMillis = CONNECT_TIMEOUT_MS
-            requestTimeoutMillis = REQUEST_TIMEOUT_MS
-        }
-    }
 
 @Serializable
 private data class ForecastDto(

@@ -6,6 +6,7 @@ import app.stravadashboard.domain.model.HrHistogramResult
 import app.stravadashboard.domain.model.HrHistogramStatus
 import app.stravadashboard.domain.model.RunActivity
 import app.stravadashboard.testsupport.run
+import app.stravadashboard.testsupport.trainingLoadOf
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -34,7 +35,7 @@ class TrainingLoadCalculatorTest {
 
     @Test
     fun `R6 - one day per date in 6 month window`() {
-        val result = TrainingLoadCalculator.compute(emptyList(), zones, today)
+        val result = trainingLoadOf(emptyList(), zones, today)
         assertEquals(185, result.days.size)
         assertEquals(LocalDate.of(2026, 4, 30), result.days.first().date)
         assertEquals(today, result.days.last().date)
@@ -42,7 +43,7 @@ class TrainingLoadCalculatorTest {
 
     @Test
     fun `R6 - no runs gives zeros`() {
-        val result = TrainingLoadCalculator.compute(emptyList(), zones, today)
+        val result = trainingLoadOf(emptyList(), zones, today)
         assertTrue(result.days.all { it.load == 0.0 && it.fitness == 0.0 && it.fatigue == 0.0 && it.form == 0.0 })
     }
 
@@ -50,7 +51,7 @@ class TrainingLoadCalculatorTest {
     fun `R6 - daily load sums runs`() {
         val date = LocalDate.of(2026, 10, 20)
         val result =
-            TrainingLoadCalculator.compute(
+            trainingLoadOf(
                 listOf(loadRun(1, date, 30.0), loadRun(2, date, 12.0)),
                 zones,
                 today,
@@ -61,7 +62,7 @@ class TrainingLoadCalculatorTest {
     @Test
     fun `R6 - single run decay example`() {
         val d = LocalDate.of(2026, 6, 1)
-        val result = TrainingLoadCalculator.compute(listOf(loadRun(1, d, 84.0)), zones, today)
+        val result = trainingLoadOf(listOf(loadRun(1, d, 84.0)), zones, today)
 
         with(day(result, d)) {
             assertEquals(12.0, fatigue, 1e-9)
@@ -82,7 +83,7 @@ class TrainingLoadCalculatorTest {
         val runs =
             (0L until 42L).map { loadRun(it, start.plusDays(it), 50.0) } +
                 (42L until 49L).map { loadRun(it, start.plusDays(it), 100.0) }
-        val result = TrainingLoadCalculator.compute(runs, zones, today)
+        val result = trainingLoadOf(runs, zones, today)
 
         with(day(result, start.plusDays(48))) {
             assertEquals(100.0, fatigue, 1e-9)
@@ -93,7 +94,7 @@ class TrainingLoadCalculatorTest {
 
     @Test
     fun `R6 - warm-up runs before the window count in fitness`() {
-        val result = TrainingLoadCalculator.compute(listOf(loadRun(1, LocalDate.of(2026, 4, 1), 84.0)), zones, today)
+        val result = trainingLoadOf(listOf(loadRun(1, LocalDate.of(2026, 4, 1), 84.0)), zones, today)
         assertEquals(2.0, result.days.first().fitness, 1e-9)
         assertEquals(0, result.counts.counted)
     }
@@ -103,7 +104,7 @@ class TrainingLoadCalculatorTest {
         val run =
             run(id = 1, startLocal = LocalDateTime.parse("2026-10-26T00:30:00"), hrHistogram = computed(10.0))
                 .copy(startUtc = Instant.parse("2026-10-25T23:30:00Z"))
-        val result = TrainingLoadCalculator.compute(listOf(run), zones, today)
+        val result = trainingLoadOf(listOf(run), zones, today)
         assertEquals(10.0, day(result, LocalDate.of(2026, 10, 26)).load, 1e-9)
     }
 
@@ -116,7 +117,7 @@ class TrainingLoadCalculatorTest {
                 run(id = 2, date = date, heartRate = null, hrHistogram = computed(10.0)),
                 run(id = 3, date = date),
             )
-        val result = TrainingLoadCalculator.compute(runs, zones, today)
+        val result = trainingLoadOf(runs, zones, today)
         assertEquals(0.0, day(result, date).load)
     }
 
@@ -133,7 +134,7 @@ class TrainingLoadCalculatorTest {
                 ) +
                 (11L..13L).map { loadRun(it, before, 10.0) }
 
-        val counts = TrainingLoadCalculator.compute(runs, zones, today).counts
+        val counts = trainingLoadOf(runs, zones, today).counts
 
         assertEquals(RunCounts(counted = 7, skippedNoHeartRate = 2, pendingHeartRate = 1), counts)
     }

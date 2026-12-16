@@ -11,9 +11,7 @@ import app.stravadashboard.domain.Person
 import app.stravadashboard.domain.ports.TrainingPlanSource
 import app.stravadashboard.persistence.TrainingPlanFileSource
 import app.stravadashboard.weather.OpenMeteoClient
-import app.stravadashboard.weather.openMeteoHttpClient
 import io.ktor.client.engine.HttpClientEngine
-import io.ktor.client.engine.java.Java
 import io.ktor.http.CacheControl
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
@@ -72,7 +70,7 @@ fun Application.module(
 ) {
     installServerPlugins()
 
-    val weatherSource = if (config.weatherHome == null) null else openMeteoSource(weatherEngine)
+    val weatherSource = if (config.weatherHome == null) null else OpenMeteoClient(managedHttpClient(weatherEngine))
     val deps =
         SharedDeps(
             config.weatherHome,
@@ -108,17 +106,6 @@ fun Application.module(
             }
         }
     }
-}
-
-/** The Open-Meteo client (feature 018); like Garmin's, its own Java engine and client close when the app stops. */
-private fun Application.openMeteoSource(engine: HttpClientEngine?): OpenMeteoClient {
-    val ownEngine = if (engine == null) Java.create() else null
-    val http = openMeteoHttpClient(engine ?: requireNotNull(ownEngine))
-    monitor.subscribe(ApplicationStopped) {
-        http.close()
-        ownEngine?.close()
-    }
-    return OpenMeteoClient(http)
 }
 
 private fun Application.installServerPlugins() {

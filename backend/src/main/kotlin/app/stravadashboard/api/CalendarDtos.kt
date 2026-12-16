@@ -68,7 +68,7 @@ data class ZoneSecondsDto(
     val hard: Int,
 )
 
-private const val DAYS_TO_SUNDAY = 6L
+internal const val DAYS_TO_SUNDAY = 6L
 
 fun TrainingCalendar.toDto(): CalendarResponse = CalendarResponse(hasOlder, weeks.map { it.toDto() })
 

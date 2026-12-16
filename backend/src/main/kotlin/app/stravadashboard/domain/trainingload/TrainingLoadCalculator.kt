@@ -13,12 +13,6 @@ object TrainingLoadCalculator {
 
     fun windowStart(today: LocalDate): LocalDate = today.minusMonths(SyncPolicy.HISTORY_MONTHS)
 
-    fun compute(
-        runs: List<RunActivity>,
-        zones: HrZones,
-        today: LocalDate,
-    ): TrainingLoad = compute(runs, dailyLoads(runs, zones, today), today)
-
     /** [loads] comes from [dailyLoads], so a caller that also needs it (the ramp rate) builds it only once. */
     fun compute(
         runs: List<RunActivity>,

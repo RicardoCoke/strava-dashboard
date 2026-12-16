@@ -1,6 +1,7 @@
 package app.stravadashboard.garmin
 
 import app.stravadashboard.domain.wellness.WellnessFetchResult
+import app.stravadashboard.httpClient
 import app.stravadashboard.testsupport.NOW
 import app.stravadashboard.testsupport.fixedClock
 import app.stravadashboard.testsupport.wellnessDay
@@ -53,7 +54,7 @@ class GarminWellnessSourceTest {
         handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData = { fixtures(it) },
     ): GarminWellnessSource {
         val http =
-            garminHttpClient(
+            httpClient(
                 MockEngine { request ->
                     requests += request
                     handler(request)

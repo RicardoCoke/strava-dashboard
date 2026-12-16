@@ -7,6 +7,7 @@ import app.stravadashboard.domain.model.Seconds
 import app.stravadashboard.domain.ports.ActivityDetail
 import app.stravadashboard.domain.ports.ActivitySummary
 import app.stravadashboard.domain.ports.SourceResult
+import app.stravadashboard.httpClient
 import app.stravadashboard.testsupport.FitLap
 import app.stravadashboard.testsupport.FitRecord
 import app.stravadashboard.testsupport.GARMIN_LIST_PATH
@@ -66,7 +67,7 @@ class GarminActivitySourceTest {
         handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData = { garmin(it) },
     ): GarminActivitySource {
         val http =
-            garminHttpClient(
+            httpClient(
                 MockEngine { request ->
                     requests += request
                     handler(request)

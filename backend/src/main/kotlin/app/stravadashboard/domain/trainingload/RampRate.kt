@@ -1,9 +1,8 @@
 package app.stravadashboard.domain.trainingload
 
+import app.stravadashboard.domain.WeeklyDistance
 import app.stravadashboard.domain.model.roundHalfUpToInt
-import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.temporal.TemporalAdjusters
 
 /**
  * Week-over-week load change for this week so far and for last week. A rise of more than 10 % is flagged, unless
@@ -20,7 +19,7 @@ object RampRate {
         dailyLoads: Map<LocalDate, Double>,
         today: LocalDate,
     ): Ramp {
-        val thisMonday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+        val thisMonday = WeeklyDistance.weekStartOf(today)
         return Ramp(
             thisWeek = weekRamp(dailyLoads, thisMonday, today, weekToDate = true),
             lastWeek = weekRamp(dailyLoads, thisMonday.minusWeeks(1), today, weekToDate = false),

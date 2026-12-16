@@ -58,5 +58,3 @@ private fun WeekRamp.toDto(comparedWith: String): WeekRampDto =
         warning = warning,
         changeLabel = changePercent?.let { "${signed(it)}% $comparedWith" },
     )
-
-private fun signed(percent: Int): String = if (percent > 0) "+$percent" else percent.toString()

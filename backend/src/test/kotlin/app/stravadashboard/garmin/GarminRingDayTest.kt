@@ -4,6 +4,7 @@ import app.stravadashboard.domain.rings.DayFetchResult
 import app.stravadashboard.domain.rings.DayReading
 import app.stravadashboard.domain.rings.HrSample
 import app.stravadashboard.domain.wellness.WellnessFetchResult
+import app.stravadashboard.httpClient
 import app.stravadashboard.testsupport.fixedClock
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -50,7 +51,7 @@ class GarminRingDayTest {
         handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData = { fixtures(it) },
     ): DayFetchResult {
         val http =
-            garminHttpClient(
+            httpClient(
                 MockEngine { request ->
                     requests += request
                     handler(request)

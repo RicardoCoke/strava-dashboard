@@ -12,6 +12,9 @@ import app.stravadashboard.domain.model.Seconds
 import app.stravadashboard.domain.model.Split
 import app.stravadashboard.domain.model.StreamPaceResult
 import app.stravadashboard.domain.ports.ActivitySummary
+import app.stravadashboard.domain.trainingload.HrZones
+import app.stravadashboard.domain.trainingload.TrainingLoad
+import app.stravadashboard.domain.trainingload.TrainingLoadCalculator
 import java.nio.file.Files
 import java.time.Clock
 import java.time.Instant
@@ -100,6 +103,13 @@ fun kmLap(
     meters: Double = 1000.0,
     heartRate: Double? = null,
 ): Lap = Lap(index, Seconds(seconds), Meters(meters), heartRate)
+
+/** The training load of [runs], put together as in TrainingLoadService. */
+fun trainingLoadOf(
+    runs: List<RunActivity>,
+    zones: HrZones,
+    today: LocalDate,
+): TrainingLoad = TrainingLoadCalculator.compute(runs, TrainingLoadCalculator.dailyLoads(runs, zones, today), today)
 
 fun tempDbPath(): String = Files.createTempDirectory("strava-dashboard-test").resolve("test.db").toString()
 

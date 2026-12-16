@@ -6,6 +6,7 @@ import app.stravadashboard.domain.weight.WeightFetchResult
 import app.stravadashboard.domain.weight.WithingsLink
 import app.stravadashboard.domain.weight.WithingsTokens
 import app.stravadashboard.domain.wellness.WellnessFetchResult
+import app.stravadashboard.httpClient
 import app.stravadashboard.persistence.DatabaseFactory
 import app.stravadashboard.persistence.ExposedWithingsLinkRepository
 import app.stravadashboard.testsupport.FakeWeightSource
@@ -49,7 +50,7 @@ class WithingsWeightSourceTest {
         zone: ZoneId = TEST_ZONE,
         from: LocalDate = oldest,
     ): WeightFetchResult {
-        val client = WithingsClient(withingsHttpClient(fake.engine), WITHINGS_SETTINGS, fixedClock(now))
+        val client = WithingsClient(httpClient(fake.engine, decodesJson = false), WITHINGS_SETTINGS, fixedClock(now))
         return runBlocking { WithingsWeightSource(client, links, garmin, fixedClock(now), zone).fetch(from, newest) }
     }
 
