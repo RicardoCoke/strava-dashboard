@@ -24,6 +24,8 @@ repositories {
 dependencies {
     implementation(libs.ktor.server.core)
     implementation(libs.ktor.server.netty)
+    // Ktor 3.5.3 comes with Netty 4.2.16, which has known security problems. Ktor 3.6 doesn't need this line.
+    implementation(platform(libs.netty.bom))
     implementation(libs.ktor.server.content.negotiation)
     implementation(libs.ktor.server.status.pages)
     implementation(libs.ktor.server.call.logging)
