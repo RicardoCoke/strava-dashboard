@@ -182,16 +182,10 @@ dd.warning {
   overflow: hidden;
 }
 
-.zone[data-zone='easy'] {
-  background: var(--color-accent);
-}
-
-.zone[data-zone='subt'] {
-  background: var(--color-caution);
-}
-
-.zone[data-zone='hard'] {
-  background: var(--color-worse);
+@for $zone from 1 through 7 {
+  .zone[data-zone='#{$zone}'] {
+    background: var(--color-zone-#{$zone});
+  }
 }
 
 @media (min-width: 720px) {

@@ -365,7 +365,7 @@ class PersonIsolationTest {
 
     @Test
     fun `030 R4 - weekly zones follow each person's LTHR`() {
-        // The same 10 km at 150 bpm is subT for Marina (LTHR 163) and easy for Ricardo (LTHR 175).
+        // The same 10 km at 150 bpm is Z3 for Marina (LTHR 163) and Z2 for Ricardo (LTHR 175).
         runBlocking {
             val histogram = HrHistogramResult(HrHistogramStatus.COMPUTED, HrHistogram(mapOf(150 to 3000)))
             for (runs in listOf(ricardoRuns, marinaRuns)) {
@@ -377,12 +377,10 @@ class PersonIsolationTest {
             val browser = browser()
             val marinaBody = browser.getAs("marina", "/api/dashboard/running").bodyAsText()
             val ricardoBody = browser.getAs("ricardo", "/api/dashboard/running").bodyAsText()
-            listOf("\"lthrBpm\":163", "\"easyBelowBpm\":142", "\"hardAboveBpm\":163", "\"subtKm\":10.0").forEach {
-                assertTrue(it in marinaBody, it)
-            }
+            assertTrue("\"lthrBpm\":163" in marinaBody)
+            assertTrue("\"zoneKm\":[0.0,0.0,10.0,0.0,0.0,0.0,0.0]" in marinaBody)
             assertTrue("\"lthrBpm\":175" in ricardoBody)
-            assertTrue("\"easyKm\":10.0" in ricardoBody)
-            assertFalse("\"subtKm\":10.0" in ricardoBody)
+            assertTrue("\"zoneKm\":[0.0,10.0,0.0,0.0,0.0,0.0,0.0]" in ricardoBody)
         }
     }
 

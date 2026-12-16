@@ -15,12 +15,13 @@ const val GARMIN_TOKEN_PATH = "/personalapitoken-service/personal-api/personal-a
 
 /**
  * An in-memory Garmin Connect Personal API for app tests (all data invented): a token, [activitiesJson] as every
- * list page, a detail without description, no activity files (404) and no wellness data (204). When [failWith] is
- * set, every call but the token answers it.
+ * list page, a detail without description, the activity files in [fitZips] by id (404 for any other) and no wellness
+ * data (204). When [failWith] is set, every call but the token answers it.
  */
 class GarminFake {
     val requests = mutableListOf<HttpRequestData>()
     var activitiesJson = "[]"
+    val fitZips = mutableMapOf<Long, ByteArray>()
     var failWith: HttpStatusCode? = null
     private val json = headersOf(HttpHeaders.ContentType, "application/json")
 
@@ -45,7 +46,9 @@ class GarminFake {
                         json,
                     )
                 path.startsWith("/activity-service/") -> respond("""{"summaryDTO":{}}""", HttpStatusCode.OK, json)
-                path.startsWith("/download-service/") -> respond("", HttpStatusCode.NotFound)
+                path.startsWith("/download-service/") ->
+                    fitZips[path.substringAfterLast('/').toLong()]?.let { respond(it, HttpStatusCode.OK) }
+                        ?: respond("", HttpStatusCode.NotFound)
                 else -> respond("", HttpStatusCode.NoContent)
             }
         }

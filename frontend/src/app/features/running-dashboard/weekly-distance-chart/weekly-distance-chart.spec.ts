@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { HeartRateZones } from '../../../core/api/heart-rate-zones.models';
 import { WeekTotal, WeeklyDistance } from '../../../core/api/running-dashboard.models';
-import { LoadZones } from '../../../core/api/training-load.models';
 import { ChartComponent } from '../../../shared/chart/chart';
 import { GraphRange } from '../../../shared/chart/graph-range';
 import { LTHR_175_ZONES, stubCharts, week } from '../../../testing/dashboard-fixtures';
@@ -33,7 +33,7 @@ describe('WeeklyDistanceChart graph range (028)', () => {
     range: GraphRange,
     today = '2026-12-09',
     weeks = fourteenWeeks(),
-    zones: LoadZones | null = LTHR_175_ZONES,
+    zones: HeartRateZones | null = LTHR_175_ZONES,
   ) {
     const fixture = TestBed.createComponent(WeeklyDistanceChart);
     fixture.componentRef.setInput('weekly', { weeks, zones } satisfies WeeklyDistance);
@@ -89,12 +89,10 @@ describe('WeeklyDistanceChart graph range (028)', () => {
   });
 
   // Feature 030: zone bars.
-  it('R10 - shows the training load zones label under the chart', () => {
+  it('035 R15 - shows the seven zone ranges under the chart', () => {
     const { element } = render('default');
     const note = element.querySelector('app-chart + p.note');
-    expect(note?.textContent?.trim()).toBe(
-      'Zones from LTHR 175 bpm: easy < 153 · subT 153–175 · hard > 175',
-    );
+    expect(note?.textContent?.trim()).toBe(LTHR_175_ZONES.label);
   });
 
   it('R6 - shows the LTHR hint under the chart', () => {
@@ -113,8 +111,8 @@ describe('WeeklyDistanceChart graph range (028)', () => {
   it('R11 - 30d shows five zoned weeks with the outline last', () => {
     const { options, note } = render(30);
     const series = options?.['series'] as { name: string; data: unknown[] }[];
-    expect(series.map((s) => s.data.length)).toEqual([5, 5, 5, 5, 5]);
-    expect(series[4].data).toEqual([null, null, null, null, 32.4]);
+    expect(series.map((s) => s.data.length)).toEqual(Array(9).fill(5));
+    expect(series[8].data).toEqual([null, null, null, null, 32.4]);
     expect(options?.['legend']).toBeDefined();
     expect(note).toContain('Zones from LTHR 175 bpm');
   });

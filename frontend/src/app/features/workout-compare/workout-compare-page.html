@@ -86,120 +86,174 @@
           @if (v.coarse) {
             <p class="notice coarse">{{ v.coarse }}</p>
           }
-          <div class="chart-controls">
-            <div class="toggle" role="group" aria-label="Chart x-axis">
+          <div class="toggle run-toggle" role="group" aria-label="Runs shown">
+            @for (label of v.labels; track $index) {
               <button
                 type="button"
-                [attr.aria-pressed]="axis() === 'distance'"
-                (click)="axis.set('distance')"
+                [attr.aria-pressed]="shown()[$index]"
+                (click)="toggleRun($index)"
               >
-                Distance
+                <span class="run-dot" [class.later]="$index === 1"></span>{{ label }}
               </button>
-              <button
-                type="button"
-                [attr.aria-pressed]="axis() === 'time'"
-                (click)="axis.set('time')"
-              >
-                Time
-              </button>
-            </div>
-            <div class="toggle" role="group" aria-label="Chart zoom">
-              @for (option of zooms; track option) {
-                <button
-                  type="button"
-                  [attr.aria-pressed]="zoom() === option"
-                  (click)="zoom.set(option)"
-                >
-                  {{ option }}x
-                </button>
-              }
-            </div>
+            }
           </div>
 
-          <section class="card chart-card">
-            @if (v.noPoints) {
-              <p class="empty">No pace data for these runs.</p>
-            } @else {
-              @if (v.missing) {
-                <p class="note">{{ v.missing }}</p>
-              }
-              <app-chart
-                [options]="v.options"
-                [label]="v.label"
-                (legendChange)="onLegend($event)"
-              />
-              <p class="note caption">Solid line: pace · dashed line: heart rate</p>
-            }
-          </section>
-
-          <section class="card stats-card">
-            <h2>Stats</h2>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col"><span class="visually-hidden">Stat</span></th>
-                  @for (header of v.statsHeaders; track $index) {
-                    <th scope="col">
-                      {{ header.label }}<span class="detail">{{ header.detail }}</span>
-                    </th>
-                  }
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of v.stats; track row.label) {
-                  <tr>
-                    <th scope="row">{{ row.label }}</th>
-                    <td>{{ row.earlier }}</td>
-                    <td>{{ row.later }}</td>
-                  </tr>
+          @if (columns().length === 0) {
+            <p class="card prompt">Both runs are switched off.</p>
+          } @else {
+            <div class="chart-controls">
+              <div class="toggle" role="group" aria-label="Chart view">
+                <button
+                  type="button"
+                  [attr.aria-pressed]="chartView() === 'whole'"
+                  (click)="chartView.set('whole')"
+                >
+                  Whole run
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-pressed]="chartView() === 'intervals'"
+                  [disabled]="!v.data.intervals"
+                  (click)="chartView.set('intervals')"
+                >
+                  Intervals only
+                </button>
+              </div>
+              <div class="toggle" role="group" aria-label="Chart x-axis">
+                <button
+                  type="button"
+                  [attr.aria-pressed]="axis() === 'distance'"
+                  (click)="axis.set('distance')"
+                >
+                  Distance
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-pressed]="axis() === 'time'"
+                  (click)="axis.set('time')"
+                >
+                  Time
+                </button>
+              </div>
+              <div class="toggle" role="group" aria-label="Chart zoom">
+                @for (option of zooms; track option) {
+                  <button
+                    type="button"
+                    [attr.aria-pressed]="zoom() === option"
+                    (click)="zoom.set(option)"
+                  >
+                    {{ option }}x
+                  </button>
                 }
-              </tbody>
-            </table>
-            @if (v.driftFootnote) {
-              <p class="note">{{ driftFootnote }}</p>
-            }
-          </section>
+              </div>
+              @if (v.viewNote) {
+                <p class="note view-note">{{ v.viewNote }}</p>
+              }
+            </div>
 
-          @if (v.reps) {
-            <section class="card reps-card">
-              <h2>Reps</h2>
-              @if (v.repsNote; as note) {
-                <p>{{ note.message }}</p>
-                <p class="note">Whole-session averages:</p>
-                <ul class="averages">
-                  @for (line of note.averages; track $index) {
-                    <li>{{ line }}</li>
+            <section class="card chart-card">
+              @if (v.noPoints) {
+                <p class="empty">No pace data for these runs.</p>
+              } @else {
+                @if (v.missing) {
+                  <p class="note">{{ v.missing }}</p>
+                }
+                <app-compare-graphs
+                  [data]="v.data"
+                  [view]="chartView()"
+                  [axis]="axis()"
+                  [zoom]="zoom()"
+                  [shown]="shown()"
+                  [(window)]="zoomWindow"
+                />
+              }
+            </section>
+
+            <section class="card stats-card">
+              <h2>Stats</h2>
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col"><span class="visually-hidden">Stat</span></th>
+                    @for (run of columns(); track run) {
+                      <th scope="col">
+                        {{ v.statsHeaders[run].label }}
+                        <span class="detail">{{ v.statsHeaders[run].detail }}</span>
+                      </th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of v.stats; track row.label) {
+                    <tr>
+                      <th scope="row">{{ row.label }}</th>
+                      @for (run of columns(); track run) {
+                        <td>{{ row.values[run] }}</td>
+                      }
+                    </tr>
                   }
-                </ul>
+                </tbody>
+              </table>
+              @if (v.driftFootnote) {
+                <p class="note">{{ driftFootnote }}</p>
+              }
+            </section>
+
+            <section class="card table-card">
+              <h2>{{ v.tableTitle }}</h2>
+              @if (v.tableNote) {
+                <p class="note">{{ v.tableNote }}</p>
+              }
+              @if (v.tableRows.length === 0) {
+                <p class="empty">No per-km data for these runs.</p>
               } @else {
                 <table>
                   <thead>
                     <tr>
                       <th scope="col">#</th>
-                      @for (header of v.repHeaders; track $index) {
+                      @for (run of columns(); track run) {
                         <th scope="col">
-                          {{ header.label }}<span class="detail">{{ header.detail }}</span>
+                          {{ v.tableHeaders[run].label }}
+                          <span class="detail">{{ v.tableHeaders[run].detail }}</span>
                         </th>
                       }
-                      <th scope="col">Difference</th>
+                      @if (columns().length === 2) {
+                        <th scope="col">Difference</th>
+                      }
                     </tr>
                   </thead>
                   <tbody>
-                    @for (row of v.repRows; track row.number) {
+                    @for (row of v.tableRows; track row.number) {
                       <tr>
                         <th scope="row">{{ row.number }}</th>
-                        <td>{{ row.earlier }}</td>
-                        <td>{{ row.later }}</td>
-                        <td>{{ row.difference }}</td>
+                        @for (run of columns(); track run) {
+                          <td>
+                            @for (line of row.values[run]; track $index) {
+                              <div>{{ line }}</div>
+                            }
+                          </td>
+                        }
+                        @if (columns().length === 2) {
+                          <td>
+                            @for (line of row.difference; track $index) {
+                              <div>{{ line }}</div>
+                            }
+                          </td>
+                        }
                       </tr>
                     }
                   </tbody>
                 </table>
-                @if (v.reps.mode === 'pieces') {
+                @if (v.data.table.mode === 'km') {
+                  <p class="note">The last row can be shorter than 1 km.</p>
+                }
+                @if (v.data.table.mode === 'pieces') {
                   <p class="note caveat">{{ piecesCaveat }}</p>
                 }
               }
             </section>
+
+            <app-zone-table [data]="v.data" [shown]="shown()" />
           }
         }
       }

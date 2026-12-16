@@ -1,5 +1,5 @@
 import type { BarSeriesOption, EChartsOption } from 'echarts';
-import { WeekTotal } from '../../../core/api/running-dashboard.models';
+import { WeekTotal, WeekZoneSplit } from '../../../core/api/running-dashboard.models';
 import {
   baseChartStyle,
   categoryAxisStyle,
@@ -13,39 +13,47 @@ import { formatRuns } from '../../../shared/format/numbers';
 const BAR_MAX_WIDTH = 28;
 const ROUNDED_TOP: [number, number, number, number] = [4, 4, 0, 0];
 const GRID_BOTTOM = 32;
-const LEGEND_HEIGHT = 24;
+/** Eight names take two rows on a phone. */
+const LEGEND_HEIGHT = 48;
 
 interface Zone {
-  key: 'easy' | 'subt' | 'hard' | 'noHr';
   name: string;
   color: string;
+  km: (split: WeekZoneSplit) => number;
+  percent: (split: WeekZoneSplit) => number;
 }
 
-const HR_ZONES: Zone[] = [
-  { key: 'easy', name: 'easy', color: palette.accent },
-  { key: 'subt', name: 'subT', color: palette.caution },
-  { key: 'hard', name: 'hard', color: palette.worse },
-];
-const NO_HR: Zone = { key: 'noHr', name: 'no HR', color: palette.secondary };
+const HR_ZONES: Zone[] = palette.hrZones.map((color, i) => ({
+  name: `Z${i + 1}`,
+  color,
+  km: (split) => split.zoneKm[i],
+  percent: (split) => split.zonePercents[i],
+}));
+const NO_HR: Zone = {
+  name: 'no HR',
+  color: palette.secondary,
+  km: (split) => split.noHrKm,
+  percent: (split) => split.noHrPercent,
+};
 /** Bottom to top: grey at the base, then rising intensity (030). */
 const STACKED = [NO_HR, ...HR_ZONES];
 
 /** Without a split (no LTHR) the whole week is one grey segment. */
 function zoneKm(week: WeekTotal, zone: Zone): number {
   if (!week.zoneSplit) return zone === NO_HR ? week.distanceKm : 0;
-  return week.zoneSplit[`${zone.key}Km` as const];
+  return zone.km(week.zoneSplit);
 }
 
 /**
  * "31 Aug – 6 Sep: 32.4 km · 4 runs", plus " (this week)" for the current week,
- * then "easy 80% · subT 15% · hard 5%" (zones at 0% left out) when the week has a split.
+ * then "Z1 80% · Z3 15% · Z6 5%" (zones at 0% left out) when the week has a split.
  */
 export function weekTooltipLines(week: WeekTotal): string[] {
   const first = `${week.label} – ${formatDayMonth(week.weekEnd)}: ${week.distanceKm.toFixed(1)} km · ${formatRuns(week.runCount)}`;
   const lines = [week.isCurrentWeek ? `${first} (this week)` : first];
   const split = week.zoneSplit;
   const shares = [...HR_ZONES, NO_HR]
-    .map((zone) => ({ name: zone.name, percent: split?.[`${zone.key}Percent` as const] ?? 0 }))
+    .map((zone) => ({ name: zone.name, percent: split ? zone.percent(split) : 0 }))
     .filter((share) => share.percent > 0)
     .map((share) => `${share.name} ${share.percent}%`);
   return shares.length ? [...lines, shares.join(' · ')] : lines;

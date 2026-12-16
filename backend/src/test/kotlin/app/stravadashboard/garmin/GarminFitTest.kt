@@ -5,6 +5,7 @@ import app.stravadashboard.domain.model.Lap
 import app.stravadashboard.domain.model.Meters
 import app.stravadashboard.domain.model.MetersPerSecond
 import app.stravadashboard.domain.model.Seconds
+import app.stravadashboard.domain.model.ValueStream
 import app.stravadashboard.testsupport.FitLap
 import app.stravadashboard.testsupport.FitRecord
 import app.stravadashboard.testsupport.fitZip
@@ -103,6 +104,57 @@ class GarminFitTest {
         assertEquals(listOf(0, 4), drift.times.map { it.value })
         assertEquals(listOf(MetersPerSecond(3.0), MetersPerSecond(4.0)), drift.speeds)
         assertNull(drift.moving)
+    }
+
+    @Test
+    fun `035 R1 - power, cadence and lap starts from FIT`() {
+        val fit =
+            parse(
+                fitZip(
+                    records =
+                        listOf(
+                            FitRecord(0, distance = 5f, speed = 4f, heartRate = 150, power = 280, cadence = 88),
+                            FitRecord(1, distance = 9f, speed = 4f, cadence = 88, fractionalCadence = 0.5f),
+                            FitRecord(2, distance = 13f, speed = 4f, heartRate = 152, power = 0),
+                        ),
+                    laps =
+                        listOf(
+                            FitLap(900f, 3000f, 140, start = 0),
+                            FitLap(360f, 1440f, 165),
+                            FitLap(60f, 150f, 150, 1262),
+                        ),
+                ),
+            )
+        val stream = assertNotNull(fit.runStream())
+
+        assertEquals(ValueStream(listOf(0, 2).map(::Seconds), listOf(280.0, 0.0)), stream.power)
+        assertEquals(ValueStream(listOf(0, 1).map(::Seconds), listOf(176.0, 177.0)), stream.cadence)
+        assertEquals(listOf(0.0, 4.0, 8.0), stream.distance?.map { it.value })
+        // The second lap has no start time, so it starts where the first ended.
+        assertEquals(listOf(0, 900, 1262), stream.laps.map { it.start.value })
+        assertEquals(fit.laps, stream.laps.map { it.lap })
+    }
+
+    @Test
+    fun `035 R1 - Stryd power is used when the standard field is missing`() {
+        val both =
+            listOf(FitRecord(0, speed = 4f, strydPower = 285), FitRecord(1, speed = 4f, power = 300, strydPower = 290))
+        assertEquals(listOf(285.0, 300.0), parse(fitZip(both)).runStream()?.power?.values)
+        // A pod that was not connected writes zeros.
+        val zeros = (0..5).map { FitRecord(it, speed = 4f, strydPower = 0) }
+        assertNull(assertNotNull(parse(fitZip(zeros)).runStream()).power)
+    }
+
+    @Test
+    fun `035 R1 - missing streams are null, and without speed there is no run stream`() {
+        val speedOnly =
+            assertNotNull(parse(fitZip(listOf(FitRecord(0, speed = 3f), FitRecord(1, speed = 3f)))).runStream())
+        assertEquals(
+            listOf(null, null, null, null),
+            listOf(speedOnly.drift, speedOnly.distance, speedOnly.power, speedOnly.cadence),
+        )
+        assertEquals(emptyList(), speedOnly.laps)
+        assertNull(parse(fitZip(listOf(FitRecord(0, distance = 0f), FitRecord(1, distance = 5f)))).runStream())
     }
 
     @Test

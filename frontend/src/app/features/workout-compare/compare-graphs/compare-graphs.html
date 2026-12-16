@@ -1,0 +1,75 @@
+@for (strip of strips(); track strip.run) {
+  <div class="strip-row" [style.margin-left.px]="plotLeft" [style.margin-right.px]="plotRight">
+    <span class="strip-label">
+      <span class="run-dot" [class.later]="strip.run === 1"></span>{{ strip.label }}
+    </span>
+    <div class="strip" role="group" [attr.aria-label]="'Laps, ' + strip.label">
+      <div
+        class="strip-frame"
+        [style.left.%]="stripFrame().left"
+        [style.width.%]="stripFrame().width"
+      >
+        @for (block of strip.blocks; track $index) {
+          <div
+            class="lap"
+            role="img"
+            [class.later]="strip.run === 1"
+            [style.left.%]="block.left"
+            [style.width.%]="block.width"
+            [title]="block.title"
+            [attr.aria-label]="block.title"
+          >
+            <div class="lap-text">
+              @for (line of block.lines; track $index) {
+                <span>{{ line }}</span>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}
+
+<div class="graphs" [style.height.px]="layout().height">
+  @if (options(); as options) {
+    <app-chart
+      [options]="options"
+      [label]="label()"
+      [height]="layout().height"
+      (zoomChange)="window.set($event)"
+      (cursorChange)="onCursor($event)"
+    />
+  }
+  @for (row of rows(); track row.key) {
+    <button
+      type="button"
+      class="graph-label"
+      [style.top.px]="row.top"
+      [style.height.px]="labelHeight"
+      [attr.aria-expanded]="row.open"
+      (click)="toggle(row.key)"
+    >
+      <svg class="chevron" aria-hidden="true" viewBox="0 0 24 24" width="12" height="12">
+        <path
+          d="M6 9l6 6 6-6"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+      <span class="metric">
+        {{ row.name }} <span class="unit">{{ row.unit }}</span>
+      </span>
+      @for (value of row.values; track value.run) {
+        <span class="value">
+          <span class="run-dot" [class.later]="value.run === 1"></span>
+          <span class="visually-hidden">{{ value.label }}</span>
+          {{ value.text }}
+        </span>
+      }
+    </button>
+  }
+</div>

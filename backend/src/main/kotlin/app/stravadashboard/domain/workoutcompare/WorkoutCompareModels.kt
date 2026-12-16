@@ -1,13 +1,11 @@
 package app.stravadashboard.domain.workoutcompare
 
-import app.stravadashboard.domain.DistanceCurve
+import app.stravadashboard.domain.HeartRateZones
 import app.stravadashboard.domain.model.ActivityId
-import app.stravadashboard.domain.model.DriftStream
 import app.stravadashboard.domain.model.Meters
 import app.stravadashboard.domain.model.RunActivity
 import app.stravadashboard.domain.model.Seconds
 import app.stravadashboard.domain.model.SecondsPerKm
-import app.stravadashboard.domain.model.SpeedStream
 import java.time.Instant
 
 enum class CompareFilter { ALL, WORKOUTS, LONG, EASY }
@@ -17,7 +15,6 @@ enum class Resolution { STREAM, SPLITS }
 enum class CoarseReason {
     NOT_CONFIGURED,
     BEFORE_GARMIN,
-    TREADMILL,
     NO_DETAIL_FILE,
     CALL_LIMIT,
     RATE_LIMITED,
@@ -31,19 +28,33 @@ data class Coarse(
     val retryAfter: Instant? = null,
 )
 
-/** One run's per-second samples for one request; never stored. [drift] is null when it was fetched without HR. */
-class RunStream(
-    val speed: SpeedStream,
-    val drift: DriftStream?,
-) {
-    internal val curve: DistanceCurve by lazy { DistanceCurve(speed) }
-}
+/** Over one stretch of a run; null where there is no data. Only the pace is rounded. */
+data class Metrics(
+    val pace: SecondsPerKm? = null,
+    val heartRate: Double? = null,
+    val power: Double? = null,
+    val cadence: Double? = null,
+)
 
 data class ComparePoint(
     val distance: Meters,
     val time: Seconds,
-    val pace: SecondsPerKm?,
-    val heartRate: Double?,
+    val metrics: Metrics = Metrics(),
+)
+
+/** A lap at its place on the x-axis; in the intervals-only view, a rep or the recovery after it. */
+data class LapBlock(
+    val startDistance: Meters,
+    val endDistance: Meters,
+    val start: Seconds,
+    val end: Seconds,
+    val duration: Seconds,
+    val metrics: Metrics,
+)
+
+data class ChartData(
+    val points: List<ComparePoint>,
+    val laps: List<LapBlock>,
 )
 
 data class CompareStats(
@@ -56,42 +67,57 @@ data class CompareStats(
     val driftPct: Double?,
 )
 
-data class RepCell(
-    val pace: SecondsPerKm,
-    val heartRate: Double?,
+data class CompareRow(
+    val earlier: Metrics?,
+    val later: Metrics?,
 )
 
-data class RepRow(
-    val earlier: RepCell?,
-    val later: RepCell?,
-)
+enum class TableMode { REPS, PIECES, KM }
 
-enum class RepMode { REPS, PIECES, UNAVAILABLE }
-
-enum class UnavailableReason { NO_DETAILED_DATA, REPS_NOT_FOUND }
-
-data class RepComparison(
-    val mode: RepMode,
-    val unavailableReason: UnavailableReason? = null,
-    val unavailableRunId: ActivityId? = null,
+/** [average] covers all of each run's own rows; null only without rows. */
+data class CompareTable(
+    val mode: TableMode,
+    val average: CompareRow?,
+    val rows: List<CompareRow>,
     val pieceMinutes: Int? = null,
     val piecesRunId: ActivityId? = null,
-    val average: RepRow? = null,
-    val pairs: List<RepRow> = emptyList(),
 )
 
+enum class IntervalsReason { NOT_BOTH_WORKOUTS, NO_DETAILED_DATA, REPS_NOT_FOUND }
+
+sealed interface Intervals {
+    data class Available(
+        val earlier: ChartData,
+        val later: ChartData,
+    ) : Intervals
+
+    data class Unavailable(
+        val reason: IntervalsReason,
+        val runId: ActivityId? = null,
+    ) : Intervals
+}
+
+data class ZoneShare(
+    val seconds: Int,
+    val percent: Int,
+)
+
+/** [zoneTime] has the seven zones in order; null without counted heart-rate time or an LTHR. */
 data class CompareSide(
     val run: RunActivity,
     val stats: CompareStats,
-    val points: List<ComparePoint>,
+    val chart: ChartData,
+    val zoneTime: List<ZoneShare>?,
 )
 
 data class WorkoutComparison(
     val resolution: Resolution,
     val coarse: Coarse?,
+    val zones: HeartRateZones?,
     val earlier: CompareSide,
     val later: CompareSide,
-    val reps: RepComparison?,
+    val intervals: Intervals,
+    val table: CompareTable,
 )
 
 sealed interface CompareOutcome {

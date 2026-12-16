@@ -29,7 +29,7 @@ export function calendarRun(overrides: Partial<CalendarRun> = {}): CalendarRun {
     paceSecondsPerKm: 301,
     gapSecondsPerKm: null,
     load: 72.2,
-    zoneSeconds: { easy: 1800, subt: 1100, hard: 110 },
+    zoneSeconds: [1800, 0, 1100, 0, 0, 110, 0],
     ...overrides,
   };
 }

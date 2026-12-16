@@ -5,6 +5,7 @@ import app.stravadashboard.domain.model.DriftStream
 import app.stravadashboard.domain.model.HeartRateStream
 import app.stravadashboard.domain.model.Meters
 import app.stravadashboard.domain.model.RUN_SPORT_TYPE
+import app.stravadashboard.domain.model.RunStream
 import app.stravadashboard.domain.model.Seconds
 import app.stravadashboard.domain.model.SpeedStream
 import app.stravadashboard.domain.model.roundHalfUpToInt
@@ -77,6 +78,9 @@ class GarminActivitySource(
 
     override suspend fun driftStream(id: ActivityId): SourceResult<DriftStream> =
         fit(id).toSource { it?.driftStream() }.notFoundIfNull()
+
+    override suspend fun runStream(id: ActivityId): SourceResult<RunStream> =
+        fit(id).toSource { it?.runStream() }.notFoundIfNull()
 
     private suspend fun fit(id: ActivityId): GarminCall<FitData?> = fitLock.withLock { cachedFit(id) }
 

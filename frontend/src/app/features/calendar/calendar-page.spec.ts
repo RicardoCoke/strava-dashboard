@@ -250,9 +250,9 @@ describe('CalendarPage', () => {
       ]);
       const zones = Array.from(cards[0].querySelectorAll<HTMLElement>('.zone-bar .zone'));
       expect(zones.map((zone) => [zone.dataset['zone'], zone.style.flexGrow])).toEqual([
-        ['easy', '1800'],
-        ['subt', '1100'],
-        ['hard', '110'],
+        ['1', '1800'],
+        ['3', '1100'],
+        ['6', '110'],
       ]);
       expect(cards[0].querySelector('.zone-bar')?.getAttribute('role')).toBe('img');
       expect(cards[1].querySelector('.run-gap')).toBeNull();

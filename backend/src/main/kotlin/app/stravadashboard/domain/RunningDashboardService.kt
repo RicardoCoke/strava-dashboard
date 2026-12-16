@@ -2,15 +2,14 @@ package app.stravadashboard.domain
 
 import app.stravadashboard.config.LthrSetting
 import app.stravadashboard.domain.ports.RunRepository
-import app.stravadashboard.domain.trainingload.HrZones
 import java.time.Clock
 import java.time.LocalDate
 import java.time.ZoneId
 
 data class RunningDashboard(
     val weeks: List<WeekTotal>,
-    /** The Training load card's zones; null when the LTHR isn't set or is invalid (030). */
-    val zones: HrZones?,
+    /** Null when the LTHR isn't set or is invalid (030). */
+    val zones: HeartRateZones?,
     val heartRate: HrTrendResult,
     val pace: PaceComparisonResult,
     val weekComparison: WeekComparisonResult,
@@ -26,7 +25,7 @@ class RunningDashboardService(
     suspend fun get(): RunningDashboard {
         val stored = runs.findAll()
         val today = LocalDate.now(clock.withZone(zone))
-        val zones = (lthr as? LthrSetting.Valid)?.let { HrZones.of(it.lthr) }
+        val zones = (lthr as? LthrSetting.Valid)?.let { HeartRateZones(it.lthr) }
         val weeks = WeeklyDistance.compute(stored, today, zones)
         return RunningDashboard(
             weeks = weeks,

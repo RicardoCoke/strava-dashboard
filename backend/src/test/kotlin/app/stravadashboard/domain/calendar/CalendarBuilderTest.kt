@@ -150,8 +150,9 @@ class CalendarBuilderTest {
 
         assertEquals(72.2, first.load?.let { Math.round(it * 10) / 10.0 })
         assertEquals(ZoneTime(1800, 1100, 110), first.zoneTime)
-        assertEquals(listOf(null, null), listOf(second.load, second.zoneTime))
-        assertEquals(listOf(null, null), listOf(third.load, third.zoneTime))
+        assertEquals(listOf(1800, 0, 1100, 0, 0, 110, 0), first.zoneSeconds)
+        assertEquals(listOf(null, null, null), listOf(second.load, second.zoneTime, second.zoneSeconds))
+        assertEquals(listOf(null, null, null), listOf(third.load, third.zoneTime, third.zoneSeconds))
     }
 
     @Test

@@ -1,10 +1,10 @@
 import type { EChartsCoreOption } from 'echarts/core';
 
 /** Feature 024: pinch zooms the horizontal axis; one finger keeps scrolling the page. */
-const TOUCH_ZOOM = {
-  type: 'inside',
+export const TOUCH_ZOOM = {
+  type: 'inside' as const,
   xAxisIndex: 0,
-  filterMode: 'none',
+  filterMode: 'none' as const,
   start: 0,
   end: 100,
   minSpan: 5,
@@ -15,7 +15,7 @@ const TOUCH_ZOOM = {
   preventDefaultMouseMove: false,
 };
 
-/** A chart with its own dataZoom (the compare chart's 2x/4x scroll bar, feature 025) keeps it instead. */
+/** A chart with its own dataZoom (the compare graphs, feature 035) keeps it instead. */
 export function withTouchZoom(options: EChartsCoreOption, touch: boolean): EChartsCoreOption {
   return touch && !options['dataZoom'] ? { ...options, dataZoom: [TOUCH_ZOOM] } : options;
 }

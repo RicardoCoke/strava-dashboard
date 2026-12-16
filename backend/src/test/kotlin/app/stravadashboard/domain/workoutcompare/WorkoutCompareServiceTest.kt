@@ -1,13 +1,14 @@
 package app.stravadashboard.domain.workoutcompare
 
+import app.stravadashboard.config.LthrSetting
 import app.stravadashboard.domain.CallBudget
 import app.stravadashboard.domain.model.ActivityId
+import app.stravadashboard.domain.model.Bpm
 import app.stravadashboard.domain.model.HrDriftResult
 import app.stravadashboard.domain.model.HrHistogramResult
 import app.stravadashboard.domain.model.Meters
 import app.stravadashboard.domain.model.RunActivity
 import app.stravadashboard.domain.model.Seconds
-import app.stravadashboard.domain.model.SpeedStream
 import app.stravadashboard.domain.model.Split
 import app.stravadashboard.domain.model.StreamPaceResult
 import app.stravadashboard.domain.ports.ActivityDetail
@@ -22,7 +23,9 @@ import app.stravadashboard.testsupport.Segment
 import app.stravadashboard.testsupport.TODAY
 import app.stravadashboard.testsupport.driftStream
 import app.stravadashboard.testsupport.fixedClock
+import app.stravadashboard.testsupport.lappedStream
 import app.stravadashboard.testsupport.run
+import app.stravadashboard.testsupport.toRunStream
 import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
@@ -102,14 +105,22 @@ class WorkoutCompareServiceTest {
         budget: CallBudget = CallBudget(clock),
         activitiesFrom: LocalDate = LocalDate.of(2000, 1, 1),
         withSource: Boolean = true,
-    ) = WorkoutCompareService(runs, source.takeIf { withSource }, budget, syncState, activitiesFrom, clock)
+    ) = WorkoutCompareService(
+        runs,
+        source.takeIf { withSource },
+        budget,
+        syncState,
+        activitiesFrom,
+        LthrSetting.Valid(Bpm(175)),
+        clock,
+    )
 
     private fun compare(service: WorkoutCompareService = service()): WorkoutComparison =
         assertIs<CompareOutcome.Found>(runBlocking { service.compare(later.id, earlier.id) }).comparison
 
     private fun streams() {
-        source.driftStreams[1] = driftStream(Segment(600, 3.0, 150))
-        source.driftStreams[2] = driftStream(Segment(600, 3.0, 150))
+        source.runStreams[1] = driftStream(Segment(600, 3.0, 150)).toRunStream()
+        source.runStreams[2] = driftStream(Segment(600, 3.0, 150)).toRunStream()
     }
 
     @Test
@@ -155,7 +166,7 @@ class WorkoutCompareServiceTest {
 
         val result = compare(service(budget))
 
-        assertEquals(listOf("driftstream:1", "driftstream:2"), source.calls)
+        assertEquals(listOf("runstream:1", "runstream:2"), source.calls)
         assertEquals(Resolution.STREAM, result.resolution)
         assertNull(result.coarse)
         assertEquals(earlier.id, result.earlier.run.id)
@@ -163,19 +174,31 @@ class WorkoutCompareServiceTest {
     }
 
     @Test
-    fun `R5 - a run without HR or a drift stream fetches speed only`() {
-        runs.stored = listOf(earlier.copy(averageHeartRateBpm = null), later)
-        val speed = driftStream(Segment(60, 3.0, 150)).let { SpeedStream(it.times, it.speeds) }
-        source.streams[1] = speed
-        source.streams[2] = speed
+    fun `035 R1 - one stream call per run, without heart rate or on a treadmill too`() {
+        runs.stored = listOf(earlier.copy(averageHeartRateBpm = null), later.copy(trainer = true))
+        source.runStreams[1] = driftStream(Segment(60, 3.0, 150)).toRunStream(withHr = false)
+        source.runStreams[2] = driftStream(Segment(60, 3.0, 150)).toRunStream()
         val budget = CallBudget(clock)
 
         val result = compare(service(budget))
 
-        assertEquals(listOf("stream:1", "driftstream:2", "stream:2"), source.calls)
+        assertEquals(listOf("runstream:1", "runstream:2"), source.calls)
         assertEquals(Resolution.STREAM, result.resolution)
-        // Each port call takes its own unit, the speed call after a drift NotFound included.
-        assertEquals(CallBudget.CALLS_PER_WINDOW - 3, budget.remaining())
+        assertEquals(CallBudget.CALLS_PER_WINDOW - 2, budget.remaining())
+    }
+
+    @Test
+    fun `035 R9 - two sessions with laps get intervals, a rep table and zones`() {
+        runs.stored = listOf(earlier, later.copy(name = "5x6min"))
+        source.runStreams[1] = lappedStream(shortThirdRep)
+        source.runStreams[2] = lappedStream(fullReps)
+
+        val result = compare()
+
+        assertIs<Intervals.Available>(result.intervals)
+        assertEquals(TableMode.REPS, result.table.mode)
+        assertEquals(shortThirdRep.size, result.earlier.chart.laps.size)
+        assertEquals(Bpm(175), result.zones?.lthr)
     }
 
     @Test
@@ -183,10 +206,6 @@ class WorkoutCompareServiceTest {
         assertEquals(Coarse(CoarseReason.NOT_CONFIGURED), compare(service(withSource = false)).coarse)
         assertEquals(Coarse(CoarseReason.BEFORE_GARMIN, earlier.id), compare(service(activitiesFrom = TODAY)).coarse)
 
-        runs.stored = listOf(earlier, later.copy(trainer = true))
-        assertEquals(Coarse(CoarseReason.TREADMILL, later.id), compare().coarse)
-
-        runs.stored = listOf(earlier, later)
         val until = NOW.plusSeconds(600)
         syncState.state = SyncState(rateLimitedUntil = until)
         val limited = compare()
@@ -203,7 +222,7 @@ class WorkoutCompareServiceTest {
 
         val result = compare(service(budget))
 
-        assertEquals(listOf("driftstream:1"), source.calls)
+        assertEquals(listOf("runstream:1"), source.calls)
         assertEquals(Coarse(CoarseReason.CALL_LIMIT, retryAfter = budget.windowEnd()), result.coarse)
     }
 
@@ -216,7 +235,7 @@ class WorkoutCompareServiceTest {
 
         val result = compare()
 
-        assertEquals(listOf("driftstream:1"), source.calls)
+        assertEquals(listOf("runstream:1"), source.calls)
         assertEquals(Coarse(CoarseReason.RATE_LIMITED, retryAfter = until), result.coarse)
         assertEquals(0, syncState.saves)
     }
@@ -230,19 +249,19 @@ class WorkoutCompareServiceTest {
         source.calls.clear()
         val missing = compare()
         assertEquals(Coarse(CoarseReason.NO_DETAIL_FILE, earlier.id), missing.coarse)
-        assertEquals(listOf("driftstream:1", "stream:1"), source.calls)
+        assertEquals(listOf("runstream:1"), source.calls)
     }
 
     @Test
     fun `R5 - both runs share one resolution`() {
-        source.driftStreams[1] = driftStream(Segment(600, 3.0, 150))
+        source.runStreams[1] = driftStream(Segment(600, 3.0, 150)).toRunStream()
 
         val result = compare()
 
         assertEquals(Coarse(CoarseReason.NO_DETAIL_FILE, later.id), result.coarse)
         assertEquals(Resolution.SPLITS, result.resolution)
-        assertEquals(2, result.earlier.points.size) // the fetched stream isn't used: splits for both
-        assertEquals(2, result.later.points.size)
+        assertEquals(2, result.earlier.chart.points.size) // the fetched stream isn't used: splits for both
+        assertEquals(2, result.later.chart.points.size)
     }
 
     @Test
@@ -259,7 +278,7 @@ class WorkoutCompareServiceTest {
         val appender = ListAppender<ILoggingEvent>().apply { start() }
         logger.addAppender(appender)
         try {
-            source.driftStreams[1] = driftStream(Segment(600, 3.0, 157))
+            source.runStreams[1] = driftStream(Segment(600, 3.0, 157)).toRunStream()
             compare()
         } finally {
             logger.detachAppender(appender)

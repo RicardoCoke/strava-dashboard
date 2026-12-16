@@ -6,13 +6,6 @@ import { isObject } from './json';
 export type WeekKind = 'next' | 'current' | 'past';
 export type ZoneMix = 'Base' | 'Polarized' | 'Pyramid' | 'Threshold';
 
-/** Seconds in each of the training load zones (005). */
-export interface ZoneSeconds {
-  easy: number;
-  subt: number;
-  hard: number;
-}
-
 export interface CalendarRun {
   id: number;
   /** User-written; may be empty. */
@@ -24,7 +17,8 @@ export interface CalendarRun {
   /** Only old Strava runs have one. */
   gapSecondsPerKm: number | null;
   load: number | null;
-  zoneSeconds: ZoneSeconds | null;
+  /** Seconds in Z1 to Z7 (035). */
+  zoneSeconds: number[] | null;
 }
 
 export interface CalendarDay {

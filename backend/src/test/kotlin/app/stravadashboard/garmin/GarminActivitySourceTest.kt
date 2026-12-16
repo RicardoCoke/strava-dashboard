@@ -235,6 +235,7 @@ class GarminActivitySourceTest {
             assertIs<SourceResult.Success<*>>(source.speedStream(ActivityId(7)))
             assertIs<SourceResult.Success<*>>(source.heartRateStream(ActivityId(7)))
             assertIs<SourceResult.Success<*>>(source.driftStream(ActivityId(7)))
+            assertIs<SourceResult.Success<*>>(source.runStream(ActivityId(7)))
         }
         assertEquals(1, dataCalls().count { it == "/download-service/files/activity/7" })
     }

@@ -3,7 +3,6 @@ import {
   CalendarRun,
   CalendarWeek,
   WeekKind,
-  ZoneSeconds,
 } from '../../core/api/calendar.models';
 import { RunWeatherDay } from '../../core/api/run-weather.models';
 import { formatDayMonth, formatShortDate } from '../../shared/format/dates';
@@ -17,7 +16,8 @@ import { WeatherCell, weatherCell } from '../../shared/weather-icon/weather-icon
 const DASH = '—';
 
 export interface ZoneSegment {
-  zone: keyof ZoneSeconds;
+  /** 1 to 7. */
+  zone: number;
   seconds: number;
 }
 
@@ -111,15 +111,15 @@ export function weekSummary(week: CalendarWeek): SummaryItem[] | null {
   ];
 }
 
-export function zoneBar(zones: ZoneSeconds | null): ZoneBar | null {
-  if (!zones || zones.easy + zones.subt + zones.hard <= 0) {
+export function zoneBar(zoneSeconds: number[] | null): ZoneBar | null {
+  const segments = (zoneSeconds ?? [])
+    .map((seconds, i) => ({ zone: i + 1, seconds }))
+    .filter((segment) => segment.seconds > 0);
+  if (segments.length === 0) {
     return null;
   }
-  const minutes = (seconds: number) => `${Math.round(seconds / 60)} min`;
-  return {
-    segments: (['easy', 'subt', 'hard'] as const).map((zone) => ({ zone, seconds: zones[zone] })),
-    label: `Time in zones: easy ${minutes(zones.easy)}, subT ${minutes(zones.subt)}, hard ${minutes(zones.hard)}`,
-  };
+  const minutes = segments.map((s) => `Z${s.zone} ${Math.round(s.seconds / 60)} min`);
+  return { segments, label: `Time in zones: ${minutes.join(', ')}` };
 }
 
 export function runCard(run: CalendarRun): RunCardView {

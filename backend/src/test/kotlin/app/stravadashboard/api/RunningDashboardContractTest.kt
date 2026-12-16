@@ -3,6 +3,7 @@ package app.stravadashboard.api
 import app.stravadashboard.domain.DateWindow
 import app.stravadashboard.domain.DistanceDifference
 import app.stravadashboard.domain.EasyHrComparison
+import app.stravadashboard.domain.HeartRateZones
 import app.stravadashboard.domain.HrPoint
 import app.stravadashboard.domain.HrTrendLine
 import app.stravadashboard.domain.HrTrendResult
@@ -22,7 +23,6 @@ import app.stravadashboard.domain.WorkoutPaceWeekComparison
 import app.stravadashboard.domain.model.Bpm
 import app.stravadashboard.domain.model.RunType
 import app.stravadashboard.domain.model.SecondsPerKm
-import app.stravadashboard.domain.trainingload.HrZones
 import kotlinx.serialization.json.Json
 import java.time.LocalDate
 import kotlin.test.Test
@@ -42,11 +42,16 @@ class RunningDashboardContractTest {
                         32.4,
                         4,
                         false,
-                        WeekZoneSplit(25.9, 4.9, 1.6, 0.0, 80, 15, 5, 0),
+                        WeekZoneSplit(
+                            listOf(25.9, 0.0, 4.9, 0.0, 0.0, 1.6, 0.0),
+                            0.0,
+                            listOf(80, 0, 15, 0, 0, 5, 0),
+                            0,
+                        ),
                     ),
                     WeekTotal(date("2026-09-07"), date("2026-09-13"), 0.0, 0, true),
                 ),
-            zones = HrZones.of(Bpm(175)),
+            zones = HeartRateZones(Bpm(175)),
             heartRate =
                 HrTrendResult(
                     windowStart = date("2026-05-29"),
@@ -125,13 +130,24 @@ class RunningDashboardContractTest {
             "weeks": [
               { "weekStart": "2026-08-31", "weekEnd": "2026-09-06", "label": "31 Aug", "distanceKm": 32.4,
                 "runCount": 4, "isCurrentWeek": false,
-                "zoneSplit": { "easyKm": 25.9, "subtKm": 4.9, "hardKm": 1.6, "noHrKm": 0.0,
-                               "easyPercent": 80, "subtPercent": 15, "hardPercent": 5, "noHrPercent": 0 } },
+                "zoneSplit": { "zoneKm": [25.9, 0.0, 4.9, 0.0, 0.0, 1.6, 0.0], "noHrKm": 0.0,
+                               "zonePercents": [80, 0, 15, 0, 0, 5, 0], "noHrPercent": 0 } },
               { "weekStart": "2026-09-07", "weekEnd": "2026-09-13", "label": "7 Sep", "distanceKm": 0.0,
                 "runCount": 0, "isCurrentWeek": true, "zoneSplit": null }
             ],
-            "zones": { "lthrBpm": 175, "easyBelowBpm": 153, "hardAboveBpm": 175,
-                       "label": "Zones from LTHR 175 bpm: easy < 153 · subT 153–175 · hard > 175" }
+            "zones": {
+              "lthrBpm": 175,
+              "label": "Zones from LTHR 175 bpm: Z1 Recovery 0–146 · Z2 Aerobic 147–155 · Z3 Tempo 156–164 · Z4 SubThreshold 165–173 · Z5 SuperThreshold 174–178 · Z6 Aerobic Capacity 179–183 · Z7 Anaerobic 184+",
+              "zones": [
+                { "name": "Recovery", "percentRange": "0–84%", "bpmRange": "0–146" },
+                { "name": "Aerobic", "percentRange": "84–89%", "bpmRange": "147–155" },
+                { "name": "Tempo", "percentRange": "90–94%", "bpmRange": "156–164" },
+                { "name": "SubThreshold", "percentRange": "95–99%", "bpmRange": "165–173" },
+                { "name": "SuperThreshold", "percentRange": "100–102%", "bpmRange": "174–178" },
+                { "name": "Aerobic Capacity", "percentRange": "103–105%", "bpmRange": "179–183" },
+                { "name": "Anaerobic", "percentRange": "106%+", "bpmRange": "184+" }
+              ]
+            }
           },
           "heartRateTrend": {
             "windowStart": "2026-05-29", "windowEnd": "2026-10-29", "minRunsForComparison": 3,

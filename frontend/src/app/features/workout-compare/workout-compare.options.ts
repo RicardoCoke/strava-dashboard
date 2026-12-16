@@ -1,171 +1,274 @@
 import type { EChartsOption } from 'echarts';
-import { ComparePoint, WorkoutCompareResponse } from '../../core/api/workout-compare.models';
-import { baseChartStyle, tooltipStyle, valueAxisStyle } from '../../shared/chart/chart-theme';
+import { CompareChart, ComparePoint, LapBlock } from '../../core/api/workout-compare.models';
+import { ZoomWindow } from '../../shared/chart/chart';
+import { baseChartStyle, valueAxisStyle } from '../../shared/chart/chart-theme';
 import { palette } from '../../shared/chart/palette';
+import { TOUCH_ZOOM } from '../../shared/chart/touch-zoom';
 import { formatRaceTime } from '../../shared/format/duration';
 import { formatPace } from '../../shared/format/pace';
-import { runLabels } from './workout-compare.view';
+
+// The stacked graphs of the Compare page (feature 035): one chart with a plot area per metric on one x axis.
 
 export type CompareAxis = 'distance' | 'time';
 
-const PACE_WIDTH = 2;
-const HR_WIDTH = 1.5;
+/** 2x and 4x show half or a quarter of the x axis; a scroll bar under the graphs moves along to the rest. */
+export type CompareZoom = 1 | 2 | 4;
+
+/** Which of [earlier, later] is switched on. */
+export type ShownRuns = [boolean, boolean];
+
+export type MetricKey = 'pace' | 'power' | 'heartRate' | 'cadence';
+
+export interface Metric {
+  key: MetricKey;
+  name: string;
+  unit: string;
+  value: (point: ComparePoint) => number | null;
+  text: (value: number) => string;
+}
+
+/** Top to bottom. */
+export const METRICS: Metric[] = [
+  { key: 'pace', name: 'Pace', unit: '/km', value: (p) => p.paceSecondsPerKm, text: formatPace },
+  { key: 'power', name: 'Power', unit: 'W', value: (p) => p.powerWatts, text: String },
+  { key: 'heartRate', name: 'Heart rate', unit: 'bpm', value: (p) => p.heartRateBpm, text: String },
+  { key: 'cadence', name: 'Cadence', unit: 'spm', value: (p) => p.cadenceSpm, text: String },
+];
+
 const SECONDS_PER_MINUTE = 60;
 const COLOURS = [palette.secondary, palette.accent] as const;
+const RUNS = [0, 1] as const;
+const FILL_OPACITY = 0.12;
+const BOUNDARY_OPACITY = 0.25;
 
-export function compareChartLabel(axis: CompareAxis): string {
-  return `Pace and heart rate of two runs by ${axis}`;
+/** The plot area's side margins in px; the lap strips use them too. */
+export const PLOT_LEFT = 48;
+export const PLOT_RIGHT = 12;
+/** The open graphs share this height, so collapsing one makes the others taller. */
+const GRAPHS_HEIGHT = 360;
+export const LABEL_HEIGHT = 44;
+const X_AXIS_HEIGHT = 44;
+const SCROLL_BAR_HEIGHT = 40;
+
+export interface GraphRow {
+  metric: Metric;
+  open: boolean;
+  /** Top of the label row, which a collapsed graph keeps. */
+  labelTop: number;
+  top: number;
+  height: number;
+}
+
+export interface GraphLayout {
+  rows: GraphRow[];
+  height: number;
+}
+
+/** The pixel positions shared by the chart and the label rows on top of it. */
+export function graphLayout(
+  metrics: Metric[],
+  collapsed: MetricKey[],
+  zoom: CompareZoom,
+): GraphLayout {
+  const open = metrics.filter((metric) => !collapsed.includes(metric.key));
+  let y = 0;
+  const rows = metrics.map((metric) => {
+    const isOpen = open.includes(metric);
+    const height = isOpen ? GRAPHS_HEIGHT / open.length : 0;
+    const row = { metric, open: isOpen, labelTop: y, top: y + LABEL_HEIGHT, height };
+    y = row.top + height + (metric === open.at(-1) ? X_AXIS_HEIGHT : 0);
+    return row;
+  });
+  return { rows, height: y + (open.length > 0 && zoom > 1 ? SCROLL_BAR_HEIGHT : 0) };
+}
+
+const listFormat = new Intl.ListFormat('en-GB', { type: 'conjunction' });
+
+/** "Pace, heart rate and cadence of two runs by distance". */
+export function compareChartLabel(metrics: Metric[], axis: CompareAxis, intervals: boolean) {
+  const names = listFormat.format(metrics.map((metric) => metric.name.toLowerCase()));
+  const label = `${names[0].toUpperCase()}${names.slice(1)} of two runs by ${axis}`;
+  return intervals ? `${label}, intervals only` : label;
 }
 
 function xOf(point: ComparePoint, axis: CompareAxis): number {
   return axis === 'distance' ? point.distanceKm : point.timeSeconds / SECONDS_PER_MINUTE;
 }
 
-/** Legend selection by run label, as ECharts reports it; a missing label is shown. */
-export type ShownRuns = Record<string, boolean>;
+/** The lap's [start, end] on the x axis. */
+export function lapSpan(lap: LapBlock, axis: CompareAxis): [number, number] {
+  return axis === 'distance'
+    ? [lap.startKm, lap.endKm]
+    : [lap.startSeconds / SECONDS_PER_MINUTE, lap.endSeconds / SECONDS_PER_MINUTE];
+}
 
-/** The run's point nearest [x]; none once [x] is past the run's last point. */
-function nearestPoint(
+/** The end of the longer run, switched on or not, so a switch never moves the other run. */
+export function xMax(charts: CompareChart[], axis: CompareAxis): number {
+  return Math.max(
+    ...charts.flatMap(({ points, laps }) => [
+      ...points.slice(-1).map((point) => xOf(point, axis)),
+      ...laps.slice(-1).map((lap) => lapSpan(lap, axis)[1]),
+    ]),
+  );
+}
+
+/** "2.40 km" or "12:30". */
+export function xText(x: number, axis: CompareAxis): string {
+  return axis === 'distance'
+    ? `${x.toFixed(2)} km`
+    : formatRaceTime(Math.round(x * SECONDS_PER_MINUTE));
+}
+
+/** The run's value at the cursor: that of the 10 seconds (or kilometre) the cursor is in. */
+export function valueAt(
   points: ComparePoint[],
-  x: number,
+  metric: Metric,
   axis: CompareAxis,
-): ComparePoint | undefined {
-  const last = points.at(-1);
-  if (!last || x > xOf(last, axis)) {
-    return undefined;
+  x: number | null,
+): number | null {
+  const point = x === null ? undefined : points.find((p) => xOf(p, axis) >= x);
+  return point ? metric.value(point) : null;
+}
+
+/** The smallest and largest value drawn; null when there is none. */
+function valueRange(points: ComparePoint[], metric: Metric): [number, number] | null {
+  const values = points.map(metric.value).filter((value) => value !== null);
+  if (values.length === 0) {
+    return null;
   }
-  const distance = (point: ComparePoint) => Math.abs(xOf(point, axis) - x);
-  return points.reduce((best, point) => (distance(point) < distance(best) ? point : best));
+  const [min, max] = [Math.min(...values), Math.max(...values)];
+  return min === max ? [min - 1, max + 1] : [min, max];
 }
 
-/**
- * The hovered x, then one line per shown run at its nearest point, e.g. "Earlier · 10 Nov: 4:10 /km · 152 bpm".
- * ECharts' axis params hold only the series nearest the pointer, and the runs' x values rarely match, so each run's
- * point is looked up here. Labels and numbers only.
- */
-export function compareTooltipLines(
-  x: number,
-  data: WorkoutCompareResponse,
-  axis: CompareAxis,
-  shown: ShownRuns = {},
-): string[] {
-  const labels = runLabels(data);
-  const lines = data.runs.flatMap((run, i) => {
-    const point = nearestPoint(run.points, x, axis);
-    if (!point || shown[labels[i]] === false) {
-      return [];
-    }
-    const pace = point.paceSecondsPerKm === null ? '—' : formatPace(point.paceSecondsPerKm);
-    const heartRate = point.heartRateBpm === null ? '' : ` · ${point.heartRateBpm} bpm`;
-    return [`${labels[i]}: ${pace} /km${heartRate}`];
-  });
-  const head =
-    axis === 'distance' ? `${x.toFixed(2)} km` : formatRaceTime(Math.round(x * SECONDS_PER_MINUTE));
-  return lines.length > 0 ? [head, ...lines] : [];
-}
-
-function axisValueOf(params: unknown): number | undefined {
-  const first = (Array.isArray(params) ? params[0] : params) as { axisValue?: unknown } | undefined;
-  return typeof first?.axisValue === 'number' ? first.axisValue : undefined;
-}
-
-/** 2x and 4x show half or a quarter of the x axis; a scroll bar under the plot moves along to the rest. */
-export type CompareZoom = 1 | 2 | 4;
-
-/** zoomLock keeps the window at the chosen width, so dragging only scrolls; the axes stay in place. */
-function scrollBar(zoom: CompareZoom) {
-  return {
+function zoomOption(zoom: CompareZoom, window: ZoomWindow, xAxisIndex: number[]) {
+  // zoomLock keeps the window at the chosen width, so dragging only scrolls; the axes stay in place.
+  const scrollBar = {
     type: 'slider' as const,
-    xAxisIndex: 0,
     filterMode: 'none' as const,
-    start: 0,
-    end: 100 / zoom,
     zoomLock: true,
     brushSelect: false,
     showDetail: false,
     showDataShadow: false,
     height: 28,
     bottom: 6,
+    left: PLOT_LEFT,
+    right: PLOT_RIGHT,
     borderColor: palette.border,
     fillerColor: palette.zoomWindow,
     handleStyle: { color: palette.textMuted, borderColor: palette.border },
     moveHandleStyle: { color: palette.textMuted },
   };
+  return { ...(zoom === 1 ? TOUCH_ZOOM : scrollBar), ...window, xAxisIndex };
 }
 
-/**
- * Pace solid on the inverted left axis, HR dashed on the right; both series of a run share its legend entry.
- * [shown] is the page's legend selection: the tooltip reads it on each hover, so a legend click needs no rebuild,
- * and rebuilt options (an axis or zoom change) start from it.
- */
-export function buildCompareOptions(
-  data: WorkoutCompareResponse,
-  axis: CompareAxis,
-  shown: ShownRuns = {},
-  zoom: CompareZoom = 1,
-): EChartsOption {
-  const labels = runLabels(data);
-  const line = (run: 0 | 1, value: 'pace' | 'hr') => ({
+export interface GraphsInput {
+  charts: [CompareChart, CompareChart];
+  shown: ShownRuns;
+  layout: GraphLayout;
+  axis: CompareAxis;
+  zoom: CompareZoom;
+  window: ZoomWindow;
+  /** Per-km points are far apart, so each gets a dot. */
+  symbols: boolean;
+}
+
+export function buildCompareOptions(input: GraphsInput): EChartsOption {
+  const { charts, shown, axis } = input;
+  const open = input.layout.rows.filter((row) => row.open);
+  const runs = RUNS.filter((run) => shown[run]);
+  const max = xMax(charts, axis);
+
+  const xAxis = (gridIndex: number) => {
+    const lowest = gridIndex === open.length - 1;
+    return {
+      ...valueAxisStyle(),
+      type: 'value' as const,
+      gridIndex,
+      min: 0,
+      max,
+      splitLine: { show: false },
+      axisLabel: { show: lowest, color: palette.textMuted, showMaxLabel: false },
+      name: lowest ? (axis === 'distance' ? 'Distance (km)' : 'Time (min)') : '',
+      nameLocation: 'middle' as const,
+      nameGap: 26,
+      axisPointer: {
+        show: true,
+        snap: false,
+        lineStyle: { color: palette.textMuted, type: 'solid' as const },
+        label: {
+          show: lowest,
+          formatter: ({ value }: { value: unknown }) => xText(Number(value), axis),
+        },
+      },
+    };
+  };
+
+  const yAxis = (metric: Metric, gridIndex: number) => {
+    const drawn = runs.flatMap((run) => charts[run].points);
+    const range = valueRange(drawn, metric);
+    const [low, high] = range ?? [0, 1];
+    return {
+      ...valueAxisStyle(),
+      type: 'value' as const,
+      gridIndex,
+      // Faster is higher.
+      inverse: metric.key === 'pace',
+      min: low,
+      max: high,
+      interval: high - low,
+      axisLabel: { show: range !== null, color: palette.textMuted, formatter: metric.text },
+      axisPointer: { show: false },
+    };
+  };
+
+  const line = (metric: Metric, gridIndex: number, run: 0 | 1) => ({
     type: 'line' as const,
-    name: labels[run],
-    yAxisIndex: value === 'pace' ? 0 : 1,
-    showSymbol: data.resolution === 'splits',
+    xAxisIndex: gridIndex,
+    yAxisIndex: gridIndex,
+    showSymbol: input.symbols,
     connectNulls: false,
-    lineStyle: {
-      color: COLOURS[run],
-      width: value === 'pace' ? PACE_WIDTH : HR_WIDTH,
-      type: value === 'pace' ? ('solid' as const) : ('dashed' as const),
-    },
+    lineStyle: { color: COLOURS[run], width: 1.5 },
     itemStyle: { color: COLOURS[run] },
-    data: data.runs[run].points.map((point) => [
-      xOf(point, axis),
-      value === 'pace' ? point.paceSecondsPerKm : point.heartRateBpm,
-    ]),
+    // Down to the bottom of the graph, which is the largest value on the inverted pace axis.
+    areaStyle: {
+      color: COLOURS[run],
+      opacity: FILL_OPACITY,
+      origin: metric.key === 'pace' ? ('end' as const) : ('start' as const),
+    },
+    data: charts[run].points.map((point) => [xOf(point, axis), metric.value(point)]),
+    markLine: {
+      silent: true,
+      symbol: 'none',
+      label: { show: false },
+      lineStyle: { color: COLOURS[run], opacity: BOUNDARY_OPACITY, type: 'solid' as const },
+      data: [...new Set(charts[run].laps.flatMap((lap) => lapSpan(lap, axis)))].map((x) => ({
+        xAxis: x,
+      })),
+    },
   });
+
   return {
     ...baseChartStyle(),
-    // The scroll bar sits under the x-axis name.
-    grid: { left: 52, right: 48, top: 48, bottom: zoom > 1 ? 80 : 40 },
-    legend: {
-      data: labels,
-      selected: { ...shown },
-      top: 0,
-      textStyle: { color: palette.textMuted },
-    },
-    tooltip: {
-      ...tooltipStyle(),
-      trigger: 'axis',
-      formatter: (params) => {
-        const x = axisValueOf(params);
-        return x === undefined ? '' : compareTooltipLines(x, data, axis, shown).join('<br/>');
-      },
-    },
-    xAxis: {
-      ...valueAxisStyle(),
-      type: 'value',
-      min: 0,
-      name: axis === 'distance' ? 'Distance (km)' : 'Time (min)',
-      nameLocation: 'middle',
-      nameGap: 26,
-    },
-    yAxis: [
-      {
-        ...valueAxisStyle(),
-        type: 'value',
-        name: 'Pace (/km)',
-        inverse: true,
-        scale: true,
-        axisLabel: { color: palette.textMuted, formatter: (value: number) => formatPace(value) },
-      },
-      {
-        ...valueAxisStyle(),
-        type: 'value',
-        name: 'HR (bpm)',
-        scale: true,
-        splitLine: { show: false },
-      },
+    animation: false,
+    // Without 'none' ECharts may shrink a plot area to fit its labels, and the graphs and strips no longer line up.
+    grid: open.map(({ top, height }) => ({
+      left: PLOT_LEFT,
+      right: PLOT_RIGHT,
+      top,
+      height,
+      outerBoundsMode: 'none' as const,
+    })),
+    tooltip: { trigger: 'axis', showContent: false },
+    axisPointer: { link: [{ xAxisIndex: 'all' }] },
+    xAxis: open.map((_, i) => xAxis(i)),
+    yAxis: open.map(({ metric }, i) => yAxis(metric, i)),
+    series: open.flatMap(({ metric }, i) => runs.map((run) => line(metric, i, run))),
+    dataZoom: [
+      zoomOption(
+        input.zoom,
+        input.window,
+        open.map((_, i) => i),
+      ),
     ],
-    series: [line(0, 'pace'), line(1, 'pace'), line(0, 'hr'), line(1, 'hr')],
-    ...(zoom > 1 ? { dataZoom: [scrollBar(zoom)] } : {}),
   };
 }

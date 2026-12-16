@@ -39,7 +39,7 @@ describe('dark chart styling', () => {
   // 030 replaced the accent current week with zone colours and an outline (weekly-distance.options.spec.ts).
   it('002 R9 - weekly bars keep their width', () => {
     const series = buildWeeklyDistanceOptions(weeks).series as BarSeriesOption[];
-    expect(series.map((s) => s.barMaxWidth)).toEqual([28, 28, 28, 28, 28]);
+    expect(series.map((s) => s.barMaxWidth)).toEqual(Array(9).fill(28));
   });
 
   it('002 R9 - hr points are thin glowing line with treadmill in purple', () => {

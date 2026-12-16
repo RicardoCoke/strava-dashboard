@@ -29,16 +29,24 @@ object RepLapFinder {
                     lap.averageHeartRateBpm != null &&
                     (treadmill || lap.distance.value > 0.0)
             }
-        if (candidates.size <= workout.reps) return candidates.sortedBy { it.index }
+        return strongest(candidates, workout.reps, treadmill)
+    }
+
+    /** The [count] fastest laps (treadmill: highest heart rate), in lap order; also used by feature 035. */
+    internal fun strongest(
+        laps: List<Lap>,
+        count: Int,
+        treadmill: Boolean,
+    ): List<Lap> {
         val strongestFirst =
             if (treadmill) {
                 compareByDescending<Lap> { it.averageHeartRateBpm }
             } else {
                 compareByDescending<Lap> { it.distance.value / it.elapsed.value }
             }
-        return candidates
+        return laps
             .sortedWith(strongestFirst.thenBy { it.index })
-            .take(workout.reps)
+            .take(count)
             .sortedBy { it.index }
     }
 }
