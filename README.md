@@ -12,8 +12,8 @@ the Garmin Connect Personal API (feature 021); runs synced from Strava before th
 ## First-time setup
 ```bash
 cp .env.example .env              # fill in DB_PATH and GARMIN_API_KEY
-./scripts/setup-frontend.sh       # creates the Angular app in ./frontend (one time)
-cd backend && ./gradlew test      # downloads dependencies and runs the backend tests
+(cd frontend && npm ci)           # installs the frontend's packages
+(cd backend && ./gradlew test)    # downloads dependencies and runs the backend tests
 ```
 
 `RACE_LATITUDE` and `RACE_LONGITUDE` in `.env` say where the marathon in the plan is run, for its weather. Leave both out and race day shows no weather.
@@ -34,11 +34,28 @@ The Pi's `.env` differs from the local one: `HOST=0.0.0.0` and Linux paths. `FRO
 
 To release a feature branch, type `/release` in Claude Code, or commit and run `scripts/release.sh` from Git Bash. It opens a PR, merges it once CI is green and deploys `main`. Run it again if it stops halfway.
 
-To deploy `main` only, run `scripts/deploy.sh` from Git Bash (on a clean, up-to-date `main`). It builds, uploads, restarts the service and checks the app answers afterwards.
+To deploy `main` only, run `scripts/deploy.sh` from Git Bash (on a clean, up-to-date `main`). It builds, uploads, restarts the service and checks the app answers afterwards. If it doesn't, the script puts the previous version back.
+
+The previous version stays on the Pi as `app.jar.old` and `frontend.old`. To go back to it yourself, run this on the Pi in `~/strava-dashboard`:
+```bash
+mv app.jar.old app.jar && rm -rf frontend && mv frontend.old frontend && sudo systemctl restart strava-dashboard
+```
 
 Never `scp` straight onto the live `app.jar`: the running JVM still loads classes from it, so its shutdown crashes (`NoClassDefFoundError`) and systemd waits 90 s before killing it, leaving the app down. The script uploads `app.jar.new` and renames it over `app.jar`, which takes about a second.
 
-First-time install: `sudo apt-get install openjdk-21-jre-headless`, copy `deploy/strava-dashboard.service` to `/etc/systemd/system/`, then `sudo systemctl enable --now strava-dashboard`. The SQLite data lives in `~/strava-dashboard/data` on the SD card, and is not backed up. Each database has `-wal` and `-shm` files beside it while the app runs; copy all three, or stop the service first.
+First-time install: `sudo apt-get install openjdk-21-jre-headless`, copy `deploy/strava-dashboard.service` to `/etc/systemd/system/`, then `sudo systemctl enable --now strava-dashboard`.
+
+## Backup
+The SQLite databases live in `~/strava-dashboard/data` on the Pi's SD card. `scripts/backup.sh`, run from Git Bash, copies them to `strava-dashboard-backups` in your home folder on this computer. The app can keep running. There is one copy per day of the month, so a month of copies.
+
+The copies hold health data and the Withings login: keep that folder private and out of any repo. The Pi's `.env` and the plan files are not in them.
+
+To make a copy every evening, run this once in PowerShell, from the repo folder:
+```powershell
+Register-ScheduledTask 'Strava dashboard backup' -Trigger (New-ScheduledTaskTrigger -Daily -At 21:00) -Action (New-ScheduledTaskAction 'C:\Program Files\Git\bin\bash.exe' "`"$PWD\scripts\backup.sh`"") -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries)
+```
+
+To put a copy back: stop the service on the Pi, copy `<name>-<day>.db` over `data/<name>.db`, delete the `-wal` and `-shm` files beside it, and start the service again.
 
 ## Working with Claude Code
 This repo is set up for a spec-driven workflow with sub-agents. See `CLAUDE.md` for how it works.
