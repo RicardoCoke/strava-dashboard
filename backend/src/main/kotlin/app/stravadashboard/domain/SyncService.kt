@@ -188,24 +188,29 @@ class SyncService(
                     break
                 }
                 remaining--
-                val workout = call.streamFor
-                failure =
-                    when {
-                        call.drift -> fetchDriftStream(source, runs, call.run, now)
-                        call.heartRate -> fetchHrStream(call.run, now)
-                        workout != null -> fetchStream(call.run, workout, now)
-                        else -> fetchDetail(call.run, now)
-                    }
-                if (failure == null) succeeded = true
-                if (failure == SourceResult.Unavailable && skipped == null) {
-                    skipped = call.run.id
-                    failure = null
+                val result = fetch(call, now)
+                when {
+                    result == null -> succeeded = true
+                    result == SourceResult.Unavailable && skipped == null -> skipped = call.run.id
+                    else -> failure = result
                 }
             }
         }
         // With only the skipped run left to fetch, the failure is reported, which also waits 15 minutes before a retry.
         return failure ?: SourceResult.Unavailable.takeIf { skipped != null && !succeeded }
     }
+
+    /** Null when the call worked. */
+    private suspend fun fetch(
+        call: ActivityCall,
+        now: Instant,
+    ): SourceResult<Nothing>? =
+        when {
+            call.drift -> fetchDriftStream(source, runs, call.run, now)
+            call.heartRate -> fetchHrStream(call.run, now)
+            call.streamFor != null -> fetchStream(call.run, call.streamFor, now)
+            else -> fetchDetail(call.run, now)
+        }
 
     /** A 404 means the activity was deleted at the source, so it is removed locally too. */
     private suspend fun fetchDetail(

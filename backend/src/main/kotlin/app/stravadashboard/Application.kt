@@ -20,7 +20,9 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.CachingOptions
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCallPipeline
 import io.ktor.server.application.ApplicationStopped
+import io.ktor.server.application.call
 import io.ktor.server.application.install
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
@@ -29,6 +31,7 @@ import io.ktor.server.plugins.calllogging.CallLogging
 import io.ktor.server.plugins.compression.Compression
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.statuspages.StatusPages
+import io.ktor.server.request.host
 import io.ktor.server.request.httpMethod
 import io.ktor.server.request.path
 import io.ktor.server.response.respond
@@ -132,6 +135,7 @@ private fun Application.installServerPlugins() {
         }
     }
     installStatusPages()
+    refuseForeignHosts()
     // Served over plain HTTP on the home network (feature 021), so the XSRF cookie can't be Secure.
     install(XsrfProtection) { secureCookies = false }
 }
@@ -142,6 +146,21 @@ private fun Application.installStatusPages() {
             // Path only: never the query string.
             log.error("Unhandled error on {}", call.request.path(), cause)
             call.respond(HttpStatusCode.InternalServerError, ErrorResponse.INTERNAL)
+        }
+    }
+}
+
+/**
+ * A website can point its own domain at this server and, with no login in the way, read the data from a browser at
+ * home (DNS rebinding). So a domain name is refused, unless it is a `.local` one; IP addresses and localhost are fine.
+ */
+private fun Application.refuseForeignHosts() {
+    intercept(ApplicationCallPipeline.Plugins) {
+        val host = call.request.host()
+        val isDomain = '.' in host && host.any(Char::isLetter)
+        if (isDomain && !host.endsWith(".local")) {
+            call.respond(HttpStatusCode.Forbidden, ErrorResponse.UNKNOWN_HOST)
+            finish()
         }
     }
 }

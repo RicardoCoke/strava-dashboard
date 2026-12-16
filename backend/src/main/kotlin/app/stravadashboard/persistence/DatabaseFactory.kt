@@ -8,18 +8,14 @@ import org.jetbrains.exposed.sql.Transaction
 import org.jetbrains.exposed.sql.statements.StatementType
 import org.jetbrains.exposed.sql.transactions.experimental.newSuspendedTransaction
 import org.jetbrains.exposed.sql.transactions.transaction
-import java.nio.file.Path
 import java.sql.Connection
+import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
 
 object DatabaseFactory {
     /** Opens (or creates) the SQLite file at [dbPath], creates missing tables and adds columns added since. */
     fun connect(dbPath: String): Database {
-        Path
-            .of(dbPath)
-            .toAbsolutePath()
-            .parent
-            ?.createDirectories()
+        Path(dbPath).toAbsolutePath().parent?.createDirectories()
         val database =
             Database.connect(
                 url = "jdbc:sqlite:$dbPath",
