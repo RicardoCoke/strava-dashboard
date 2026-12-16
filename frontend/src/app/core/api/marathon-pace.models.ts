@@ -1,6 +1,8 @@
 // The JSON contract of GET /api/marathon-pace (see docs/features/012-marathon-pace-volume/specs.md).
 // Mirrors backend/src/main/kotlin/app/stravadashboard/api/MarathonPaceDtos.kt.
 
+import { isObject } from './json';
+
 export interface MpGoal {
   paceSecondsPerKm: number;
   toleranceSecondsPerKm: number;
@@ -35,10 +37,6 @@ export interface MarathonPaceResponse {
   weeks: MpWeek[];
   summary: MpSummary;
   runsPendingLaps: number;
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }
 
 function isWeek(value: unknown): boolean {

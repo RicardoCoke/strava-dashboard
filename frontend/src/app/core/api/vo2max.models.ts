@@ -1,6 +1,8 @@
 // The JSON contract of GET /api/vo2max (see docs/features/008-vo2max-estimator/specs.md).
 // Mirrors backend/src/main/kotlin/app/stravadashboard/api/Vo2maxDtos.kt.
 
+import { isObject } from './json';
+
 export interface MaxHr {
   bpm: number;
   source: 'default' | 'configured';
@@ -37,10 +39,6 @@ export interface Vo2maxResponse {
   windowEnd: string;
   weeks: WeekVo2max[];
   runsPendingDetail: number;
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }
 
 /** A light shape check, so an unexpected 200 body shows the error state instead of breaking the card. */

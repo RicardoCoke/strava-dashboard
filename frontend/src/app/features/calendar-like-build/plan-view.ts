@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { isObject, stringField } from '../../core/api/json';
 import { RunWeatherDay } from '../../core/api/run-weather.models';
 import {
   BuildProgress,
@@ -17,27 +18,14 @@ export type PlanState =
   | { kind: 'error'; text?: string }
   | { kind: 'loaded'; data: TrainingPlanResponse };
 
-function stringField(body: unknown, key: string): string | null {
-  if (typeof body !== 'object' || body === null) {
-    return null;
-  }
-  const value = (body as Record<string, unknown>)[key];
-  return typeof value === 'string' ? value : null;
-}
-
 /** A light shape check, so an unexpected 200 body shows the "other" error instead of breaking the section. */
 export function isTrainingPlanResponse(body: unknown): body is TrainingPlanResponse {
-  if (typeof body !== 'object' || body === null) {
-    return false;
-  }
-  const plan = body as Record<string, unknown>;
-  const progress = plan['progress'];
   return (
-    typeof progress === 'object' &&
-    progress !== null &&
-    typeof (progress as Record<string, unknown>)['label'] === 'string' &&
-    Array.isArray(plan['weeks']) &&
-    Array.isArray(plan['targetPaces'])
+    isObject(body) &&
+    isObject(body['progress']) &&
+    typeof body['progress']['label'] === 'string' &&
+    Array.isArray(body['weeks']) &&
+    Array.isArray(body['targetPaces'])
   );
 }
 

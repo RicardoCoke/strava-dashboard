@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { GraphRange, rangeSpan } from '../../../shared/chart/graph-range';
-import { formatOneDecimal } from '../../../shared/format/numbers';
+import { formatOneDecimal, formatRuns } from '../../../shared/format/numbers';
 import { NormalizedVo2maxChart } from '../normalized-vo2max-chart/normalized-vo2max-chart';
 import { RacePredictionTiles } from '../race-prediction-tiles/race-prediction-tiles';
 import {
@@ -9,7 +9,6 @@ import {
   basisCaption,
   emptyKind,
   normalizedFootnoteText,
-  runs,
 } from '../vo2max.view';
 
 /** The "Normalized Vo2" tab's content (feature 016 R10/R12); the section owns loading and retry. */
@@ -48,7 +47,9 @@ export class NormalizedVo2maxPanel {
   });
   protected readonly pendingText = computed(() => {
     const data = this.data();
-    return data ? `Split data is still importing: ${runs(data.runsPendingDetail)} to go.` : '';
+    return data
+      ? `Split data is still importing: ${formatRuns(data.runsPendingDetail)} to go.`
+      : '';
   });
   protected readonly invalidMessage = computed(() => {
     const state = this.state();

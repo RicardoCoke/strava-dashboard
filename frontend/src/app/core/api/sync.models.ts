@@ -1,6 +1,8 @@
 // Mirrors the JSON of GET and POST /api/sync
 // (backend api/SyncStatusResponse.kt, docs/features/009-background-sync/specs.md).
 
+import { isObject } from './json';
+
 export type SyncStatus =
   'syncing' | 'ok' | 'partial' | 'rateLimited' | 'garminUnavailable' | 'notConfigured';
 
@@ -23,10 +25,6 @@ const STATUSES: readonly string[] = [
   'garminUnavailable',
   'notConfigured',
 ];
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
 
 /** A light shape check, so an unexpected body becomes an error state rather than a broken banner. */
 export function isSyncStatusResponse(value: unknown): value is SyncStatusResponse {

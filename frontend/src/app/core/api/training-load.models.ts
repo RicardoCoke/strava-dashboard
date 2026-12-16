@@ -1,6 +1,8 @@
 // The JSON contract of GET /api/training-load (see docs/features/005-training-load/specs.md).
 // Mirrors backend/src/main/kotlin/app/stravadashboard/api/TrainingLoadDtos.kt.
 
+import { isObject } from './json';
+
 export interface LoadZones {
   lthrBpm: number;
   easyBelowBpm: number;
@@ -52,10 +54,6 @@ export interface TrainingLoadResponse {
   runsCounted: number;
   runsSkippedNoHeartRate: number;
   runsPendingHeartRate: number;
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }
 
 /** A light shape check, so an unexpected 200 body shows the error state instead of breaking the card. */

@@ -1,5 +1,7 @@
 // The JSON contract of GET /api/rings (docs/features/020-whoop-rings/specs.md).
 
+import { isObject } from './json';
+
 export type RecoveryZone = 'green' | 'yellow' | 'red';
 
 export interface SleepRing {
@@ -29,23 +31,17 @@ export interface RingsResponse {
 }
 
 function isRing(value: unknown): boolean {
-  return (
-    value === null ||
-    (typeof value === 'object' && typeof (value as Record<string, unknown>)['fill'] === 'number')
-  );
+  return value === null || (isObject(value) && typeof value['fill'] === 'number');
 }
 
 /** A light shape check, so an unexpected 200 body shows the error state instead of breaking the rings. */
 export function isRingsResponse(value: unknown): value is RingsResponse {
-  if (typeof value !== 'object' || value === null) {
-    return false;
-  }
-  const body = value as Record<string, unknown>;
   return (
-    typeof body['date'] === 'string' &&
-    isRing(body['sleep']) &&
-    isRing(body['recovery']) &&
-    isRing(body['strain'])
+    isObject(value) &&
+    typeof value['date'] === 'string' &&
+    isRing(value['sleep']) &&
+    isRing(value['recovery']) &&
+    isRing(value['strain'])
   );
 }
 
@@ -74,17 +70,8 @@ export interface RingsHistoryResponse {
 
 /** A light shape check, so an unexpected 200 body shows the error state instead of broken graphs. */
 export function isRingsHistoryResponse(value: unknown): value is RingsHistoryResponse {
-  if (typeof value !== 'object' || value === null) {
-    return false;
-  }
-  const days = (value as Record<string, unknown>)['days'];
+  const days = isObject(value) ? value['days'] : null;
   return (
-    Array.isArray(days) &&
-    days.every(
-      (day: unknown) =>
-        typeof day === 'object' &&
-        day !== null &&
-        typeof (day as Record<string, unknown>)['date'] === 'string',
-    )
+    Array.isArray(days) && days.every((day) => isObject(day) && typeof day['date'] === 'string')
   );
 }

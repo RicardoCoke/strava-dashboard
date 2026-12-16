@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { stringField } from '../../core/api/json';
 import { MarathonPaceResponse, MpGoal, MpSummary } from '../../core/api/marathon-pace.models';
-import { formatOneDecimal } from '../../shared/format/numbers';
+import { formatOneDecimal, formatRuns } from '../../shared/format/numbers';
 import { formatPace } from '../../shared/format/pace';
 
 export type MarathonPaceState =
@@ -14,14 +15,6 @@ export interface SummaryItem {
   label: string;
   value: string;
   caption: string | null;
-}
-
-function stringField(body: unknown, key: string): string | null {
-  if (typeof body !== 'object' || body === null) {
-    return null;
-  }
-  const value = (body as Record<string, unknown>)[key];
-  return typeof value === 'string' ? value : null;
 }
 
 /** The card state for a failed request. */
@@ -72,7 +65,7 @@ export function pendingText(count: number): string | null {
   if (count <= 0) {
     return null;
   }
-  return `${count} ${count === 1 ? 'run' : 'runs'} still importing laps; numbers will update.`;
+  return `${formatRuns(count)} still importing laps; numbers will update.`;
 }
 
 export function isEmpty(data: MarathonPaceResponse): boolean {

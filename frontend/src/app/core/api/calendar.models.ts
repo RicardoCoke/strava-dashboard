@@ -1,6 +1,8 @@
 // The JSON contract of GET /api/calendar (docs/features/031-calendar/specs.md).
 // Mirrors backend/src/main/kotlin/app/stravadashboard/api/CalendarDtos.kt.
 
+import { isObject } from './json';
+
 export type WeekKind = 'next' | 'current' | 'past';
 export type ZoneMix = 'Base' | 'Polarized' | 'Pyramid' | 'Threshold';
 
@@ -61,10 +63,6 @@ export interface CalendarResponse {
   hasOlder: boolean;
   /** Next week first, then the current week, then older weeks. */
   weeks: CalendarWeek[];
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }
 
 /** A light shape check, so an unexpected 200 body shows the error state instead of breaking the page. */

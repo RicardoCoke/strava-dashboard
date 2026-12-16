@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { stringField } from '../../core/api/json';
 import { WellnessResponse, WellnessSource } from '../../core/api/wellness.models';
 import { formatShortDate } from '../../shared/format/dates';
 
@@ -15,14 +16,6 @@ export interface WellnessTile {
   delta: string | null;
   caption: string | null;
   flag: string | null;
-}
-
-function stringField(body: unknown, key: string): string | null {
-  if (typeof body !== 'object' || body === null) {
-    return null;
-  }
-  const value = (body as Record<string, unknown>)[key];
-  return typeof value === 'string' ? value : null;
 }
 
 /** The card state for a failed request. */

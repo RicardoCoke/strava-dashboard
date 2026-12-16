@@ -114,6 +114,36 @@ input:focus-visible {
   color: var(--color-text-muted);
 }
 
+/* The spinner and text while a page loads, and the card for an error or an empty page. */
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 4rem 1rem;
+  text-align: center;
+}
+
+.loading-text {
+  margin: 1rem 0 0;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.status-card {
+  text-align: center;
+}
+
+/* Only for screen readers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 /* The run-type select on the "by type" cards. */
 .type-picker {
   display: inline-flex;

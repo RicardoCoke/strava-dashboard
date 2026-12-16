@@ -1,6 +1,8 @@
 // The JSON contract of GET /api/weekly-summaries (docs/features/017-weekly-summary/specs.md).
 // Mirrors backend/src/main/kotlin/app/stravadashboard/api/WeeklySummaryDtos.kt.
 
+import { isObject } from './json';
+
 export type NoteMetric =
   | 'distance'
   | 'time'
@@ -30,10 +32,6 @@ export interface WeeklySummary {
 
 export interface WeeklySummariesResponse {
   summaries: WeeklySummary[];
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }
 
 const TONES: readonly unknown[] = ['worse', 'better', 'neutral'];

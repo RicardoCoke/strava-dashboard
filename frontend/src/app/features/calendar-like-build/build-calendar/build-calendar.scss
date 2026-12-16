@@ -41,7 +41,6 @@
 .week-km {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--color-text);
 }
 
 .week-split {
@@ -81,7 +80,6 @@
 
 .session {
   font-size: 0.9rem;
-  color: var(--color-text);
   overflow-wrap: anywhere;
 }
 
@@ -107,15 +105,6 @@
   width: 1.3em;
   height: 1.3em;
   vertical-align: -0.3em;
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
 }
 
 .day-note,

@@ -1,6 +1,8 @@
 // The JSON contract of GET /api/long-run-drift (see docs/features/013-long-run-hr-drift/specs.md).
 // Mirrors backend/src/main/kotlin/app/stravadashboard/api/LongRunDriftDtos.kt.
 
+import { isObject } from './json';
+
 export type DriftZone = 'good' | 'watch' | 'poor';
 
 export interface DriftThresholds {
@@ -43,10 +45,6 @@ export interface LongRunDriftResponse {
   points: DriftPoint[];
   excluded: DriftExcluded;
   pendingCount: number;
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }
 
 const ZONES: readonly unknown[] = ['good', 'watch', 'poor'];

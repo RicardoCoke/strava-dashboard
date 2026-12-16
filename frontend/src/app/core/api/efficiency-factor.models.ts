@@ -1,6 +1,8 @@
 // The JSON contract of GET /api/efficiency-factor (see docs/features/014-easy-efficiency-factor/specs.md).
 // Mirrors backend/src/main/kotlin/app/stravadashboard/api/EfficiencyFactorDtos.kt.
 
+import { isObject } from './json';
+
 export type EfRunType = 'easy' | 'long';
 
 export interface EfCurrent {
@@ -37,10 +39,6 @@ export interface EfficiencyFactorResponse {
   change: EfChange | null;
   points: EfPoint[];
   runsPendingDetail: number;
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }
 
 const RUN_TYPES: readonly unknown[] = ['easy', 'long'];
