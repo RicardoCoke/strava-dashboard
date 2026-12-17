@@ -102,6 +102,23 @@ export function lapSpan(lap: LapBlock, axis: CompareAxis): [number, number] {
     : [lap.startSeconds / SECONDS_PER_MINUTE, lap.endSeconds / SECONDS_PER_MINUTE];
 }
 
+/**
+ * Intervals: both runs' laps go rep, recovery, rep… slot by slot, so lap j of one run pairs with lap j of the other.
+ * A pair spans from the later start to the later end, so its two cards line up; a lap without a partner follows on.
+ */
+export function pairedSpans(
+  own: [number, number][],
+  other: [number, number][],
+): [number, number][] {
+  let end = 0;
+  return own.map(([ownStart, ownEnd], j) => {
+    const [otherStart, otherEnd] = other[j] ?? [ownStart, ownEnd];
+    const start = Math.max(ownStart, otherStart, end);
+    end = Math.max(ownEnd, otherEnd, start);
+    return [start, end];
+  });
+}
+
 /** The end of the longer run, switched on or not, so a switch never moves the other run. */
 export function xMax(charts: CompareChart[], axis: CompareAxis): number {
   return Math.max(

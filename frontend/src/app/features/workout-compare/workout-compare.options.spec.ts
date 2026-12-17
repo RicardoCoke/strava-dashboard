@@ -7,6 +7,7 @@ import {
   buildCompareOptions,
   compareChartLabel,
   graphLayout,
+  pairedSpans,
   valueAt,
   xMax,
   xText,
@@ -189,6 +190,34 @@ describe('compare graphs options (035)', () => {
     const { grids, series } = build({}, ['power', 'cadence']);
     expect(grids.length).toBe(2);
     expect(series.length).toBe(4);
+  });
+
+  it('035 R7 - intervals pair the laps, so both strips end together', () => {
+    // Slot 1: 3-min rep and rest against 6-min rep and rest; slot 2: rep 2 of both; the shorter run has a third rep.
+    const threes: [number, number][] = [
+      [0, 3],
+      [3, 4],
+      [7, 10],
+      [10, 14],
+      [14, 17],
+    ];
+    const sixes: [number, number][] = [
+      [0, 6],
+      [6, 7],
+      [7, 13],
+    ];
+    expect(pairedSpans(threes, sixes)).toEqual([
+      [0, 6],
+      [6, 7],
+      [7, 13],
+      [13, 14],
+      [14, 17],
+    ]);
+    expect(pairedSpans(sixes, threes)).toEqual([
+      [0, 6],
+      [6, 7],
+      [7, 13],
+    ]);
   });
 
   it('R7 - boundary lines per run', () => {

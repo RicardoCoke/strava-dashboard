@@ -175,8 +175,9 @@ describe('CompareGraphs (035)', () => {
       ['0%', '60%'],
       ['60%', '40%'],
     ]);
+    // Intervals: the later run's shorter rep is widened to the earlier run's, so the two cards end together.
     set({ view: 'intervals' });
-    expect(strips().map((strip) => strip.blocks)).toEqual([[['0%', '100%']], [['0%', '50%']]]);
+    expect(strips().map((strip) => strip.blocks)).toEqual([[['0%', '100%']], [['0%', '100%']]]);
   });
 
   it('R7 - no strip without laps, and no zone without an LTHR', () => {
