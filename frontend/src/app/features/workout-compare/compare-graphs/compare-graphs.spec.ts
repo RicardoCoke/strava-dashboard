@@ -155,7 +155,8 @@ describe('CompareGraphs (035)', () => {
           ['50%', '50%'],
         ],
       },
-      { label: 'Laps, Later · 24 Nov', blocks: [['0%', '50%']] },
+      // The whole run: the shorter run's strip fills the width too.
+      { label: 'Laps, Later · 24 Nov', blocks: [['0%', '100%']] },
     ]);
     const block = all('.lap')[1];
     const parts = ['.time', '.pace', '.meta', '.zone'].map((part) => block.querySelector(part));
