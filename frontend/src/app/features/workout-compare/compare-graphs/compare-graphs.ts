@@ -130,22 +130,26 @@ export class CompareGraphs {
 
   protected readonly strips = computed(() => {
     const labels = runLabels(this.data());
-    const max = xMax(this.charts(), this.axis());
+    const charts = this.charts();
     return ([0, 1] as const)
-      .filter((run) => this.shown()[run] && this.charts()[run].laps.length > 0)
-      .map((run) => ({
-        run,
-        label: labels[run],
-        blocks: this.charts()[run].laps.map((lap) => {
-          const [start, end] = lapSpan(lap, this.axis());
-          return {
-            left: (start / max) * PERCENT,
-            width: ((end - start) / max) * PERCENT,
-            text: lapText(lap),
-            title: lapTitle(lap, this.data().zones),
-          };
-        }),
-      }));
+      .filter((run) => this.shown()[run] && charts[run].laps.length > 0)
+      .map((run) => {
+        // The whole run gives each strip its own scale, so both end together; intervals keep the reps lined up.
+        const max = xMax(this.view() === 'whole' ? [charts[run]] : charts, this.axis());
+        return {
+          run,
+          label: labels[run],
+          blocks: charts[run].laps.map((lap) => {
+            const [start, end] = lapSpan(lap, this.axis());
+            return {
+              left: (start / max) * PERCENT,
+              width: ((end - start) / max) * PERCENT,
+              text: lapText(lap),
+              title: lapTitle(lap, this.data().zones),
+            };
+          }),
+        };
+      });
   });
   /** The strips are as wide as the whole x axis and shifted, so they show the same part of it as the graphs. */
   protected readonly stripFrame = computed(() => {
