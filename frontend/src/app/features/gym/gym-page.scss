@@ -1,0 +1,179 @@
+:host {
+  display: block;
+}
+
+// A sheet to read at a glance, so it doesn't stretch across a wide screen.
+.gym {
+  max-width: 48rem;
+}
+
+.range {
+  flex-wrap: wrap;
+}
+
+.workout-title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.subtitle {
+  margin: 0.25rem 0 0;
+  color: var(--color-text-muted);
+}
+
+.muscles {
+  margin: 1rem 0;
+}
+
+.muscles-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.muscles-head h2 {
+  margin: 0;
+}
+
+.total {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+// The calendar's zone bar pattern: segment widths come from flex-grow.
+.sets-bar {
+  display: flex;
+  gap: 2px;
+  height: 0.75rem;
+  margin-top: 0.75rem;
+  border-radius: 0.375rem;
+  overflow: hidden;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.note {
+  margin: 0.75rem 0 0;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+// border-box: the warm-up dot's border stays inside the same 10 px as the filled dots.
+.dot {
+  display: inline-block;
+  box-sizing: border-box;
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+}
+
+[data-group='legs'] {
+  background: var(--color-strain);
+}
+
+[data-group='calf'] {
+  background: var(--color-caution);
+}
+
+[data-group='plyo'] {
+  background: var(--color-treadmill);
+}
+
+[data-group='core'] {
+  background: var(--color-zone-1);
+}
+
+[data-group='other'] {
+  background: var(--color-secondary);
+}
+
+[data-group='warmup'] {
+  background: transparent;
+  border: 1px solid var(--color-text-muted);
+}
+
+.sheet-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.sheet {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+// border-box: the column widths below include the padding, leaving the rest to Exercise on a phone.
+.sheet th,
+.sheet td {
+  box-sizing: border-box;
+  padding: 0.375rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.sheet thead th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.sheet .sets {
+  width: 6.5rem;
+}
+
+.sheet .rest {
+  width: 4rem;
+}
+
+.sheet td:first-child {
+  padding-left: 1.75rem;
+  text-indent: -1rem;
+}
+
+.sheet td .dot {
+  margin-right: 0.375rem;
+  text-indent: 0;
+}
+
+.block th {
+  padding-top: 0.625rem;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface-raised);
+}
+
+.summary {
+  font-weight: 400;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+.cue,
+.load {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+  text-indent: 0;
+}
+
+.status-card p {
+  margin: 0;
+}

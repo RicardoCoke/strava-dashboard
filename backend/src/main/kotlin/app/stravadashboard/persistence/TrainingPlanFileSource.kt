@@ -7,10 +7,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 import java.io.IOException
-import java.nio.ByteBuffer
-import java.nio.charset.CharacterCodingException
-import java.nio.charset.Charset
-import java.nio.charset.CodingErrorAction
 import java.nio.file.Files
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
@@ -29,7 +25,7 @@ class TrainingPlanFileSource(
                 if (Files.size(file) > MAX_PLAN_FILE_BYTES) {
                     PlanFile.TooLarge
                 } else {
-                    PlanFile.Content(decode(Files.readAllBytes(file)))
+                    PlanFile.Content(decodeText(Files.readAllBytes(file)))
                 }
             } catch (e: IOException) {
                 unreadable(e)
@@ -43,25 +39,5 @@ class TrainingPlanFileSource(
         // Class name only: the message would contain the path.
         log.warn("Training plan file could not be read (TRAINING_PLAN_CSV): {}", e.javaClass.simpleName)
         return PlanFile.Unreadable
-    }
-
-    private fun decode(bytes: ByteArray): String {
-        val text =
-            try {
-                Charsets.UTF_8
-                    .newDecoder()
-                    .onMalformedInput(CodingErrorAction.REPORT)
-                    .onUnmappableCharacter(CodingErrorAction.REPORT)
-                    .decode(ByteBuffer.wrap(bytes))
-                    .toString()
-            } catch (_: CharacterCodingException) {
-                String(bytes, Charset.forName("windows-1252"))
-            }
-        return text.removePrefix(BYTE_ORDER_MARK)
-    }
-
-    private companion object {
-        const val BYTE_ORDER_MARK_CODE = 0xFEFF
-        val BYTE_ORDER_MARK: String = Char(BYTE_ORDER_MARK_CODE).toString()
     }
 }

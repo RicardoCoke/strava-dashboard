@@ -12,7 +12,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 
 /**
  * The hamburger button and slide-over panel that switch between the pages (features 023, 025, 027, 031,
- * 032).
+ * 032, 036).
  */
 @Component({
   selector: 'app-nav-menu',
@@ -62,6 +62,7 @@ export class NavMenu {
       gap: true,
       icon: 'M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zM8 11a4 4 0 0 1 8 0M12 11l1.5-2.5',
     },
+    { path: '/gym', label: 'Gym', gap: true, icon: 'M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12' },
   ];
 
   protected show(): void {

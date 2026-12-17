@@ -31,5 +31,9 @@ export const routes: Routes = [
     path: 'weight',
     loadComponent: () => import('./features/weight/weight-page').then((m) => m.WeightPage),
   },
+  {
+    path: 'gym',
+    loadComponent: () => import('./features/gym/gym-page').then((m) => m.GymPage),
+  },
   { path: '**', redirectTo: '' },
 ];

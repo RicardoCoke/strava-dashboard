@@ -113,6 +113,7 @@ class PersonIsolationTest {
             "/api/run-weather",
             "/api/workout-compare/runs?type=all",
             "/api/weight?days=90",
+            "/api/gym",
         )
 
     /** Each key gets its own access token, so every data call shows whose key it was made with. */
@@ -503,6 +504,30 @@ class PersonIsolationTest {
             assertFalse("Week 17" in ricardoPlan)
             assertTrue("\"label\":\"Week 17\"" in marinaPlan)
             assertFalse("WEEK 1\"" in marinaPlan)
+        }
+    }
+
+    @Test
+    fun `036 R7 - gym follows X-Person`() {
+        fun gymFolder(title: String): String {
+            val dir = Files.createTempDirectory("gym")
+            Files.writeString(dir.resolve("w.csv"), "$title\nBlock,Exercise,Sets × reps\nStrength,Squat,3 × 5\n")
+            return dir.toString()
+        }
+        val withGym =
+            config.copy(
+                gymWorkoutsDir = gymFolder("Ricardo A"),
+                marina = marina.copy(gymWorkoutsDir = gymFolder("Marina A")),
+            )
+        app(withGym) {
+            val browser = browser()
+            val ricardoGym = browser.getAs("ricardo", "/api/gym").bodyAsText()
+            val marinaGym = browser.getAs("marina", "/api/gym").bodyAsText()
+            assertTrue("\"title\":\"Ricardo A\"" in ricardoGym && "Marina A" !in ricardoGym, ricardoGym)
+            assertTrue("\"title\":\"Marina A\"" in marinaGym && "Ricardo A" !in marinaGym, marinaGym)
+        }
+        app(withGym.copy(marina = null)) {
+            assertEquals(HttpStatusCode.NotFound, browser().getAs("marina", "/api/gym").status)
         }
     }
 
