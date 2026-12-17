@@ -6,9 +6,12 @@ set -euo pipefail
 PI="${PI:-rcoke@192.168.1.162}" # rcoke.local doesn't resolve from Windows; override with PI=user@host
 cd "$(dirname "$0")/.."
 
-[ "$(git branch --show-current)" = main ] || { echo "Deploy only from main." >&2; exit 1; }
+# release.sh runs this detached at origin/main, because main itself may be checked out in another worktree.
+on_main=$([ "$(git branch --show-current)" = main ] && echo yes || echo no)
+[ "$on_main" = yes ] || [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] ||
+  { echo "Deploy only from main." >&2; exit 1; }
 [ -z "$(git status --porcelain)" ] || { echo "Working tree not clean." >&2; exit 1; }
-git pull --ff-only
+[ "$on_main" = no ] || git pull --ff-only
 
 (cd backend && ./gradlew buildFatJar)
 (cd frontend && npm run build)
