@@ -49,6 +49,16 @@ class MarinaSettingsTest {
     }
 
     @Test
+    fun `036 R1 - marina gym folder needs no plan start date`() {
+        assertEquals(
+            "/home/pi/gym-marina",
+            load("MARINA_GYM_WORKOUTS_DIR" to "/home/pi/gym-marina").marina?.gymWorkoutsDir,
+        )
+        assertNull(load("MARINA_GYM_WORKOUTS_DIR" to " ").marina?.gymWorkoutsDir)
+        assertNull(load().marina?.gymWorkoutsDir)
+    }
+
+    @Test
     fun `R1 - goal pace needs a start date`() {
         assertFailsWith<IllegalArgumentException> { load("MARINA_MARATHON_GOAL_PACE" to "4:15") }
     }

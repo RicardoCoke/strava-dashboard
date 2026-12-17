@@ -15,6 +15,8 @@ data class PersonSettings(
     val garminActivitiesFrom: LocalDate,
     /** Withings as the weight source (feature 033): Ricardo's only, so Marina's is always null. */
     val withings: WithingsSettings? = null,
+    /** Folder of CSV files exported from the gym sheet (feature 036), or null. */
+    val gymWorkoutsDir: String? = null,
 ) {
     override fun toString(): String = "PersonSettings(<redacted>)"
 }
@@ -46,6 +48,7 @@ internal fun marinaSettings(
         marathonPace = MarathonPaceSetting.parse(goalPace),
         garminApiKey = env.optional("MARINA_GARMIN_API_KEY"),
         garminActivitiesFrom = garminActivitiesFrom(env, "MARINA_GARMIN_ACTIVITIES_FROM"),
+        gymWorkoutsDir = env.optional("MARINA_GYM_WORKOUTS_DIR"),
     )
 }
 

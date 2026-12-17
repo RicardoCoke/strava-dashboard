@@ -45,6 +45,15 @@ describe('App', () => {
     TestBed.inject(HttpTestingController).match(() => true);
   });
 
+  it('036 R8 - /gym shows the Gym page', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/gym');
+    expect((harness.routeNativeElement as HTMLElement).querySelector('h1')?.textContent).toBe(
+      'Gym',
+    );
+    TestBed.inject(HttpTestingController).match(() => true);
+  });
+
   it('031 R1 - /calendar shows the Calendar page', async () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/calendar');

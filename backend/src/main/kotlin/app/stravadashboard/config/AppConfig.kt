@@ -34,6 +34,8 @@ data class AppConfig(
     val frontendDir: String? = null,
     /** Ricardo's Withings app (feature 033), or null when his weigh-ins come from Garmin only. */
     val withings: WithingsSettings? = null,
+    /** Folder of CSV files exported from the gym sheet (feature 036), or null when there are none. */
+    val gymWorkoutsDir: String? = null,
 ) {
     val ricardo: PersonSettings
         get() =
@@ -47,6 +49,7 @@ data class AppConfig(
                 garminApiKey,
                 garminActivitiesFrom,
                 withings,
+                gymWorkoutsDir = gymWorkoutsDir,
             )
 
     override fun toString(): String {
@@ -76,7 +79,7 @@ data class AppConfig(
             "garminActivitiesFrom=$garminActivitiesFrom, " +
             "weather=${presence(weatherHome)}, race=${presence(raceLocation)}, " +
             "marina=${presence(marina)}, " +
-            "withings=${presence(withings)})"
+            "withings=${presence(withings)}, gym=${presence(gymWorkoutsDir)})"
     }
 
     private fun presence(value: Any?): String = if (value == null) "<unset>" else "<set>"
@@ -113,6 +116,7 @@ data class AppConfig(
                 marina = marinaSettings(env, env.required("DB_PATH")),
                 frontendDir = env["FRONTEND_DIR"]?.trim()?.takeIf { it.isNotEmpty() },
                 withings = WithingsSettings.parse(env),
+                gymWorkoutsDir = env["GYM_WORKOUTS_DIR"]?.trim()?.takeIf { it.isNotEmpty() },
             ).also {
                 require(it.withings == null || it.garminApiKey != null) {
                     "WITHINGS_* needs GARMIN_API_KEY: the weight refresh runs in the Garmin sync"

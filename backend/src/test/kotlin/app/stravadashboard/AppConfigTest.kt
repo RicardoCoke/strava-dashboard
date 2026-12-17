@@ -211,6 +211,18 @@ class AppConfigTest {
     }
 
     @Test
+    fun `036 R1 - gym folder optional, trimmed, redacted in toString`() {
+        val unset = AppConfig.fromEnvironment(required)
+        assertNull(unset.ricardo.gymWorkoutsDir)
+        assertNull(AppConfig.fromEnvironment(required + ("GYM_WORKOUTS_DIR" to "  ")).gymWorkoutsDir)
+        assertTrue("gym=<unset>" in unset.toString())
+        val config = AppConfig.fromEnvironment(required + ("GYM_WORKOUTS_DIR" to " /home/pi/gym "))
+        assertEquals("/home/pi/gym", config.ricardo.gymWorkoutsDir)
+        assertTrue("gym=<set>" in config.toString())
+        assertFalse("/home/pi/gym" in config.toString() + config.ricardo.toString())
+    }
+
+    @Test
     fun `004 R1 - toString hides plan path`() {
         assertTrue("trainingPlanCsv=<unset>" in AppConfig.fromEnvironment(required).toString())
         val text = AppConfig.fromEnvironment(required + ("TRAINING_PLAN_CSV" to "C:/plans/build.csv")).toString()

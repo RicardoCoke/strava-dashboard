@@ -59,8 +59,12 @@ data class ErrorResponse(
         val WITHINGS_UNAVAILABLE = ErrorResponse("withings_unavailable", "Couldn't sync with Withings.")
         val WEATHER_NOT_CONFIGURED = ErrorResponse("weather_not_configured", "No weather location is configured.")
         val WEATHER_UNAVAILABLE = ErrorResponse("weather_unavailable", "The weather forecast is unavailable.")
+        val GYM_UNAVAILABLE = ErrorResponse("gym_unavailable", "The gym workout files could not be read.")
 
         /** [reason] comes from the plan parser and never contains the file path or cell values. */
         fun trainingPlanInvalid(reason: String): ErrorResponse = ErrorResponse("training_plan_invalid", reason)
+
+        /** [reason] comes from the gym parser or service: a file name and row number, never a path or cell value. */
+        fun gymInvalid(reason: String): ErrorResponse = ErrorResponse("gym_invalid", reason)
     }
 }

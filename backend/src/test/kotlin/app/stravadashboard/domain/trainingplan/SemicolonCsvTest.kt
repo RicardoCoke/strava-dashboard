@@ -11,6 +11,12 @@ class SemicolonCsvTest {
     }
 
     @Test
+    fun `036 R3 - comma separator keeps quoted commas`() {
+        assertEquals(listOf(listOf("a", "b, c", "d")), SemicolonCsv.parse("a,\"b, c\",d", separator = ','))
+        assertEquals(listOf(listOf("a,b", "c")), SemicolonCsv.parse("a,b;c"))
+    }
+
+    @Test
     fun `004 R2 - ragged rows read missing cells as empty`() {
         val rows = SemicolonCsv.parse("a;b;c\nd\n;;\ne;f")
         assertEquals(listOf(listOf("a", "b", "c"), listOf("d"), listOf("", "", ""), listOf("e", "f")), rows)

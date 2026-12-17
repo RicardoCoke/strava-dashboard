@@ -20,6 +20,7 @@ describe('NavMenu', () => {
           { path: 'compare', component: Page },
           { path: 'plan-builder', component: Page },
           { path: 'weight', component: Page },
+          { path: 'gym', component: Page },
         ]),
       ],
     });
@@ -37,7 +38,7 @@ describe('NavMenu', () => {
     await harness.fixture.whenStable();
   }
 
-  it('031 R1, 032 R7 - menu lists Calendar after Recovery and Weight last', async () => {
+  it('031 R1, 032 R7, 036 R8 - menu lists Calendar after Recovery, then Weight and Gym last', async () => {
     expect(button().getAttribute('aria-label')).toBe('Open menu');
     expect(button().getAttribute('aria-controls')).toBe('nav-menu-panel');
     await openMenu();
@@ -48,12 +49,14 @@ describe('NavMenu', () => {
       ['Compare', '/compare'],
       ['Plan builder', '/plan-builder'],
       ['Weight', '/weight'],
+      ['Gym', '/gym'],
     ]);
-    // Groups: Performance/Recovery/Calendar, then Compare, Plan builder and Weight each on their own.
+    // Groups: Performance/Recovery/Calendar, then Compare, Plan builder, Weight and Gym each on their own.
     expect(links().map((link) => link.classList.contains('gap'))).toEqual([
       false,
       false,
       false,
+      true,
       true,
       true,
       true,
@@ -68,9 +71,9 @@ describe('NavMenu', () => {
     expect(button().getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('R1 - current page link is marked active (031: Calendar, 032: Weight)', async () => {
+  it('R1 - current page link is marked active (031: Calendar, 032: Weight, 036: Gym)', async () => {
     const current = () => links().map((link) => link.getAttribute('aria-current'));
-    const urls = ['/', '/recovery', '/calendar', '/compare', '/plan-builder', '/weight'];
+    const urls = ['/', '/recovery', '/calendar', '/compare', '/plan-builder', '/weight', '/gym'];
     for (const [index, url] of urls.entries()) {
       await harness.navigateByUrl(url);
       await openMenu();

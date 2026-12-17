@@ -1,0 +1,125 @@
+<header class="page-header">
+  <div class="header-start">
+    <app-nav-menu />
+    <h1>Gym</h1>
+  </div>
+  <div class="header-actions">
+    <app-person-switch />
+    <app-weekly-summary-bell />
+  </div>
+</header>
+
+<div class="gym">
+  @switch (state().kind) {
+    @case ('loading') {
+      <div class="loading" role="status" aria-live="polite">
+        <app-ring-spinner />
+        <p class="loading-text">Loading workouts…</p>
+      </div>
+    }
+    @case ('error') {
+      <div class="card status-card" role="alert">
+        <p>{{ errorText() }}</p>
+        <button type="button" class="retry" (click)="load()">Retry</button>
+      </div>
+    }
+    @case ('loaded') {
+      @if (workout(); as workout) {
+        @if (workouts().length > 1) {
+          <div class="range" role="group" aria-label="Workout">
+            @for (option of workouts(); track $index) {
+              <button
+                type="button"
+                [attr.aria-pressed]="selected() === $index"
+                (click)="selected.set($index)"
+              >
+                {{ option.title }}
+              </button>
+            }
+          </div>
+        }
+
+        <h2 class="workout-title">{{ workout.title }}</h2>
+        @if (workout.subtitle !== null) {
+          <p class="subtitle">{{ workout.subtitle }}</p>
+        }
+
+        <section class="card muscles">
+          <div class="muscles-head">
+            <h2>Sets per muscle</h2>
+            <span class="total">{{ totalText() }}</span>
+          </div>
+          @if (workout.muscles.length > 0) {
+            <div class="sets-bar" aria-hidden="true">
+              @for (muscle of workout.muscles; track muscle.group) {
+                <span
+                  class="segment"
+                  [attr.data-group]="muscle.group"
+                  [style.flex-grow]="muscle.sets"
+                ></span>
+              }
+            </div>
+            <ul class="legend">
+              @for (muscle of workout.muscles; track muscle.group) {
+                <li>
+                  <span class="dot" [attr.data-group]="muscle.group" aria-hidden="true"></span>
+                  {{ muscle.label }} <strong>{{ muscle.sets }}</strong>
+                </li>
+              }
+            </ul>
+          }
+          <p class="note">Warm-up not counted · a per-leg set counts once</p>
+        </section>
+
+        <section class="card sheet-card">
+          <table class="sheet">
+            <thead>
+              <tr>
+                <th scope="col">Exercise</th>
+                <th scope="col" class="sets">Sets × reps</th>
+                <th scope="col" class="rest">Rest</th>
+              </tr>
+            </thead>
+            @for (block of workout.blocks; track $index) {
+              <tbody>
+                <tr class="block">
+                  <th colspan="3" scope="rowgroup">
+                    {{ block.name }}
+                    &ngsp;<span class="summary">{{ blockSummary(block) }}</span>
+                  </th>
+                </tr>
+                @for (exercise of block.exercises; track $index) {
+                  <tr>
+                    <td>
+                      <span
+                        class="dot"
+                        [attr.data-group]="exercise.group"
+                        aria-hidden="true"
+                      ></span>
+                      <span class="visually-hidden">{{ exercise.groupLabel }}:</span>
+                      {{ exercise.name }}
+                      @if (exercise.cue !== null) {
+                        <span class="cue">{{ exercise.cue }}</span>
+                      }
+                    </td>
+                    <td>
+                      {{ exercise.prescription }}
+                      @if (exercise.load !== null) {
+                        <span class="load">{{ exercise.load }}</span>
+                      }
+                    </td>
+                    <td>{{ exercise.rest }}</td>
+                  </tr>
+                }
+              </tbody>
+            }
+          </table>
+        </section>
+      } @else {
+        <div class="card status-card">
+          <p>No gym workouts yet.</p>
+        </div>
+      }
+    }
+  }
+</div>

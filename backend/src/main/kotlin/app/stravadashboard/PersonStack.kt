@@ -3,6 +3,7 @@ package app.stravadashboard
 import app.stravadashboard.api.OtherPersonSync
 import app.stravadashboard.api.calendarRoutes
 import app.stravadashboard.api.efficiencyFactorRoutes
+import app.stravadashboard.api.gymRoutes
 import app.stravadashboard.api.longRunDriftRoutes
 import app.stravadashboard.api.marathonPaceRoutes
 import app.stravadashboard.api.normalizedVo2maxRoutes
@@ -28,6 +29,7 @@ import app.stravadashboard.domain.RunningDashboardService
 import app.stravadashboard.domain.SyncService
 import app.stravadashboard.domain.calendar.CalendarService
 import app.stravadashboard.domain.efficiency.EfficiencyFactorService
+import app.stravadashboard.domain.gym.GymService
 import app.stravadashboard.domain.longrundrift.LongRunDriftService
 import app.stravadashboard.domain.marathonpace.MarathonPaceService
 import app.stravadashboard.domain.ports.TrainingPlanSource
@@ -57,6 +59,7 @@ import app.stravadashboard.persistence.ExposedSyncStateRepository
 import app.stravadashboard.persistence.ExposedWeightRepository
 import app.stravadashboard.persistence.ExposedWellnessRepository
 import app.stravadashboard.persistence.ExposedWithingsLinkRepository
+import app.stravadashboard.persistence.GymWorkoutFileSource
 import app.stravadashboard.weather.OpenMeteoClient
 import app.stravadashboard.withings.WithingsClient
 import app.stravadashboard.withings.WithingsConnector
@@ -167,6 +170,7 @@ internal fun Application.personStack(
         )
         workoutCompareRoutes(compare)
         weightRoutes(WeightService(stores.weight, clock, zone, withings?.let { stores.withingsLink }))
+        gymRoutes(GymService(GymWorkoutFileSource(settings.gymWorkoutsDir)))
         if (withings != null && weightSync != null) {
             withingsRoutes(WithingsConnector(withings, stores.withingsLink, weightSync, clock, zone))
         }
