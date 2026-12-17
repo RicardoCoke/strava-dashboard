@@ -19,9 +19,39 @@
             [title]="block.title"
             [attr.aria-label]="block.title"
           >
-            <div class="lap-text">
-              @for (line of block.lines; track $index) {
-                <span>{{ line }}</span>
+            <div class="card">
+              <span class="time">
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 3" />
+                </svg>
+                {{ block.text.time }}
+              </span>
+              @if (block.text.pace) {
+                <span class="pace">{{ block.text.pace }}</span>
+              }
+              <span class="meta">
+                @if (block.text.heartRate) {
+                  <span>
+                    <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+                      <path d="M19.5 12.6L12 20l-7.5-7.4A5 5 0 1 1 12 6a5 5 0 1 1 7.5 6.6" />
+                    </svg>
+                    {{ block.text.heartRate }}
+                  </span>
+                }
+                @if (block.text.power) {
+                  <span>
+                    <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+                      <path d="M13 3v7h6l-8 11v-7H5l8-11" />
+                    </svg>
+                    {{ block.text.power }}
+                  </span>
+                }
+              </span>
+              @if (block.text.zone; as zone) {
+                <span class="zone" [style.background]="'var(--color-zone-' + zone + ')'">
+                  Z{{ zone }} <span class="percent">{{ block.text.percent }}</span>
+                </span>
               }
             </div>
           </div>

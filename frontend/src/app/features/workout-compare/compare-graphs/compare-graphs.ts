@@ -27,7 +27,7 @@ import {
   valueAt,
   xMax,
 } from '../workout-compare.options';
-import { lapLines, lapTitle, runLabels } from '../workout-compare.view';
+import { lapText, lapTitle, runLabels } from '../workout-compare.view';
 
 export type CompareView = 'whole' | 'intervals';
 
@@ -141,7 +141,7 @@ export class CompareGraphs {
           return {
             left: (start / max) * PERCENT,
             width: ((end - start) / max) * PERCENT,
-            lines: lapLines(lap),
+            text: lapText(lap),
             title: lapTitle(lap, this.data().zones),
           };
         }),

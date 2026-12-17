@@ -259,16 +259,25 @@ export function tableRows(data: WorkoutCompareResponse): TableRow[] {
   return [...(average ? [row('All', average)] : []), ...rows.map((r, i) => row(String(i + 1), r))];
 }
 
-/** The lines inside a lap block: "6:00", "4:10", "285 W", "165", "Z4", "94%". */
-export function lapLines(lap: LapBlock): string[] {
-  return present([
-    formatRaceTime(lap.durationSeconds),
-    lap.paceSecondsPerKm === null ? null : formatPace(lap.paceSecondsPerKm),
-    withUnit(lap.powerWatts, 'W'),
-    lap.heartRateBpm === null ? null : String(lap.heartRateBpm),
-    lap.zone === null ? null : `Z${lap.zone}`,
-    lap.lthrPercent === null ? null : `${lap.lthrPercent}%`,
-  ]);
+export interface LapText {
+  time: string;
+  pace: string | null;
+  heartRate: string | null;
+  power: string | null;
+  zone: number | null;
+  percent: string | null;
+}
+
+/** The text on a lap card: "6:00", "4:10", "165", "285 W", zone 4 and "94%". */
+export function lapText(lap: LapBlock): LapText {
+  return {
+    time: formatRaceTime(lap.durationSeconds),
+    pace: lap.paceSecondsPerKm === null ? null : formatPace(lap.paceSecondsPerKm),
+    heartRate: lap.heartRateBpm === null ? null : String(lap.heartRateBpm),
+    power: withUnit(lap.powerWatts, 'W'),
+    zone: lap.zone,
+    percent: lap.lthrPercent === null ? null : `${lap.lthrPercent}%`,
+  };
 }
 
 /** "6:00 · 4:10 /km · 285 W · 165 bpm · Z4 SubThreshold · 94% of LTHR". */
