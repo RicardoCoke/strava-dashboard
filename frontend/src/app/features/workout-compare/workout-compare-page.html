@@ -207,43 +207,132 @@
               @if (v.tableRows.length === 0) {
                 <p class="empty">No per-km data for these runs.</p>
               } @else {
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">#</th>
-                      @for (run of columns(); track run) {
-                        <th scope="col">
-                          {{ v.tableHeaders[run].label }}
-                          <span class="detail">{{ v.tableHeaders[run].detail }}</span>
-                        </th>
-                      }
-                      @if (columns().length === 2) {
-                        <th scope="col">Difference</th>
-                      }
-                    </tr>
-                  </thead>
-                  <tbody>
+                <div class="toggle metric-toggle" role="group" aria-label="Table shows">
+                  @for (option of metrics; track option.label) {
+                    <button
+                      type="button"
+                      [attr.aria-pressed]="!showAllRows() && metric() === $index"
+                      (click)="pickMetric($index)"
+                    >
+                      {{ option.label }}
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    [attr.aria-pressed]="showAllRows()"
+                    (click)="showAllRows.set(!showAllRows())"
+                  >
+                    {{ v.showAllText }}
+                  </button>
+                </div>
+                @if (showAllRows()) {
+                  <p class="legend">
+                    @for (run of columns(); track run) {
+                      <span
+                        ><span class="run-dot" [class.later]="run === 1"></span
+                        >{{ v.tableHeaders[run].label }}</span
+                      >
+                    }
+                  </p>
+                  <ul class="row-cards">
                     @for (row of v.tableRows; track row.number) {
-                      <tr>
-                        <th scope="row">{{ row.number }}</th>
-                        @for (run of columns(); track run) {
-                          <td>
-                            @for (line of row.values[run]; track $index) {
-                              <div>{{ line }}</div>
+                      <li class="row-card" [class.all]="row.number === 'All'">
+                        <h3>
+                          {{ row.title }}
+                          @if (columns().length === 2 && row.cells[0].change) {
+                            <span class="pill" [class]="row.cells[0].tone">{{
+                              row.cells[0].change
+                            }}</span>
+                          }
+                        </h3>
+                        <table>
+                          <thead class="visually-hidden">
+                            <tr>
+                              <th scope="col">Metric</th>
+                              @for (run of columns(); track run) {
+                                <th scope="col">{{ v.tableHeaders[run].label }}</th>
+                              }
+                              @if (columns().length === 2) {
+                                <th scope="col">Difference</th>
+                              }
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (option of metrics; track option.label; let i = $index) {
+                              <tr>
+                                <th scope="row">{{ option.short }}</th>
+                                @for (run of columns(); track run) {
+                                  <td [class.earlier]="run === 0">
+                                    {{ row.cells[i].values[run] }}
+                                  </td>
+                                }
+                                @if (columns().length === 2) {
+                                  <td [class]="row.cells[i].tone">
+                                    {{ row.cells[i].shortChange }}
+                                  </td>
+                                }
+                              </tr>
                             }
-                          </td>
+                          </tbody>
+                        </table>
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <table class="metric-table">
+                    <caption class="visually-hidden">
+                      {{
+                        metrics[metric()].label
+                      }}
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">#</th>
+                        @for (run of columns(); track run) {
+                          <th scope="col">
+                            <span class="run-dot" [class.later]="run === 1"></span
+                            >{{ v.tableHeaders[run].label }}
+                            <span class="detail">{{ v.tableHeaders[run].detail }}</span>
+                          </th>
                         }
                         @if (columns().length === 2) {
-                          <td>
-                            @for (line of row.difference; track $index) {
-                              <div>{{ line }}</div>
-                            }
-                          </td>
+                          <th scope="col">Difference</th>
                         }
                       </tr>
-                    }
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      @for (row of v.tableRows; track row.number) {
+                        <tr [class.all]="row.number === 'All'">
+                          <th scope="row">{{ row.number }}</th>
+                          @for (run of columns(); track run) {
+                            <td [class.earlier]="run === 0">
+                              {{ row.cells[metric()].values[run] }}
+                            </td>
+                          }
+                          @if (columns().length === 2) {
+                            <td>
+                              @if (row.cells[metric()].change) {
+                                <span class="change">
+                                  <span class="bar" aria-hidden="true">
+                                    <span
+                                      class="fill"
+                                      [class]="row.cells[metric()].tone"
+                                      [style.left.%]="row.cells[metric()].barStart"
+                                      [style.width.%]="row.cells[metric()].barWidth"
+                                    ></span>
+                                  </span>
+                                  <span [class]="row.cells[metric()].tone">{{
+                                    row.cells[metric()].change
+                                  }}</span>
+                                </span>
+                              }
+                            </td>
+                          }
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                }
                 @if (v.data.table.mode === 'km') {
                   <p class="note">The last row can be shorter than 1 km.</p>
                 }

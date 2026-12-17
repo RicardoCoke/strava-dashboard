@@ -181,6 +181,11 @@ export function tableTitle(data: WorkoutCompareResponse): string {
   return data.table.mode === 'km' ? 'Kilometres' : 'Reps';
 }
 
+/** The toggle for a card per row: "Show all reps" or "Show all kilometres". */
+export function showAllText(data: WorkoutCompareResponse): string {
+  return `Show all ${tableTitle(data).toLowerCase()}`;
+}
+
 /** Two interval workouts compared per kilometre: why not per rep. Null in every other case. */
 export function tableNote(data: WorkoutCompareResponse): string | null {
   const unavailable = data.intervalsUnavailable;
@@ -202,11 +207,77 @@ export function tableHeaders(data: WorkoutCompareResponse): ColumnHeader[] {
   });
 }
 
-/** Each cell is a stack of lines: one list per run, [earlier, later], then the differences. */
+export interface TableMetric {
+  label: string;
+  /** The row label on a rep card. */
+  short: string;
+  unit: string;
+  /** Pace and heart rate: lower is better. Higher power or cadence isn't clearly better or worse. */
+  lowerIsBetter: boolean;
+  value: (cell: CompareCell) => number | null;
+  diff: (row: CompareRow) => number | null;
+}
+
+const PACE: TableMetric = {
+  label: 'Pace',
+  short: 'Pace',
+  unit: 's',
+  lowerIsBetter: true,
+  value: (cell) => cell.paceSecondsPerKm,
+  diff: (row) => row.paceDiffSecondsPerKm,
+};
+
+/** The Reps table's metric buttons, and the rows of a rep card, in this order. */
+export const TABLE_METRICS: TableMetric[] = [
+  PACE,
+  {
+    label: 'Heart rate',
+    short: 'HR',
+    unit: 'bpm',
+    lowerIsBetter: true,
+    value: (cell) => cell.heartRateBpm,
+    diff: (row) => row.heartRateDiffBpm,
+  },
+  {
+    label: 'Power',
+    short: 'Power',
+    unit: 'W',
+    lowerIsBetter: false,
+    value: (cell) => cell.powerWatts,
+    diff: (row) => row.powerDiffWatts,
+  },
+  {
+    label: 'Cadence',
+    short: 'Cadence',
+    unit: 'spm',
+    lowerIsBetter: false,
+    value: (cell) => cell.cadenceSpm,
+    diff: (row) => row.cadenceDiffSpm,
+  },
+];
+
+export type Tone = 'better' | 'worse' | 'neutral';
+
+/** One metric of one row of the Reps table. */
+export interface MetricCell {
+  /** [earlier, later]: "4:10" or "165", "—" when missing. */
+  values: string[];
+  /** In the table: "8 s/km faster" or "−3 bpm". Null when a side is missing. */
+  change: string | null;
+  /** On a card: "−8 s" or "−3 bpm". */
+  shortChange: string | null;
+  tone: Tone;
+  /** The difference bar's left edge and width, in % of a track whose middle is no change. */
+  barStart: number;
+  barWidth: number;
+}
+
 export interface TableRow {
   number: string;
-  values: string[][];
-  difference: string[];
+  /** "All reps", "Rep 3", "All kilometres" or "Km 3". */
+  title: string;
+  /** One per TABLE_METRICS entry, in the same order. */
+  cells: MetricCell[];
 }
 
 function present(lines: (string | null)[]): string[] {
@@ -218,18 +289,6 @@ function withUnit(value: number | null, unit: string): string | null {
   return value === null ? null : `${value} ${unit}`;
 }
 
-function cellLines(cell: CompareCell | null): string[] {
-  const lines = cell
-    ? present([
-        cell.paceSecondsPerKm === null ? null : paceText(cell.paceSecondsPerKm),
-        withUnit(cell.heartRateBpm, 'bpm'),
-        withUnit(cell.powerWatts, 'W'),
-        withUnit(cell.cadenceSpm, 'spm'),
-      ])
-    : [];
-  return lines.length > 0 ? lines : [NONE];
-}
-
 /** −3 → "−3 bpm" (U+2212 minus), 5 → "+5 bpm", 0 → "0 bpm". */
 function changeText(change: number | null, unit: string): string | null {
   if (change === null) {
@@ -239,22 +298,39 @@ function changeText(change: number | null, unit: string): string | null {
   return `${sign}${Math.abs(change)} ${unit}`;
 }
 
-function differenceLines(row: CompareRow): string[] {
-  return present([
-    row.paceDiffSecondsPerKm === null ? null : formatPaceChange(row.paceDiffSecondsPerKm),
-    changeText(row.heartRateDiffBpm, 'bpm'),
-    changeText(row.powerDiffWatts, 'W'),
-    changeText(row.cadenceDiffSpm, 'spm'),
-  ]);
+/** `largest` is the biggest difference of this metric in the table, which gets a half-track bar. */
+function metricCell(metric: TableMetric, row: CompareRow, largest: number): MetricCell {
+  const pace = metric === PACE;
+  const text = (cell: CompareCell | null): string => {
+    const value = cell === null ? null : metric.value(cell);
+    return value === null ? NONE : pace ? formatPace(value) : String(value);
+  };
+  const diff = metric.diff(row);
+  const width = diff === null || largest === 0 ? 0 : (Math.abs(diff) / largest) * 50;
+  return {
+    values: [text(row.earlier), text(row.later)],
+    change: diff !== null && pace ? formatPaceChange(diff) : changeText(diff, metric.unit),
+    shortChange: changeText(diff, metric.unit),
+    tone: !metric.lowerIsBetter || !diff ? 'neutral' : diff < 0 ? 'better' : 'worse',
+    barStart: diff !== null && diff < 0 ? 50 - width : 50,
+    barWidth: width,
+  };
 }
 
 /** "All" first, then rep, piece or kilometre 1…n. */
 export function tableRows(data: WorkoutCompareResponse): TableRow[] {
-  const { average, rows } = data.table;
+  const { mode, average, rows } = data.table;
+  const all = average ? [average, ...rows] : rows;
+  const largest = TABLE_METRICS.map((metric) =>
+    Math.max(0, ...all.map((r) => Math.abs(metric.diff(r) ?? 0))),
+  );
   const row = (number: string, r: CompareRow): TableRow => ({
     number,
-    values: [cellLines(r.earlier), cellLines(r.later)],
-    difference: differenceLines(r),
+    title:
+      number === 'All'
+        ? `All ${tableTitle(data).toLowerCase()}`
+        : `${mode === 'km' ? 'Km' : 'Rep'} ${number}`,
+    cells: TABLE_METRICS.map((metric, i) => metricCell(metric, r, largest[i])),
   });
   return [...(average ? [row('All', average)] : []), ...rows.map((r, i) => row(String(i + 1), r))];
 }

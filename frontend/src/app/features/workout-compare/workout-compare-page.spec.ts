@@ -365,6 +365,16 @@ describe('WorkoutComparePage', () => {
         expect(text(el().querySelector(area)), area).toContain('Later · 24 Nov');
         expect(text(el().querySelector(area)), area).not.toContain('Earlier · 10 Nov');
       }
+      // The rep cards too: one run in the legend and in each card, and no difference or pill.
+      press('Table shows', 4);
+      const cards = el().querySelector('.table-card');
+      expect(text(cards?.querySelector('.legend') ?? null)).toBe('Later · 24 Nov');
+      expect(texts(cards, '.row-card:first-child thead th')).toEqual(['Metric', 'Later · 24 Nov']);
+      expect(texts(cards, '.row-card:first-child tbody tr:first-child > *')).toEqual([
+        'Pace',
+        '4:04',
+      ]);
+      expect(cards?.querySelector('.pill')).toBeNull();
 
       press('Runs shown', 1);
       expect(text(el().querySelector('.prompt'))).toBe('Both runs are switched off.');
@@ -443,22 +453,62 @@ describe('WorkoutComparePage', () => {
       loadComparison();
       const card = () => el().querySelector('.table-card');
       expect(text(card()?.querySelector('h2') ?? null)).toBe('Reps');
-      expect(texts(card(), 'tbody tr:first-child > *')).toEqual([
-        'All',
-        '4:12 /km166 bpm285 W178 spm',
-        '4:04 /km163 bpm290 W178 spm',
-        '8 s/km faster−3 bpm+5 W0 spm',
+      expect(pressed('Table shows')).toEqual([
+        ['Pace', 'true'],
+        ['Heart rate', 'false'],
+        ['Power', 'false'],
+        ['Cadence', 'false'],
+        ['Show all reps', 'false'],
       ]);
+      const firstRow = () => texts(card(), 'tbody tr:first-child > *');
+      expect(firstRow()).toEqual(['All', '4:12', '4:04', '8 s/km faster']);
+      press('Table shows', 1);
+      expect(firstRow()).toEqual(['All', '166', '163', '−3 bpm']);
+
+      // Show all: a card per row with every metric. Pressed again, it goes back to the picked metric.
+      press('Table shows', 4);
+      expect(pressed('Table shows').map(([, isPressed]) => isPressed)).toEqual([
+        'false',
+        'false',
+        'false',
+        'false',
+        'true',
+      ]);
+      expect(texts(card(), '.row-card h3')).toEqual([
+        'All reps 8 s/km faster',
+        'Rep 1 2 s/km slower',
+        'Rep 2',
+      ]);
+      // Pace, HR, Power and Cadence rows, each with both runs and the difference.
+      expect(texts(card(), '.row-card:first-child tbody tr > *')).toEqual([
+        ...['Pace', '4:12', '4:04', '−8 s'],
+        ...['HR', '166', '163', '−3 bpm'],
+        ...['Power', '285', '290', '+5 W'],
+        ...['Cadence', '178', '178', '0 spm'],
+      ]);
+      press('Table shows', 4);
+      expect(pressed('Table shows')[1]).toEqual(['Heart rate', 'true']);
+      expect(card()?.querySelector('.row-card')).toBeNull();
+      // Picking a metric also leaves the cards.
+      press('Table shows', 4);
+      press('Table shows', 2);
+      expect(firstRow()).toEqual(['All', '285', '290', '+5 W']);
+      // Rep 2 has no later side (and no power): an empty Difference cell, without a bar.
+      expect(texts(card(), 'tbody tr:nth-child(3) > *')).toEqual(['2', '—', '—', '']);
+      expect(card()?.querySelector('tbody tr:nth-child(3) .bar')).toBeNull();
       expect(text(card())).toContain('5x6min as 3-min pieces');
       expect(text(card())).toContain(PIECES_CAVEAT);
 
+      // The picked metric stays for the next pair.
       reselect(
         comparison({ table: { ...PIECES, mode: 'reps', pieceMinutes: null, piecesRunId: null } }),
       );
+      expect(pressed('Table shows')[2]).toEqual(['Power', 'true']);
       expect(texts(card(), '.note')).toEqual([]);
 
       reselect(kmComparison({ intervalsUnavailable: { reason: 'repsNotFound', runId: 1 } }));
       expect(text(card()?.querySelector('h2') ?? null)).toBe('Kilometres');
+      expect(pressed('Table shows')[4]).toEqual(['Show all kilometres', 'false']);
       expect(texts(card(), '.note')).toEqual([
         "Showing kilometres: couldn't find the 5x6min reps in the Earlier · 10 Nov run.",
         'The last row can be shorter than 1 km.',

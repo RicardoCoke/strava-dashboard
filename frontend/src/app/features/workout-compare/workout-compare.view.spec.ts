@@ -114,21 +114,69 @@ describe('workout compare view', () => {
       { label: 'Earlier · 10 Nov', detail: '5x6min as 3-min pieces' },
       { label: 'Later · 24 Nov', detail: '8x3min' },
     ]);
-    expect(tableRows(data)).toEqual([
+    const rows = tableRows(data);
+    expect(rows.map((row) => [row.number, row.title])).toEqual([
+      ['All', 'All reps'],
+      ['1', 'Rep 1'],
+      ['2', 'Rep 2'],
+    ]);
+    // Pace, heart rate, power and cadence. Lower pace and HR are better; power and cadence stay neutral.
+    expect(rows[0].cells).toEqual([
       {
-        number: 'All',
-        values: [
-          ['4:12 /km', '166 bpm', '285 W', '178 spm'],
-          ['4:04 /km', '163 bpm', '290 W', '178 spm'],
-        ],
-        difference: ['8 s/km faster', '−3 bpm', '+5 W', '0 spm'],
+        values: ['4:12', '4:04'],
+        change: '8 s/km faster',
+        shortChange: '−8 s',
+        tone: 'better',
+        barStart: 0,
+        barWidth: 50,
       },
       {
-        number: '1',
-        values: [['4:11 /km', '168 bpm', '285 W'], ['4:13 /km']],
-        difference: ['2 s/km slower'],
+        values: ['166', '163'],
+        change: '−3 bpm',
+        shortChange: '−3 bpm',
+        tone: 'better',
+        barStart: 0,
+        barWidth: 50,
       },
-      { number: '2', values: [['4:10 /km', '171 bpm'], ['—']], difference: [] },
+      {
+        values: ['285', '290'],
+        change: '+5 W',
+        shortChange: '+5 W',
+        tone: 'neutral',
+        barStart: 50,
+        barWidth: 50,
+      },
+      {
+        values: ['178', '178'],
+        change: '0 spm',
+        shortChange: '0 spm',
+        tone: 'neutral',
+        barStart: 50,
+        barWidth: 0,
+      },
+    ]);
+    // 2 s slower against the table's largest pace change of 8 s: a quarter of the half-track, to the right.
+    expect(rows[1].cells[0]).toEqual({
+      values: ['4:11', '4:13'],
+      change: '2 s/km slower',
+      shortChange: '+2 s',
+      tone: 'worse',
+      barStart: 50,
+      barWidth: 12.5,
+    });
+    expect(rows[1].cells[3]).toEqual({
+      values: ['—', '—'],
+      change: null,
+      shortChange: null,
+      tone: 'neutral',
+      barStart: 50,
+      barWidth: 0,
+    });
+    expect(rows[2].cells[1].values).toEqual(['171', '—']);
+    expect(tableRows(kmComparison()).map((row) => row.title)).toEqual([
+      'All kilometres',
+      'Km 1',
+      'Km 2',
     ]);
     expect(tableRows(comparison({ table: { ...PIECES, average: null, rows: [] } }))).toEqual([]);
   });

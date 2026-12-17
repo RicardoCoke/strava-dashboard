@@ -120,7 +120,10 @@ The Compare page's single overlay chart becomes up to four stacked graphs (pace,
 - **AC11.4** In `pieces` mode the longer reps are cut as in 025 R10. A piece ends at the latest where the recorded rep ends: rep 3 of 319 s gives pieces of 180 and 139 s. A piece that would start after the rep's end is null and keeps its row number. Leftover time past the last whole piece is ignored.
 - **AC11.5** (S10) In `km` mode there is one row per kilometre, plus a last shorter row for what is left. Given a 2.5 km run at 4.0 m/s, then there are 3 rows of 250 s/km. A stream pair uses the samples; a per-km pair uses the stored splits, with power and cadence null.
 - **AC11.6** `average` covers all of a run's own rows (total time over total distance; time-weighted means). It is null only when there are no rows.
-- **AC11.7** The card is titled "Reps" (`reps`, `pieces`) or "Kilometres" (`km`), with the columns `#`, one per switched-on run, and Difference. The first row is "All". A cell stacks `4:10 /km`, `165 bpm`, `285 W` and `176 spm`, leaving out nulls; a null cell is `—`. The difference stacks `8 s/km faster`, `−3 bpm`, `+5 W` and `+2 spm`, leaving out nulls.
+- **AC11.7** The card is titled "Reps" (`reps`, `pieces`) or "Kilometres" (`km`). Under the title a row of buttons picks one metric, Pace (the default), Heart rate, Power or Cadence, and a toggle "Show all reps" ("Show all kilometres" in `km` mode) switches to cards; pressing it again goes back to the picked metric. Picking a metric switches the cards off. The choices stay when another pair is loaded.
+  - **Table** (one metric): the columns are `#`, one per switched-on run, and Difference. The first row is "All", on a raised background. A cell is `4:10`, `165`, `285` or `176`, without unit; a null is `—`. The difference is `8 s/km faster`, `−3 bpm`, `+5 W` or `+2 spm` (empty when null), with a bar from the middle of a track: left for negative, right for positive, as long as its share of the largest difference of that metric in the table.
+  - **Cards** (Show all): one card per row, titled "All reps", "Rep 3", "All kilometres" or "Km 3". Each lists Pace, HR, Power and Cadence with a value per switched-on run and the difference `+5 s`, `−3 bpm`, `+5 W` or `+2 spm`. The title carries the pace difference, `8 s/km faster`, as a pill.
+  - Pace and heart-rate differences are green when negative (faster, lower heart rate) and red when positive; power, cadence, zero and null are grey. The earlier run's values are in muted text, the later run's in full text, with the run-coloured dot in the column headers. Above the cards a legend shows each switched-on run's dot and label, and the cards' own column headers are visually hidden. The bar is decorative (hidden from screen readers).
 - **AC11.8** 025's pieces caveat still follows the table in `pieces` mode. In `km` mode a note reads "The last row can be shorter than 1 km." When both runs are workouts and the mode is `km`, a note comes first: "Showing kilometres: these reps can't be compared without second-by-second data." or "Showing kilometres: couldn't find the 5x6min reps in the Earlier · 10 Nov run." This replaces 025's "Whole-session averages" lines, which repeat the stats block.
 
 ### R12: Missing data
@@ -457,6 +460,9 @@ Two real 5x6min files were checked before building the frontend. The reference s
 - Treadmill files have pace, heart rate, power, cadence and laps. The `treadmill` fallback reason was removed (R1, R8, R9 and R11 apply to treadmill runs).
 - Power comes from a Stryd pod, in its own developer field. It is read when the standard field is missing (AC1.1).
 - One file had a Stryd field with only zeros. That counts as no power (AC1.5).
+
+## Amendment (2026-12-17, Reps table redesign)
+The user picked a new look for the comparison table from drafted designs: one metric at a time with a difference bar, and a "Show all reps" toggle for a card per rep. AC11.7 was rewritten for it and replaces the table with stacked cells and units. The API and the other R11 criteria are unchanged.
 
 ## Suggested follow-ups
 - A line under the strips with the full details of the lap at the cursor, for narrow blocks on a phone.
