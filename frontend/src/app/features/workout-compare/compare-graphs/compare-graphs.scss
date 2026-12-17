@@ -110,8 +110,16 @@
     font-size: 0.875rem;
   }
 
-  .icon,
+  // The heart stays, so the bare number still reads as heart rate.
+  .icon:not(.heart),
   .percent {
+    display: none;
+  }
+}
+
+// Too narrow for the heart and three digits: the number wins.
+@container (max-width: 2.5rem) {
+  .heart {
     display: none;
   }
 }
