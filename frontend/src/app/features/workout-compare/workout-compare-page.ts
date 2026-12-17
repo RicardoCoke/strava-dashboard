@@ -29,6 +29,7 @@ import { CompareAxis, CompareZoom, ShownRuns } from './workout-compare.options';
 import {
   DRIFT_FOOTNOTE,
   PIECES_CAVEAT,
+  TABLE_METRICS,
   coarseNote,
   emptyListText,
   hasNoPoints,
@@ -36,6 +37,7 @@ import {
   missingPointsNote,
   promptText,
   runLabels,
+  showAllText,
   showDriftFootnote,
   statsHeaders,
   statsRows,
@@ -106,6 +108,11 @@ export class WorkoutComparePage implements OnInit {
   protected readonly columns = computed(() => [0, 1].filter((run) => this.shown()[run]));
   protected readonly zooms = ZOOMS;
   protected readonly zoom = signal<CompareZoom>(1);
+  protected readonly metrics = TABLE_METRICS;
+  /** The Reps table's metric, as an index into TABLE_METRICS. */
+  protected readonly metric = signal(0);
+  /** A card per row with every metric, instead of the one-metric table. */
+  protected readonly showAllRows = signal(false);
   /** Anything that changes the x axis goes back to its left edge; collapsing a graph or switching a run doesn't. */
   protected readonly zoomWindow = linkedSignal<unknown, ZoomWindow>({
     source: () => [this.data(), this.chartView(), this.axis(), this.zoom()],
@@ -143,6 +150,7 @@ export class WorkoutComparePage implements OnInit {
           driftFootnote: showDriftFootnote(data),
           tableTitle: tableTitle(data),
           tableNote: tableNote(data),
+          showAllText: showAllText(data),
           tableHeaders: tableHeaders(data),
           tableRows: tableRows(data),
         };
@@ -192,6 +200,11 @@ export class WorkoutComparePage implements OnInit {
     const [a, b] = this.selected();
     this.compare.set({ kind: 'loading' });
     this.compareLoads.next([a, b]);
+  }
+
+  protected pickMetric(metric: number): void {
+    this.metric.set(metric);
+    this.showAllRows.set(false);
   }
 
   protected toggleRun(run: number): void {
