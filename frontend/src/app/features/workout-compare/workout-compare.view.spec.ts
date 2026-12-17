@@ -10,7 +10,7 @@ import {
 import {
   coarseNote,
   hasNoPoints,
-  lapLines,
+  lapText,
   lapTitle,
   listRowText,
   missingPointsNote,
@@ -160,7 +160,14 @@ describe('workout compare view', () => {
 
   it('035 R7 - lap text leaves out what is missing', () => {
     const zones = comparison().zones;
-    expect(lapLines(lap())).toEqual(['6:00', '4:10', '285 W', '165', 'Z4', '94%']);
+    expect(lapText(lap())).toEqual({
+      time: '6:00',
+      pace: '4:10',
+      heartRate: '165',
+      power: '285 W',
+      zone: 4,
+      percent: '94%',
+    });
     expect(lapTitle(lap(), zones)).toBe(
       '6:00 · 4:10 /km · 285 W · 165 bpm · Z4 SubThreshold · 94% of LTHR',
     );
@@ -171,6 +178,9 @@ describe('workout compare view', () => {
       zone: null,
       lthrPercent: null,
     });
-    expect([lapLines(bare), lapTitle(bare, null)]).toEqual([['6:00'], '6:00']);
+    expect([lapText(bare), lapTitle(bare, null)]).toEqual([
+      { time: '6:00', pace: null, heartRate: null, power: null, zone: null, percent: null },
+      '6:00',
+    ]);
   });
 });

@@ -158,14 +158,14 @@ describe('CompareGraphs (035)', () => {
       { label: 'Laps, Later · 24 Nov', blocks: [['0%', '50%']] },
     ]);
     const block = all('.lap')[1];
-    expect(Array.from(block.querySelectorAll('span')).map(text)).toEqual([
+    const parts = ['.time', '.pace', '.meta', '.zone'].map((part) => block.querySelector(part));
+    expect(parts.map((part) => (part ? text(part) : null))).toEqual([
       '4:00',
       '4:10',
-      '285 W',
-      '165',
-      'Z4',
-      '94%',
+      '165 285 W',
+      'Z4 94%',
     ]);
+    expect(block.querySelector<HTMLElement>('.zone')?.style.background).toBe('var(--color-zone-4)');
     const full = '4:00 · 4:10 /km · 285 W · 165 bpm · Z4 SubThreshold · 94% of LTHR';
     expect([block.title, block.getAttribute('aria-label')]).toEqual([full, full]);
 
@@ -192,6 +192,7 @@ describe('CompareGraphs (035)', () => {
     );
     expect(strips().map((strip) => strip.label)).toEqual(['Laps, Later · 24 Nov']);
     expect(all('.lap')[0].title).toBe('6:00 · 4:10 /km · 165 bpm');
+    expect(all('.lap')[0].querySelector('.zone')).toBeNull();
   });
 
   it('R12 - metric hidden, no data or drawn', () => {

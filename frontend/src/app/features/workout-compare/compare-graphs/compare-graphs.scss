@@ -16,10 +16,8 @@
 
 .strip {
   position: relative;
-  height: 5.25rem;
+  height: 6.25rem;
   overflow: hidden;
-  border-radius: 4px;
-  background: var(--color-bg);
 }
 
 .strip-frame {
@@ -27,34 +25,108 @@
   inset-block: 0;
 }
 
-// The block's own width decides whether its text fits.
+// The block's own width decides how much of its card fits.
 .lap {
   position: absolute;
   inset-block: 0;
   box-sizing: border-box;
-  overflow: hidden;
+  padding-inline: 1px;
   container-type: inline-size;
-  border-left: 1px solid var(--color-bg);
-  background: color-mix(in srgb, var(--color-secondary) 35%, transparent);
 }
 
-.lap.later {
-  background: color-mix(in srgb, var(--color-accent) 25%, transparent);
-}
-
-.lap-text {
+.card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  padding: 0.125rem 0.1875rem;
+  box-sizing: border-box;
+  height: 100%;
+  overflow: hidden;
+  padding: 0.375rem 0.5rem 0.5rem;
+  border-radius: 6px;
+  background: var(--color-surface-raised);
   color: var(--color-text);
   font-size: 0.6875rem;
   font-variant-numeric: tabular-nums;
-  line-height: 1.2;
+  line-height: 1.35;
   white-space: nowrap;
 }
 
+// The run's colour along the bottom.
+.card::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--color-secondary);
+}
+
+.lap.later .card::after {
+  background: var(--color-accent);
+}
+
+.time {
+  color: var(--color-text-muted);
+}
+
+.pace {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.5rem;
+}
+
+.icon {
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 0.125rem;
+  vertical-align: -0.125rem;
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.zone {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 0 0.375rem;
+  border-radius: 4px;
+  color: var(--color-bg);
+  font-weight: 600;
+}
+
+@container (max-width: 4rem) {
+  .card {
+    padding-inline: 0.25rem;
+  }
+
+  .pace {
+    font-size: 0.875rem;
+  }
+
+  .icon,
+  .percent {
+    display: none;
+  }
+}
+
+// A short lap, such as a recovery, is a thin bar.
 @container (max-width: 2rem) {
-  .lap-text {
+  .card {
+    top: calc(50% - 3px);
+    height: 6px;
+    padding: 0;
+    border-radius: 3px;
+  }
+
+  .card > *,
+  .card::after {
     display: none;
   }
 }
