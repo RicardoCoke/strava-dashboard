@@ -2,6 +2,7 @@
 # Release the current branch: push, open a PR (or reuse the open one), wait for CI, merge, deploy main to the Pi.
 # Run from a committed feature branch in Git Bash: scripts/release.sh [gh pr create options, default --fill]
 # Safe to run again after a failure: an already merged branch goes straight to the deploy.
+# Safe to run from two worktrees at once: it never touches the local main branch, and deploys one at a time.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -13,9 +14,10 @@ if [ -n "$(git status --porcelain)" ]; then
 fi
 
 sha=$(git rev-parse HEAD)
-git fetch -q origin main:main
+# origin/main, not main: git refuses to fetch into a branch that another worktree has checked out.
+git fetch -q origin main
 
-if git merge-base --is-ancestor "$sha" main; then
+if git merge-base --is-ancestor "$sha" origin/main; then
   echo "$branch is already in main."
 else
   git push -u origin "$branch"
@@ -39,13 +41,23 @@ else
     { echo "CI didn't pass, so nothing was merged. See: gh run view $run --log-failed" >&2; exit 1; }
 
   gh pr merge "$pr" --merge --match-head-commit "$sha"
-  git fetch -q origin main:main
 fi
 
-# deploy.sh needs a clean checkout of main; a temporary one leaves this working tree alone.
+# One deploy at a time on this machine: two at once would upload into the same files on the Pi.
+lock="$(git rev-parse --git-common-dir)/deploy.lock"
+for i in $(seq 90); do
+  mkdir "$lock" 2>/dev/null && break
+  [ "$i" -lt 90 ] || { echo "$lock has been there for 15 minutes. If no deploy is running, remove it and run this again." >&2; exit 1; }
+  [ "$i" -gt 1 ] || echo "Waiting for another deploy to finish..."
+  sleep 10
+done
 tree=.claude/worktrees/deploy-main
+trap 'git worktree remove --force "$tree" 2>/dev/null || true; rmdir "$lock"' EXIT
+
+# deploy.sh needs a clean checkout; a temporary one, detached at the latest main, leaves this working tree alone.
+# Fetched again here, so a deploy that waited also ships what a parallel release merged.
+git fetch -q origin main
 git worktree remove --force "$tree" 2>/dev/null || true
-git worktree add -q "$tree" main
-trap 'git worktree remove --force "$tree"' EXIT
+git worktree add -q --detach "$tree" origin/main
 (cd "$tree/frontend" && npm ci --no-audit --no-fund)
 "$tree/scripts/deploy.sh"
