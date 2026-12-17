@@ -24,6 +24,7 @@ import {
   compareChartLabel,
   graphLayout,
   lapSpan,
+  pairedSpans,
   valueAt,
   xMax,
 } from '../workout-compare.options';
@@ -131,23 +132,23 @@ export class CompareGraphs {
   protected readonly strips = computed(() => {
     const labels = runLabels(this.data());
     const charts = this.charts();
+    const intervals = this.view() === 'intervals';
+    const spans = charts.map((chart) => chart.laps.map((lap) => lapSpan(lap, this.axis())));
     return ([0, 1] as const)
       .filter((run) => this.shown()[run] && charts[run].laps.length > 0)
       .map((run) => {
-        // The whole run gives each strip its own scale, so both end together; intervals keep the reps lined up.
-        const max = xMax(this.view() === 'whole' ? [charts[run]] : charts, this.axis());
+        // Both strips end together: intervals pair each rep's cards, the whole run gives each strip its own scale.
+        const own = intervals ? pairedSpans(spans[run], spans[1 - run]) : spans[run];
+        const max = xMax(intervals ? charts : [charts[run]], this.axis());
         return {
           run,
           label: labels[run],
-          blocks: charts[run].laps.map((lap) => {
-            const [start, end] = lapSpan(lap, this.axis());
-            return {
-              left: (start / max) * PERCENT,
-              width: ((end - start) / max) * PERCENT,
-              text: lapText(lap),
-              title: lapTitle(lap, this.data().zones),
-            };
-          }),
+          blocks: own.map(([start, end], i) => ({
+            left: (start / max) * PERCENT,
+            width: ((end - start) / max) * PERCENT,
+            text: lapText(charts[run].laps[i]),
+            title: lapTitle(charts[run].laps[i], this.data().zones),
+          })),
         };
       });
   });
